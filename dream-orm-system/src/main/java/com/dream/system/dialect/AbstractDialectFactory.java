@@ -14,7 +14,7 @@ import com.dream.util.exception.DreamRunTimeException;
 public abstract class AbstractDialectFactory implements DialectFactory {
 
     @Override
-    public synchronized MappedStatement compile(MethodInfo methodInfo, Object arg) throws Exception {
+    public MappedStatement compile(MethodInfo methodInfo, Object arg) throws Exception {
         switch (methodInfo.getCompile()) {
             case ANTLR_COMPILE:
                 synchronized (this) {
