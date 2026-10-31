@@ -72,6 +72,7 @@ public class DefaultTypeHandlerFactory implements TypeHandlerFactory {
                 new LongArrayTypeHandlerWrapper(),
                 new LocalDateTypeHandlerWrapper(),
                 new LocalDateTimeTypeHandlerWrapper(),
+                new InstantTypeHandlerWrapper(),
                 new ObjectTypeHandlerWrapper()
         };
     }
