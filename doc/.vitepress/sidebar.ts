@@ -1,163 +1,109 @@
-import {DefaultTheme} from 'vitepress';
+import type {DefaultTheme} from 'vitepress'
+
+const group = (text: string, items: [string, string][]): DefaultTheme.SidebarItem => ({
+    text,
+    collapsed: false,
+    items: items.map(([label, link]) => ({text: label, link}))
+})
 
 const sidebar: DefaultTheme.Sidebar = {
+    '/guide/': [
+        group('开始', [
+            ['框架概览', '/guide/'],
+            ['快速开始', '/guide/quick-start'],
+            ['架构与执行链路', '/guide/architecture'],
+            ['集成方式', '/guide/integration']
+        ]),
+        group('了解能力', [
+            ['支持的数据库', '/guide/database'],
+            ['功能对比', '/guide/comparison'],
+            ['性能对比', '/guide/benchmark'],
+            ['交流群', '/guide/exchange']
+        ])
+    ],
+    '/core/': [
+        group('核心概念', [
+            ['核心概念总览', '/core/'],
+            ['表类与视图类', '/core/table-view'],
+            ['字段映射规则', '/core/mapping'],
+            ['主键与主键策略', '/core/sequence'],
+            ['分页', '/core/page'],
+            ['方言与 SQL 翻译', '/core/dialect']
+        ])
+    ],
+    '/usage/': [
+        group('四种操作方式', [
+            ['操作方式总览', '/usage/'],
+            ['Mapper 接口操作', '/usage/mapper'],
+            ['模板操作', '/usage/template'],
+            ['IService 业务层', '/usage/service'],
+            ['链式操作 Flex', '/usage/flex'],
+            ['不翻译的原始 SQL', '/usage/jdbc']
+        ])
+    ],
+    '/plugin/': [
+        group('插件与治理', [
+            ['启用方式', '/plugin/'],
+            ['多租户', '/plugin/tenant'],
+            ['数据权限', '/plugin/permission'],
+            ['逻辑删除', '/plugin/logic-delete'],
+            ['乐观锁', '/plugin/version'],
+            ['动态表名', '/plugin/dynamic'],
+            ['关键字转义', '/plugin/transform'],
+            ['字段拦截', '/plugin/processor'],
+            ['多数据源与分片', '/plugin/datasource'],
+            ['缓存', '/plugin/cache'],
+            ['事务', '/plugin/transaction']
+        ]),
+        group('监听器与审计', [
+            ['监听器与审计总览', '/observe/'],
+            ['Listener 与 SQL 日志', '/observe/listener'],
+            ['数据变更审计', '/observe/audit']
+        ])
+    ],
+    '/observe/': [
+        group('监听器与审计', [
+            ['监听器与审计总览', '/observe/'],
+            ['Listener 与 SQL 日志', '/observe/listener'],
+            ['数据变更审计', '/observe/audit']
+        ]),
+        group('插件与治理', [['全部插件', '/plugin/']])
+    ],
+    '/reference/': [
+        group('注解手册', [
+            ['参考手册总览', '/reference/'],
+            ['表与视图注解', '/reference/annotations-model'],
+            ['Mapper 接口注解', '/reference/annotations-mapper'],
+            ['条件与排序', '/reference/conditions'],
+            ['数据填充与校验', '/reference/validation']
+        ]),
+        group('速查表', [
+            ['内置 @函数', '/reference/functions'],
+            ['配置项总表', '/reference/config'],
+            ['方言类清单', '/core/dialect'],
+            ['常见问题', '/question/']
+        ])
+    ],
+    '/expand/': [
+        group('扩展能力', [
+            ['扩展能力总览', '/expand/'],
+            ['代码生成器', '/expand/generator'],
+            ['TDengine 时序库', '/expand/tdengine'],
+            ['生态', '/ecology/']
+        ])
+    ],
+    '/question/': [group('排错', [['最佳实践与常见问题', '/question/']])],
+    '/change-log/': [group('版本', [['升级日志', '/change-log/']])],
+    '/users/': [group('关于', [['用户', '/users/'], ['交流群', '/guide/exchange']])],
+    '/ecology/': [group('生态', [['生态项目', '/ecology/'], ['代码生成器', '/expand/generator']])],
     '/': [
-        {
-            text: '简介',
-            items: [
-                {
-                    text: 'dream-orm介绍',
-                    link: '/guide/',
-                },
-                {
-                    text: '快速开始',
-                    link: '/guide/quick-start',
-                },
-                {
-                    text: '功能对比',
-                    link: '/guide/comparison',
-                },
-                {
-                    text: '性能对比',
-                    link: '/guide/benchmark',
-                },
-                {
-                    text: '支持的数据库类型',
-                    link: '/guide/database',
-                },
-                {
-                    text: '交流群',
-                    link: '/guide/exchange',
-                }
-            ],
-        },
-        {
-            text: '基础功能',
-            items: [
-                {
-                    text: 'mapper接口操作',
-                    link: '/basic/mapper',
-                },
-                {
-                    text: '模板操作',
-                    link: '/basic/template',
-                },
-                {
-                    text: '链式操作',
-                    link: '/basic/flex',
-                },
-                {
-                    text: '不翻译SQL操作',
-                    link: '/basic/jdbc',
-                },
-                {
-                    text: '核心注解',
-                    link: '/basic/annotation',
-                },
-                {
-                    text: '内置@函数',
-                    link: '/basic/function',
-                },
-                {
-                    text: 'IService',
-                    link: 'basic/service'
-                }
-            ],
-        },
-        {
-            text: '高级功能',
-            items: [
-                {
-                    text: '方言',
-                    link: '/advance/dialect'
-                },
-                {
-                    text: '监听器',
-                    link: '/advance/listener'
-                },
-                {
-                    text: '主键策略',
-                    link: '/advance/sequence'
-                },
-                {
-                    text: '数据缓存',
-                    link: '/advance/cache'
-                },
-                {
-                    text: '字段拦截',
-                    link: '/advance/processor'
-                },
-                {
-                    text: '动态数据源',
-                    link: '/advance/datasource'
-                },
-                {
-                    text: '事务管理',
-                    link: '/advance/transaction'
-                },
-                {
-                    text: '关键字插件',
-                    link: '/advance/transform'
-                },
-                {
-                    text: '数据权限插件',
-                    link: '/advance/permission'
-                },
-                {
-                    text: '逻辑删除插件',
-                    link: '/advance/logic-delete'
-                },
-                {
-                    text: '多租户插件',
-                    link: '/advance/tenant'
-                },
-                {
-                    text: '动态表名插件',
-                    link: '/advance/dynamic'
-                },
-                {
-                    text: '乐观锁插件',
-                    link: '/advance/version'
-                }
-            ]
-        },
-        {
-            text: '扩充功能',
-            items: [
-                {
-                    text: '代码生成器',
-                    link: '/expand/generator.md'
-                },
-                {
-                    text: 'TdEngine时序数据库',
-                    link: '/expand/tdengine'
-                }
-            ]
-        }
-    ],
-    '/question': [
-        {
-            text: '问题',
-            link: '/question/'
-        }
-    ],
-    '/neighbor': [
-        {
-            text: '生态',
-            link: '/neighbor/'
-        }
-    ],
-    '/change-log': [
-        {
-            text: '升级日志',
-            link: '/change-log/'
-        }
-    ],
-    '/users': [
-        {
-            text: '用户',
-            link: '/users/'
-        }
+        group('开始', [
+            ['框架概览', '/guide/'],
+            ['快速开始', '/guide/quick-start'],
+            ['架构与执行链路', '/guide/architecture'],
+            ['集成方式', '/guide/integration']
+        ])
     ]
-};
-export default sidebar;
+}
+
+export default sidebar

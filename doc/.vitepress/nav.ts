@@ -1,42 +1,24 @@
-import {DefaultTheme} from 'vitepress';
+import type {DefaultTheme} from 'vitepress'
 
 const nav: DefaultTheme.NavItem[] = [
+    {text: '指南', link: '/guide/', activeMatch: '^/guide/'},
+    {text: '核心概念', link: '/core/table-view', activeMatch: '^/core/'},
+    {text: '操作方式', link: '/usage/mapper', activeMatch: '^/usage/'},
+    {text: '插件与治理', link: '/plugin/', activeMatch: '^/(plugin|observe)/'},
+    {text: '参考手册', link: '/reference/annotations-model', activeMatch: '^/reference/'},
     {
-        text: '首页',
-        link: '/'
-    },
-    {
-        text: '帮助文档',
-        link: '/guide/'
-    },
-    {
-        text: '常见问题',
-        link: '/question/'
-    },
-    {
-        text: '生态',
-        link: '/ecology/'
-    },
-    {
-        text: '升级日志',
-        link: '/change-log/'
-    },
-    {
-        text: '用户',
-        link: '/users/'
-    },
-    {
-        text: '获取源码',
+        text: '更多',
         items: [
-            {
-                text: 'github 源码',
-                link: 'https://github.com/dream-orm/dream-orm',
-            },
-            {
-                text: 'gitee 源码',
-                link: 'https://gitee.com/moxiaoai/dream-orm',
-            }
-        ],
+            {text: '扩展能力', link: '/expand/generator'},
+            {text: '最佳实践与排错', link: '/question/'},
+            {text: '升级日志', link: '/change-log/'},
+            {text: '功能对比', link: '/guide/comparison'},
+            {text: '性能对比', link: '/guide/benchmark'},
+            {text: '用户', link: '/users/'},
+            {text: '交流群', link: '/guide/exchange'},
+            {text: '生态', link: '/ecology/'}
+        ]
     }
-];
-export default nav;
+]
+
+export default nav
