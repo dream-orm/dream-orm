@@ -12,18 +12,18 @@ import com.dream.util.common.ObjectUtil;
 
 import java.lang.reflect.Method;
 import java.util.Collection;
-import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class MethodInfo {
-    protected Map<Class, Object> builtMap = new HashMap<>(8);
+    protected Map<Class, Object> builtMap = new ConcurrentHashMap<>(8);
     protected Configuration configuration;
     protected String id;
     protected Class<? extends Collection> rowType;
     protected Class colType;
     protected String[] columnNames;
     protected TypeHandler[] columnTypeHandlers;
-    protected Compile compile = Compile.ANTLR_COMPILE;
+    protected volatile Compile compile = Compile.ANTLR_COMPILE;
     protected String sql;
     protected int timeOut;
     protected String page;

@@ -20,11 +20,24 @@ import com.dream.util.reflect.ReflectUtil;
 import java.lang.invoke.MethodHandles;
 import java.lang.reflect.*;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 
 
 public class DefaultMapperFactory implements MapperFactory {
-    protected Map<String, MethodInfo> methodInfoMap = new HashMap<>(16);
-    protected Map<Class, Class[]> mapperTypeMap = new HashMap<>(8);
+    private static final Method PRIVATE_LOOKUP_IN;
+
+    static {
+        Method method = null;
+        try {
+            method = MethodHandles.class.getMethod("privateLookupIn", Class.class, MethodHandles.Lookup.class);
+        } catch (NoSuchMethodException ignored) {
+            // JDK 8 没有 privateLookupIn，使用旧方式
+        }
+        PRIVATE_LOOKUP_IN = method;
+    }
+
+    protected Map<String, MethodInfo> methodInfoMap = new ConcurrentHashMap<>(16);
+    protected Map<Class, Class[]> mapperTypeMap = new ConcurrentHashMap<>(8);
 
     @Override
     public void add(MethodInfo methodInfo) {
@@ -339,12 +352,16 @@ public class DefaultMapperFactory implements MapperFactory {
 
     protected Object invoke(Class type, Object proxy, Method method, Object[] args) throws Throwable {
         if (method.isDefault()) {
-            Constructor<MethodHandles.Lookup> constructor = MethodHandles.Lookup.class
-                    .getDeclaredConstructor(Class.class);
-            constructor.setAccessible(true);
-            return constructor.newInstance(type)
-                    .in(type)
-                    .unreflectSpecial(method, type)
+            Class<?> declaringClass = method.getDeclaringClass();
+            MethodHandles.Lookup lookup;
+            if (PRIVATE_LOOKUP_IN != null) {
+                lookup = (MethodHandles.Lookup) PRIVATE_LOOKUP_IN.invoke(null, declaringClass, MethodHandles.lookup());
+            } else {
+                Constructor<MethodHandles.Lookup> constructor = MethodHandles.Lookup.class.getDeclaredConstructor(Class.class);
+                constructor.setAccessible(true);
+                lookup = constructor.newInstance(declaringClass).in(declaringClass);
+            }
+            return lookup.unreflectSpecial(method, declaringClass)
                     .bindTo(proxy)
                     .invokeWithArguments(args);
         } else {

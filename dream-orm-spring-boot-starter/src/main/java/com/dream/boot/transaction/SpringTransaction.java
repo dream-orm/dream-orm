@@ -1,6 +1,7 @@
 package com.dream.boot.transaction;
 
 import com.dream.system.transaction.Transaction;
+import com.dream.util.exception.DreamRunTimeException;
 import org.springframework.jdbc.datasource.DataSourceUtils;
 
 import javax.sql.DataSource;
@@ -32,7 +33,7 @@ public class SpringTransaction implements Transaction {
             try {
                 this.connection.commit();
             } catch (SQLException e) {
-                e.printStackTrace();
+                throw new DreamRunTimeException("提交事务失败", e);
             }
         }
     }
@@ -43,7 +44,7 @@ public class SpringTransaction implements Transaction {
             try {
                 this.connection.rollback();
             } catch (SQLException e) {
-                e.printStackTrace();
+                throw new DreamRunTimeException("回滚事务失败", e);
             }
         }
     }

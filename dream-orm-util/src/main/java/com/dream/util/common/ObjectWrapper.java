@@ -3,12 +3,12 @@ package com.dream.util.common;
 import com.dream.util.reflection.factory.ObjectFactory;
 import com.dream.util.reflection.wrapper.ObjectFactoryWrapper;
 
-import java.util.HashMap;
 import java.util.Map;
 import java.util.StringTokenizer;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class ObjectWrapper {
-    static Map<Class, ObjectFactoryWrapper> factoryWrapperMap = new HashMap<>(4);
+    static Map<Class, ObjectFactoryWrapper> factoryWrapperMap = new ConcurrentHashMap<>(4);
     private final ObjectFactory objectFactory;
 
     ObjectWrapper(ObjectFactory objectFactory) {
@@ -32,17 +32,11 @@ public class ObjectWrapper {
     }
 
     private static ObjectWrapper wrapper(Class type, Object target, boolean cache) {
-        ObjectFactoryWrapper factoryWrapper = factoryWrapperMap.get(type);
-        if (factoryWrapper == null) {
-            synchronized (factoryWrapperMap) {
-                factoryWrapper = factoryWrapperMap.get(type);
-                if (factoryWrapper == null) {
-                    factoryWrapper = ObjectFactoryWrapper.wrapper(type);
-                    if (cache) {
-                        factoryWrapperMap.put(type, factoryWrapper);
-                    }
-                }
-            }
+        ObjectFactoryWrapper factoryWrapper;
+        if (cache) {
+            factoryWrapper = factoryWrapperMap.computeIfAbsent(type, ObjectFactoryWrapper::wrapper);
+        } else {
+            factoryWrapper = ObjectFactoryWrapper.wrapper(type);
         }
         return new ObjectWrapper(factoryWrapper.newObjectFactory(target));
     }

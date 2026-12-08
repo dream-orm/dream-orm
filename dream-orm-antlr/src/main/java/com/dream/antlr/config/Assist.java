@@ -31,7 +31,7 @@ public class Assist {
     }
 
     public <T> T getCustom(Class<T> type) {
-        return (T) customObjMap.get(type);
+        return customObjMap == null ? null : (T) customObjMap.get(type);
     }
 
     public <T> void setCustom(Class<T> type, T value) {

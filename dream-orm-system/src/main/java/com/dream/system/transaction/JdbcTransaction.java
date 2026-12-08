@@ -1,6 +1,8 @@
 package com.dream.system.transaction;
 
 
+import com.dream.util.exception.DreamRunTimeException;
+
 import javax.sql.DataSource;
 import java.sql.Connection;
 import java.sql.SQLException;
@@ -30,7 +32,7 @@ public class JdbcTransaction implements Transaction {
                 connection.commit();
             }
         } catch (SQLException e) {
-            e.printStackTrace();
+            throw new DreamRunTimeException("提交事务失败", e);
         }
     }
 
@@ -41,7 +43,7 @@ public class JdbcTransaction implements Transaction {
                 connection.rollback();
             }
         } catch (SQLException e) {
-            e.printStackTrace();
+            throw new DreamRunTimeException("回滚事务失败", e);
         }
     }
 
@@ -53,7 +55,7 @@ public class JdbcTransaction implements Transaction {
                 connection.close();
             }
         } catch (SQLException e) {
-            e.printStackTrace();
+            throw new DreamRunTimeException("关闭连接失败", e);
         }
     }
 

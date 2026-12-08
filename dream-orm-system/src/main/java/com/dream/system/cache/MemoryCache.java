@@ -5,16 +5,13 @@ import com.dream.util.common.ObjectUtil;
 import com.dream.util.exception.DreamRunTimeException;
 
 import java.util.Collections;
-import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 public class MemoryCache implements Cache {
     private final int limit;
-    private final double rate;
-    private final AtomicBoolean canDelete = new AtomicBoolean(true);
     protected Map<String, Set<CacheKey>> tableMap = new ConcurrentHashMap<>(512);
     protected Map<CacheKey, Map<CacheKey, Object>> indexMap = new ConcurrentHashMap<>();
 
@@ -30,7 +27,7 @@ public class MemoryCache implements Cache {
             throw new DreamRunTimeException("参数rate介于0-1之间");
         }
         this.limit = limit;
-        this.rate = rate;
+        // rate 参数保留用于兼容旧配置，淘汰策略已改为 LRU
     }
 
     @Override
@@ -40,43 +37,24 @@ public class MemoryCache implements Cache {
         if (uniqueKey != null && !ObjectUtil.isNull(tableSet)) {
             CacheKey methodKey = mappedStatement.getMethodKey();
             for (String table : tableSet) {
-                Set<CacheKey> cacheKeySet = tableMap.get(table);
-                if (cacheKeySet == null) {
-                    synchronized (this) {
-                        cacheKeySet = tableMap.get(table);
-                        if (cacheKeySet == null) {
-                            cacheKeySet = Collections.newSetFromMap(new ConcurrentHashMap<>(16));
-                            tableMap.put(table, cacheKeySet);
-                        }
-                    }
-                }
+                Set<CacheKey> cacheKeySet = tableMap.computeIfAbsent(table, key -> Collections.newSetFromMap(new ConcurrentHashMap<>(16)));
                 cacheKeySet.add(methodKey);
             }
-            Map<CacheKey, Object> keyMap = indexMap.get(methodKey);
-            if (keyMap == null) {
-                synchronized (this) {
-                    keyMap = indexMap.get(methodKey);
-                    if (keyMap == null) {
-                        keyMap = new ConcurrentHashMap<>(limit);
-                        indexMap.put(methodKey, keyMap);
-                    }
-                }
-            } else if (keyMap.size() > limit) {
-                if (canDelete.compareAndSet(true, false)) {
-                    Map<CacheKey, Object> finalMap = keyMap;
-                    Iterator<Map.Entry<CacheKey, Object>> iterator = finalMap.entrySet().iterator();
-                    while (iterator.hasNext()) {
-                        iterator.next();
-                        double random = Math.random();
-                        if (random <= rate) {
-                            iterator.remove();
-                        }
-                    }
-                    canDelete.set(true);
-                }
-            }
+            Map<CacheKey, Object> keyMap = indexMap.computeIfAbsent(methodKey, key -> newKeyMap());
             keyMap.put(uniqueKey, value);
         }
+    }
+
+    /**
+     * 每个方法一个 LRU 缓存，超过 limit 时淘汰最久未使用的条目
+     */
+    private Map<CacheKey, Object> newKeyMap() {
+        return Collections.synchronizedMap(new LinkedHashMap<CacheKey, Object>(16, 0.75f, true) {
+            @Override
+            protected boolean removeEldestEntry(Map.Entry<CacheKey, Object> eldest) {
+                return size() > limit;
+            }
+        });
     }
 
     @Override
@@ -106,6 +84,7 @@ public class MemoryCache implements Cache {
                         }
                     }
                     cacheKeySet.clear();
+                    tableMap.remove(table, cacheKeySet);
                 }
             }
         }

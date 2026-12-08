@@ -1,6 +1,7 @@
 package com.dream.solon.transaction;
 
 import com.dream.system.transaction.Transaction;
+import com.dream.util.exception.DreamRunTimeException;
 import org.noear.solon.data.tran.TranUtils;
 
 import javax.sql.DataSource;
@@ -32,7 +33,7 @@ public class SolonTransaction implements Transaction {
             try {
                 this.connection.commit();
             } catch (SQLException e) {
-                e.printStackTrace();
+                throw new DreamRunTimeException("提交事务失败", e);
             }
         }
     }
@@ -43,7 +44,7 @@ public class SolonTransaction implements Transaction {
             try {
                 this.connection.rollback();
             } catch (SQLException e) {
-                e.printStackTrace();
+                throw new DreamRunTimeException("回滚事务失败", e);
             }
         }
     }
@@ -54,7 +55,7 @@ public class SolonTransaction implements Transaction {
             try {
                 connection.close();
             } catch (SQLException e) {
-                e.printStackTrace();
+                throw new DreamRunTimeException("关闭连接失败", e);
             }
         }
     }

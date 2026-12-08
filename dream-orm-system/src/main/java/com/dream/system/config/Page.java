@@ -55,6 +55,6 @@ public class Page<E> {
     }
 
     public long getStartRow() {
-        return (pageNum - 1) * pageSize;
+        return (pageNum - 1L) * pageSize;
     }
 }

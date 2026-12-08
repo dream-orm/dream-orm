@@ -93,7 +93,10 @@ public class ScanInvoker extends AbstractInvoker {
         private final List<InvokerStatement> invokerStatementList = new ArrayList<>();
         private String command = "NONE";
         private List<MarkInvoker.ParamInfo> paramInfoList;
-        private String sql;
+        /**
+         * 静态 SQL 的渲染结果；volatile 保证 sql 之前的 command/paramInfoList/tableScanInfoMap 对并发线程可见
+         */
+        private volatile String sql;
 
         public void add(TableScanInfo tableScanInfo) {
             tableScanInfoMap.put(tableScanInfo.getTable(), tableScanInfo);

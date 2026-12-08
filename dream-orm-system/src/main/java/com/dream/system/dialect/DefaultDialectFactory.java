@@ -24,28 +24,32 @@ public class DefaultDialectFactory extends AbstractDialectFactory {
     public MappedStatement compileAntlr(MethodInfo methodInfo, Object arg) throws Exception {
         Configuration configuration = methodInfo.getConfiguration();
         PackageStatement statement = methodInfo.getStatement();
+        Object paramArg = arg == null ? new HashMap<>(4) : arg;
+        ObjectWrapper paramWrapper = ObjectWrapper.wrapper(paramArg);
         ScanInvoker.ScanInfo scanInfo = statement.getValue(ScanInvoker.ScanInfo.class);
         String sql;
         List<MarkInvoker.ParamInfo> paramInfoList;
-        if (scanInfo == null) {
-            Assist assist = getAssist(methodInfo, arg);
-            assist.setCustom(PackageStatement.class, statement);
-            sql = toSQL.toStr(methodInfo.getStatement(), assist, null);
-            scanInfo = statement.getValue(ScanInvoker.ScanInfo.class);
-            paramInfoList = getParamInfoList(assist);
-        } else {
+        boolean staticSql;
+        if (scanInfo != null && scanInfo.getSql() != null) {
+            // 静态 SQL：直接复用渲染结果，不再修改共享 AST
             sql = scanInfo.getSql();
-            if (sql == null) {
-                Assist assist = getAssist(methodInfo, arg);
-                sql = toSQL.toStr(methodInfo.getStatement(), assist, null);
-                paramInfoList = getParamInfoList(assist);
-            } else {
-                paramInfoList = scanInfo.getParamInfoList();
-                if (!ObjectUtil.isNull(paramInfoList)) {
-                    ObjectWrapper paramWrapper = ObjectWrapper.wrapper(arg);
-                    for (MarkInvoker.ParamInfo paramInfo : paramInfoList) {
-                        paramInfo.setParamValue(paramWrapper.get(paramInfo.getParamName()));
-                    }
+            paramInfoList = scanInfo.getParamInfoList();
+            staticSql = true;
+        } else {
+            // 动态 SQL 或首次编译：渲染过程会改写抽象树，需要按方法串行
+            synchronized (methodInfo) {
+                scanInfo = statement.getValue(ScanInvoker.ScanInfo.class);
+                if (scanInfo != null && scanInfo.getSql() != null) {
+                    sql = scanInfo.getSql();
+                    paramInfoList = scanInfo.getParamInfoList();
+                    staticSql = true;
+                } else {
+                    Assist assist = getAssist(methodInfo, arg);
+                    assist.setCustom(PackageStatement.class, statement);
+                    sql = toSQL.toStr(methodInfo.getStatement(), assist, null);
+                    scanInfo = statement.getValue(ScanInvoker.ScanInfo.class);
+                    paramInfoList = getParamInfoList(assist);
+                    staticSql = false;
                 }
             }
         }
@@ -54,9 +58,11 @@ public class DefaultDialectFactory extends AbstractDialectFactory {
             TypeHandlerFactory typeHandlerFactory = configuration.getTypeHandlerFactory();
             for (MarkInvoker.ParamInfo paramInfo : paramInfoList) {
                 String paramName = paramInfo.getParamName();
-                Object value = paramInfo.getParamValue();
+                // 静态缓存没有重新渲染，普通 @? 需要从当前参数对象取值；
+                // 首次/动态渲染时 ParamInfo 里已经是本次渲染的值（@foreach、flex 字面量也在这里）
+                Object value = staticSql ? paramWrapper.get(paramName) : paramInfo.getParamValue();
                 TypeHandler typeHandler = typeHandlerFactory.getTypeHandler(value == null ? Object.class : value.getClass(), Types.NULL);
-                mappedParamList.add(new MappedParam().setParamName(paramName).setParamValue(paramInfo.getParamValue()).setJdbcType(Types.NULL).setTypeHandler(typeHandler));
+                mappedParamList.add(new MappedParam().setParamName(paramName).setParamValue(value).setJdbcType(Types.NULL).setTypeHandler(typeHandler));
             }
         }
         return new MappedStatement

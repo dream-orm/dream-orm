@@ -1,6 +1,7 @@
 package com.dream.drive.transaction;
 
 import com.dream.system.transaction.Transaction;
+import com.dream.util.exception.DreamRunTimeException;
 
 import javax.sql.DataSource;
 import java.sql.Connection;
@@ -31,7 +32,7 @@ public class DriveTransaction implements Transaction {
             try {
                 this.connection.commit();
             } catch (SQLException e) {
-                e.printStackTrace();
+                throw new DreamRunTimeException("提交事务失败", e);
             }
         }
     }
@@ -42,7 +43,7 @@ public class DriveTransaction implements Transaction {
             try {
                 this.connection.rollback();
             } catch (SQLException e) {
-                e.printStackTrace();
+                throw new DreamRunTimeException("回滚事务失败", e);
             }
         }
     }
@@ -53,7 +54,7 @@ public class DriveTransaction implements Transaction {
             try {
                 connection.close();
             } catch (SQLException e) {
-                e.printStackTrace();
+                throw new DreamRunTimeException("关闭连接失败", e);
             }
         }
     }

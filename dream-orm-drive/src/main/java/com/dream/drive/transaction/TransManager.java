@@ -106,10 +106,19 @@ public class TransManager {
             Connection connection = getConnection(xid);
             if (connection == null) {
                 connection = dataSource.getConnection();
-                if (connection.getAutoCommit()) {
-                    connection.setAutoCommit(false);
+                try {
+                    if (connection.getAutoCommit()) {
+                        connection.setAutoCommit(false);
+                    }
+                    CONNECTION_HOLDER.get().put(xid, connection);
+                } catch (SQLException e) {
+                    try {
+                        connection.close();
+                    } catch (SQLException closeException) {
+                        e.addSuppressed(closeException);
+                    }
+                    throw e;
                 }
-                CONNECTION_HOLDER.get().put(xid, connection);
             }
             return connection;
         } else {
@@ -134,30 +143,52 @@ public class TransManager {
             if (connection != null) {
                 connection.commit();
             }
-        } finally {
-            try {
-                if (connection != null) {
-                    connection.close();
-                }
-            } finally {
-                CONNECTION_HOLDER.remove();
-                TransactionContext.release();
-            }
+        } catch (SQLException e) {
+            closeWithSuppressed(xid, connection, e);
+            throw e;
         }
+        closeAndClear(xid, connection);
     }
 
     static void rollback(String xid) throws SQLException {
         Connection connection = getConnection(xid);
-        if (connection != null) {
-            try {
+        try {
+            if (connection != null) {
                 connection.rollback();
-            } finally {
-                try {
-                    connection.close();
-                } finally {
-                    CONNECTION_HOLDER.remove();
-                    TransactionContext.release();
-                }
+            }
+        } catch (SQLException e) {
+            closeWithSuppressed(xid, connection, e);
+            throw e;
+        }
+        closeAndClear(xid, connection);
+    }
+
+    private static void closeWithSuppressed(String xid, Connection connection, SQLException origin) {
+        try {
+            closeAndClear(xid, connection);
+        } catch (SQLException closeException) {
+            origin.addSuppressed(closeException);
+        }
+    }
+
+    /**
+     * 只清理当前 xid 对应的连接，不能清空整个 ThreadLocal。
+     * REQUIRES_NEW 内层事务提交后，外层事务的连接仍需要保留。
+     */
+    private static void closeAndClear(String xid, Connection connection) throws SQLException {
+        try {
+            if (connection != null) {
+                connection.close();
+            }
+        } finally {
+            Map<String, Connection> connectionMap = CONNECTION_HOLDER.get();
+            connectionMap.remove(xid);
+            if (connectionMap.isEmpty()) {
+                CONNECTION_HOLDER.remove();
+            }
+            // 只有当前事务栈顶就是该 xid 时才释放，避免把外层事务也一起释放掉
+            if (xid.equals(TransactionContext.getXID())) {
+                TransactionContext.release();
             }
         }
     }

@@ -9,6 +9,8 @@ import com.dream.system.core.action.DestroyAction;
 import com.dream.system.core.action.InitAction;
 import com.dream.system.core.action.LoopAction;
 import com.dream.system.core.executor.Executor;
+import com.dream.system.core.resultsethandler.ResultSetHandler;
+import com.dream.system.core.statementhandler.StatementHandler;
 import com.dream.system.dialect.DialectFactory;
 import com.dream.system.mapper.MapperFactory;
 import com.dream.system.util.SystemUtil;
@@ -19,7 +21,7 @@ import java.sql.SQLException;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.WeakHashMap;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class DefaultSession implements Session {
     protected final Configuration configuration;
@@ -29,7 +31,7 @@ public class DefaultSession implements Session {
     protected DialectFactory dialectFactory;
 
     public DefaultSession(Configuration configuration, Executor executor) {
-        this(configuration, executor, new WeakHashMap<>());
+        this(configuration, executor, new ConcurrentHashMap<>());
     }
 
     public DefaultSession(Configuration configuration, Executor executor, Map<String, MethodInfo> methodInfoMap) {
@@ -53,8 +55,17 @@ public class DefaultSession implements Session {
         if (rowType == null || colType == null) {
             throw new DreamRunTimeException("返回的类型不能为空");
         }
+        String page = actionProvider.page();
+        Integer timeOut = actionProvider.timeOut();
+        StatementHandler statementHandler = actionProvider.statementHandler();
+        ResultSetHandler resultSetHandler = actionProvider.resultSetHandler();
+        InitAction initAction = actionProvider.initAction();
+        LoopAction loopAction = actionProvider.loopAction();
+        DestroyAction destroyAction = actionProvider.destroyAction();
         CacheKey cacheKey = SystemUtil.cacheKey(sql, 5);
-        cacheKey.update(rowType.getName(), colType.getName(), actionProvider.page());
+        cacheKey.update(rowType.getName(), colType.getName(), page, timeOut,
+                className(statementHandler), className(resultSetHandler),
+                className(initAction), className(loopAction), className(destroyAction));
         String id = cacheKey.toString();
         MethodInfo methodInfo = methodInfoMap.get(id);
         if (methodInfo == null) {
@@ -67,22 +78,18 @@ public class DefaultSession implements Session {
                             .setRowType(rowType)
                             .setColType(colType)
                             .setSql(sql)
-                            .setPage(actionProvider.page())
-                            .setStatementHandler(actionProvider.statementHandler())
-                            .setResultSetHandler(actionProvider.resultSetHandler());
-                    Integer timeOut = actionProvider.timeOut();
+                            .setPage(page)
+                            .setStatementHandler(statementHandler)
+                            .setResultSetHandler(resultSetHandler);
                     if (timeOut != null) {
                         methodInfo.setTimeOut(timeOut);
                     }
-                    InitAction initAction = actionProvider.initAction();
                     if (initAction != null) {
                         methodInfo.addInitAction(initAction);
                     }
-                    LoopAction loopAction = actionProvider.loopAction();
                     if (loopAction != null) {
                         methodInfo.addLoopAction(loopAction);
                     }
-                    DestroyAction destroyAction = actionProvider.destroyAction();
                     if (destroyAction != null) {
                         methodInfo.addDestroyAction(destroyAction);
                     }
@@ -146,5 +153,9 @@ public class DefaultSession implements Session {
     @Override
     public Configuration getConfiguration() {
         return configuration;
+    }
+
+    private String className(Object object) {
+        return object == null ? null : object.getClass().getName();
     }
 }

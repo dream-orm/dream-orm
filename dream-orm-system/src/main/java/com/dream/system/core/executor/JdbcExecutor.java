@@ -28,45 +28,27 @@ public class JdbcExecutor implements Executor {
 
     @Override
     public Object execute(MappedStatement mappedStatement, Session session) throws SQLException {
-        Object result;
-        Statement statement = null;
-        try {
-            statement = statementHandler(mappedStatement).prepare(transaction.getConnection(), mappedStatement);
+        try (Statement statement = statementHandler(mappedStatement).prepare(transaction.getConnection(), mappedStatement)) {
             Command command = mappedStatement.getCommand();
             switch (command) {
                 case QUERY:
-                    result = query(statement, mappedStatement, session);
-                    break;
+                    return query(statement, mappedStatement, session);
                 case UPDATE:
                 case DELETE:
-                    result = update(statement, mappedStatement, session);
-                    break;
+                    return update(statement, mappedStatement, session);
                 case INSERT:
-                    result = insert(statement, mappedStatement, session);
-                    break;
+                    return insert(statement, mappedStatement, session);
                 case BATCH:
-                    result = batch(statement, mappedStatement, session);
-                    break;
+                    return batch(statement, mappedStatement, session);
                 default:
-                    result = executeNone(statement, mappedStatement, session);
-                    break;
-            }
-        } finally {
-            if (statement != null) {
-                statement.close();
+                    return executeNone(statement, mappedStatement, session);
             }
         }
-        return result;
     }
 
     protected Object query(Statement statement, MappedStatement mappedStatement, Session session) throws SQLException {
-        ResultSet resultSet = statementHandler(mappedStatement).query(statement, mappedStatement);
-        try {
+        try (ResultSet resultSet = statementHandler(mappedStatement).query(statement, mappedStatement)) {
             return resultSetHandler(mappedStatement).result(resultSet, mappedStatement);
-        } finally {
-            if (resultSet != null && !resultSet.isClosed()) {
-                resultSet.close();
-            }
         }
     }
 
@@ -81,12 +63,13 @@ public class JdbcExecutor implements Executor {
         if (columnNames != null && columnNames.length > 0) {
             Object[] results = new Object[columnNames.length];
             TypeHandler[] columnTypeHandlers = mappedStatement.getColumnTypeHandlers();
-            ResultSet generatedKeys = statement.getGeneratedKeys();
-            if (generatedKeys.next()) {
-                for (int i = 0; i < columnNames.length; i++) {
-                    results[i] = columnTypeHandlers[i].getResult(generatedKeys, columnNames[i], Types.NULL);
+            try (ResultSet generatedKeys = statement.getGeneratedKeys()) {
+                if (generatedKeys != null && generatedKeys.next()) {
+                    for (int i = 0; i < columnNames.length; i++) {
+                        results[i] = columnTypeHandlers[i].getResult(generatedKeys, columnNames[i], Types.NULL);
+                    }
+                    result = results;
                 }
-                result = results;
             }
         }
         return result;
@@ -98,14 +81,8 @@ public class JdbcExecutor implements Executor {
     }
 
     protected Object execute(MappedStatement mappedStatement, Function<Statement, Object> function) throws SQLException {
-        Statement statement = null;
-        try {
-            statement = statementHandler(mappedStatement).prepare(transaction.getConnection(), mappedStatement);
+        try (Statement statement = statementHandler(mappedStatement).prepare(transaction.getConnection(), mappedStatement)) {
             return function.apply(statement);
-        } finally {
-            if (statement != null && !statement.isClosed()) {
-                statement.close();
-            }
         }
     }
 

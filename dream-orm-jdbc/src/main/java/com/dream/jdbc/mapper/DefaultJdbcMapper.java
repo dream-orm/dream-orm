@@ -163,7 +163,7 @@ public class DefaultJdbcMapper implements JdbcMapper {
             }
         }
         valueList.add(primValue);
-        return execute("update " + tableName + " set " + joiner + " where " + primColumn.getColumn() + "=?", valueList.toArray(new Object[]{valueList.size()}));
+        return execute("update " + tableName + " set " + joiner + " where " + primColumn.getColumn() + "=?", valueList.toArray(new Object[0]));
     }
 
     @Override
@@ -195,7 +195,7 @@ public class DefaultJdbcMapper implements JdbcMapper {
         if (columnList.size() > 0) {
             String[] marks = new String[columnList.size()];
             Arrays.fill(marks, "?");
-            return execute("insert into " + tableName + "(" + String.join(",", columnList) + ")values(" + String.join(",", marks) + ")", valueList.toArray(new Object[]{valueList.size()}));
+            return execute("insert into " + tableName + "(" + String.join(",", columnList) + ")values(" + String.join(",", marks) + ")", valueList.toArray(new Object[0]));
         } else {
             return 0;
         }

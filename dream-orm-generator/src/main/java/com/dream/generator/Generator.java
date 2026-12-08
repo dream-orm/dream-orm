@@ -146,14 +146,18 @@ public class Generator {
     }
 
     private void generate(Map<String, Object> dataModel, InputStream inputStream, String sourceFile) throws IOException, TemplateException {
-        Template template = new Template((String) dataModel.get("name"), new InputStreamReader(inputStream), null, "utf8");
-        File file = new File(sourceFile);
-        if (!file.exists() || generatorHandler.override((String) dataModel.get("table"))) {
-            File parentFile = file.getParentFile();
-            if (!parentFile.exists()) {
-                parentFile.mkdirs();
+        try (InputStreamReader reader = new InputStreamReader(inputStream, "UTF-8")) {
+            File file = new File(sourceFile);
+            if (!file.exists() || generatorHandler.override((String) dataModel.get("table"))) {
+                File parentFile = file.getParentFile();
+                if (!parentFile.exists()) {
+                    parentFile.mkdirs();
+                }
+                try (FileWriter writer = new FileWriter(file)) {
+                    Template template = new Template((String) dataModel.get("name"), reader, null, "utf8");
+                    template.process(dataModel, writer);
+                }
             }
-            template.process(dataModel, new FileWriter(file));
         }
     }
 

@@ -32,6 +32,10 @@ public class MappedStatement {
         return methodInfo.getConfiguration();
     }
 
+    public MethodInfo getMethodInfo() {
+        return methodInfo;
+    }
+
     public Command getCommand() {
         return command;
     }
