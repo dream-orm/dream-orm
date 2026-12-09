@@ -7,6 +7,7 @@ import com.dream.antlr.factory.DefaultMyFunctionFactory;
 import com.dream.antlr.factory.MyFunctionFactory;
 import com.dream.antlr.read.ExprReader;
 import com.dream.antlr.smt.Statement;
+import com.dream.antlr.util.ExprUtil;
 
 import java.util.*;
 
@@ -357,7 +358,7 @@ public abstract class SqlExpr {
                 statement = exprWeek(exprInfo);
                 break;
             case WEEKDAY:
-                statement=exprWeekDay(exprInfo);
+                statement = exprWeekDay(exprInfo);
                 break;
             case WEEKOFYEAR:
                 statement = exprWeekOfYear(exprInfo);
@@ -1337,7 +1338,61 @@ public abstract class SqlExpr {
             }
             exprTypeSet.remove(ExprType.HELP);
         }
-        throw new AntlrException("未正确识别:\n单词：" + exprInfo.getInfo() + "\n类型：" + exprInfo.getExprType() + "\n语法：" + this.getClass().getName() + "\n可识别类型：" + exprTypeSet);
+        String word = exprInfo.getInfo();
+        // ACC 是内部的文件结束符，对用户展示为"语句结束"
+        if (exprInfo.getExprType() == ExprType.ACC) {
+            word = "语句结束";
+        }
+        int position = exprInfo.getStart();
+        StringBuilder message = new StringBuilder();
+        message.append("SQL语法错误：出现无法识别的").append(word.equals("语句结束") ? "" : "单词'").append(word);
+        if (!word.equals("语句结束")) {
+            message.append("'");
+        }
+        String allowed = formatAllowedTypes(exprTypeSet);
+        if (!allowed.isEmpty()) {
+            message.append("，此处允许的语法：").append(allowed);
+        }
+        // 抛出时 message 即包含 SQL 原文与 ^ 定位标记，保证异常链任意一层取 message 都带定位信息
+        String source = exprReader.getSource();
+        throw new AntlrException(AntlrException.format(message.toString(), source, position), source, position);
+    }
+
+    /**
+     * 精简允许的语法列表：过滤掉函数等噪音项，过长的列表截断展示，避免掩盖关键报错。
+     */
+    private String formatAllowedTypes(Set<ExprType> exprTypeSet) {
+        if (exprTypeSet == null || exprTypeSet.isEmpty()) {
+            return "";
+        }
+        // 去掉 ACC（结束符）与函数类，保留对定位有意义的语法关键字
+        Set<ExprType> meaningful = new LinkedHashSet<>();
+        for (ExprType type : exprTypeSet) {
+            if (type == null || type == ExprType.ACC || type == ExprType.NIL || ExprUtil.isFunction(type)) {
+                continue;
+            }
+            meaningful.add(type);
+        }
+        if (meaningful.isEmpty()) {
+            return "";
+        }
+        final int limit = 8;
+        StringBuilder sb = new StringBuilder();
+        int i = 0;
+        for (ExprType type : meaningful) {
+            if (i >= limit) {
+                break;
+            }
+            if (i > 0) {
+                sb.append(", ");
+            }
+            sb.append(type.name());
+            i++;
+        }
+        if (meaningful.size() > limit) {
+            sb.append(" 等").append(meaningful.size()).append("种");
+        }
+        return sb.toString();
     }
 
     protected Statement exprSelf(ExprInfo exprInfo) throws AntlrException {

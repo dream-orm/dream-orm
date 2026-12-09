@@ -78,7 +78,7 @@ public class TransManager {
                     throw new DreamRunTimeException("事务管理器不允许嵌套事务");
             }
         } catch (SQLException e) {
-            throw new DreamRunTimeException(e);
+            throw DreamRunTimeException.of("执行事务失败", e);
         } finally {
             //恢复上一级事务
             if (currentXID != null) {
@@ -95,7 +95,7 @@ public class TransManager {
             commit(xid);
         } catch (Throwable e) {
             rollback(xid);
-            throw new DreamRunTimeException(e.getMessage(), e);
+            throw DreamRunTimeException.of("执行事务" + xid + "失败，已回滚", e);
         }
         return result;
     }

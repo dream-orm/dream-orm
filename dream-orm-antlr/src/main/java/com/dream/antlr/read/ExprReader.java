@@ -199,9 +199,13 @@ public class ExprReader extends StringReader {
             case 124:
                 lastInfo = new ExprInfo(ExprType.BITOR, "|", getStart(), getEnd());
                 break;
-            case -1:
-                lastInfo = new ExprInfo(ExprType.ACC, "ACC", getStart(), getEnd());
+            case -1: {
+                // 文件结束符：StringReader.read() 到达末尾时不更新 start，
+                // 这里显式指向 SQL 真正末尾，保证报错定位准确
+                int eof = value == null ? 0 : value.length();
+                lastInfo = new ExprInfo(ExprType.ACC, "ACC", eof, eof);
                 break;
+            }
             default:
                 if (c >= 19968) {
                     reset();
@@ -343,5 +347,12 @@ public class ExprReader extends StringReader {
 
     public ExprInfo getLastInfo() {
         return lastInfo;
+    }
+
+    /**
+     * 返回正在解析的原始 SQL，用于生成带定位信息的报错。
+     */
+    public String getSource() {
+        return value;
     }
 }

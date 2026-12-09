@@ -89,7 +89,7 @@ public class DefaultMapperFactory implements MapperFactory {
         try {
             actionProvider = actionProvider(mapperClass, method);
         } catch (Exception e) {
-            throw new DreamRunTimeException("获取对象" + ActionProvider.class + "失败，" + e.getMessage());
+            throw DreamRunTimeException.of("获取方法" + DreamRunTimeException.className(mapperClass) + "." + (method == null ? "null" : method.getName()) + "的" + ActionProvider.class.getSimpleName() + "失败", e);
         }
         String sql = getSql(mapperClass, method, actionProvider);
         if (ObjectUtil.isNull(sql)) {

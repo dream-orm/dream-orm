@@ -106,7 +106,7 @@ public class SystemUtil {
         try {
             return toSQL.toStr(new SymbolStatement.SingleMarkStatement(column), null, null);
         } catch (AntlrException e) {
-            throw new DreamRunTimeException(e.getMessage());
+            throw DreamRunTimeException.of("转义列名'" + column + "'失败", e);
         }
     }
 

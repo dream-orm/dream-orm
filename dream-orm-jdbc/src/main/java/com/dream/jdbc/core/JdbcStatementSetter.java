@@ -30,7 +30,7 @@ public class JdbcStatementSetter implements StatementSetter {
                     try {
                         typeHandler = typeHandlerFactory.getTypeHandler(arg.getClass(), Types.NULL);
                     } catch (TypeHandlerNotFoundException e) {
-                        throw new DreamRunTimeException(e);
+                        throw DreamRunTimeException.of("绑定第" + (i + 1) + "个参数失败：类型" + arg.getClass().getName() + "找不到类型转换器，sql=" + mappedStatement.getSql(), e);
                     }
                     typeHandler.setParam(ps, i + 1, arg, Types.NULL);
                 }

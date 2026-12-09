@@ -17,6 +17,7 @@ public class DefaultCompileFactory implements CompileFactory {
     public PackageStatement compile(String sql) throws Exception {
         ExprReader exprReader = new ExprReader(sql);
         SqlExpr sqlExpr = new PackageExpr(exprReader, myFunctionFactory);
+        // 底层 exprErr 抛出的 AntlrException 已携带 SQL 原文与 ^ 定位标记，直接透传保留完整信息
         return (PackageStatement) sqlExpr.expr();
     }
 }

@@ -44,7 +44,7 @@ public class FetchActionProcessor implements ActionProcessor {
                         statement = session.getConfiguration().getDialectFactory().compile(methodInfo, objectRow);
                         mappedStatement.put(key, statement);
                     } catch (Exception e) {
-                        throw new DreamRunTimeException(e);
+                        throw DreamRunTimeException.of("编译字段" + fieldName + "的关联查询方法" + methodInfo.getId() + "失败", e);
                     }
                 } else {
                     List<MappedParam> mappedParamList = statement.getMappedParamList();

@@ -53,7 +53,7 @@ public class DefaultSession implements Session {
         Class<? extends Collection> rowType = actionProvider.rowType();
         Class<?> colType = actionProvider.colType();
         if (rowType == null || colType == null) {
-            throw new DreamRunTimeException("返回的类型不能为空");
+            throw new DreamRunTimeException("返回的类型不能为空，rowType=" + rowType + "，colType=" + colType + "，sql=" + sql);
         }
         String page = actionProvider.page();
         Integer timeOut = actionProvider.timeOut();
@@ -113,7 +113,7 @@ public class DefaultSession implements Session {
         try {
             mappedStatement = dialectFactory.compile(methodInfo, argMap);
         } catch (Exception e) {
-            throw new DreamRunTimeException(e);
+            throw DreamRunTimeException.of("编译方法" + methodInfo.getId() + "失败", e);
         }
         return execute(mappedStatement);
     }
@@ -124,7 +124,7 @@ public class DefaultSession implements Session {
         try {
             value = executor.execute(mappedStatement, this);
         } catch (SQLException e) {
-            throw new DreamRunTimeException("执行'" + mappedStatement.getId() + "'失败\n原因:" + e.getMessage() + "\nsql:" + mappedStatement.getSql(), e);
+            throw DreamRunTimeException.of("执行'" + mappedStatement.getId() + "'失败\nsql:" + mappedStatement.getSql(), e);
         }
         return value;
     }

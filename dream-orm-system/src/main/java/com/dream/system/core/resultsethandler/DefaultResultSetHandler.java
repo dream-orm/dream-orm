@@ -157,7 +157,7 @@ public class DefaultResultSetHandler implements ResultSetHandler {
             try {
                 linkHandler(builder, mappedStatement, mappedResult, new LowHashSet(tableSet));
             } catch (TypeHandlerNotFoundException e) {
-                throw new DreamRunTimeException("映射" + mappedStatement.getId() + "失败，映射字段:" + columnLabel + "，表：" + tableName + "，" + e.getMessage(), e);
+                throw DreamRunTimeException.of("映射" + mappedStatement.getId() + "失败，映射字段:" + columnLabel + "，表：" + tableName, e);
             }
         }
         return mappedResult;

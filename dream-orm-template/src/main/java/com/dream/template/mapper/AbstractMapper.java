@@ -65,7 +65,7 @@ public abstract class AbstractMapper {
         try {
             mappedStatement = dialectFactory.compile(methodInfo, wrapArg(arg));
         } catch (Exception e) {
-            throw new DreamRunTimeException(e);
+            throw DreamRunTimeException.of("编译方法" + methodInfo.getId() + "失败", e);
         }
         return execute(mappedStatement);
     }

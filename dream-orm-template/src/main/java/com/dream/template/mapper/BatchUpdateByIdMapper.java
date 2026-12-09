@@ -42,7 +42,7 @@ public class BatchUpdateByIdMapper extends UpdateByIdMapper {
             try {
                 mappedStatementList.add(dialectFactory.compile(methodInfo, argMap));
             } catch (Exception e) {
-                throw new DreamRunTimeException("抽象树方法" + methodInfo.getId() + "翻译失败，" + e.getMessage(), e);
+                throw DreamRunTimeException.of("抽象树方法" + methodInfo.getId() + "翻译失败", e);
             }
         }
         return mappedStatementList;

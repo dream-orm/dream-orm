@@ -35,7 +35,7 @@ public class BeanObjectFactoryWrapper implements ObjectFactoryWrapper {
                     constructorHandle.type(), FLAG_SERIALIZABLE);
             return (Supplier<Object>) site.getTarget().invokeExact();
         } catch (Throwable e) {
-            throw new DreamRunTimeException(e.getMessage(), e);
+            throw DreamRunTimeException.of("为" + DreamRunTimeException.className(type) + "创建构造方法失败", e);
         }
     }
 
@@ -98,7 +98,7 @@ public class BeanObjectFactoryWrapper implements ObjectFactoryWrapper {
                     methodType, FLAG_SERIALIZABLE);
             return (PropertyGetter<Object, ?>) site.getTarget().invokeExact();
         } catch (Throwable e) {
-            throw new DreamRunTimeException(e.getMessage(), e);
+            throw DreamRunTimeException.of("为" + DreamRunTimeException.className(type) + "创建getter方法" + getFunName + "失败", e);
         }
 
     }
@@ -125,7 +125,7 @@ public class BeanObjectFactoryWrapper implements ObjectFactoryWrapper {
             PropertySetter<Object, Object> objectPropertyVoidSetter = (PropertySetter<Object, Object>) site.getTarget().invokeExact();
             return objectPropertyVoidSetter::apply;
         } catch (Throwable e) {
-            throw new DreamRunTimeException(e.getMessage(), e);
+            throw DreamRunTimeException.of("为" + DreamRunTimeException.className(type) + "创建setter方法" + getFunName + "失败", e);
         }
     }
 

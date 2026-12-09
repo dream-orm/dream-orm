@@ -37,7 +37,14 @@ public abstract class AbstractDialectFactory implements DialectFactory {
                         injectFactory.inject(methodInfo);
                         methodInfo.setCompile(Compile.ANTLR_COMPILED);
                     } catch (Exception e) {
-                        throw new DreamRunTimeException("编译方法" + methodInfo.getId() + "失败\n原因:" + e.getMessage() + "\nsql:" + sql, e);
+                        // SQL 编译异常的 message 已带 SQL 原文与 ^ 定位标记，不再重复拼接；
+                        // 其他阶段（如注入）的异常则补上 SQL 便于定位。
+                        String causeMsg = e.getMessage();
+                        String context = "编译方法" + methodInfo.getId() + "失败";
+                        if (causeMsg == null || !causeMsg.contains("\nsql:")) {
+                            context += "\nsql:" + sql;
+                        }
+                        throw DreamRunTimeException.of(context, e);
                     }
                 }
             }

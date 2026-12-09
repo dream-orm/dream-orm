@@ -133,7 +133,7 @@ public class Generator {
             }
 
         } catch (Exception e) {
-            throw new DreamRunTimeException(e);
+            throw DreamRunTimeException.of("生成代码失败", e);
         }
     }
 
@@ -150,14 +150,16 @@ public class Generator {
             File file = new File(sourceFile);
             if (!file.exists() || generatorHandler.override((String) dataModel.get("table"))) {
                 File parentFile = file.getParentFile();
-                if (!parentFile.exists()) {
-                    parentFile.mkdirs();
+                if (!parentFile.exists() && !parentFile.mkdirs()) {
+                    throw new IOException("创建目录" + parentFile.getAbsolutePath() + "失败");
                 }
                 try (FileWriter writer = new FileWriter(file)) {
                     Template template = new Template((String) dataModel.get("name"), reader, null, "utf8");
                     template.process(dataModel, writer);
                 }
             }
+        } catch (IOException | TemplateException e) {
+            throw DreamRunTimeException.of("生成文件" + sourceFile + "失败", e);
         }
     }
 
@@ -184,7 +186,7 @@ public class Generator {
             }
 
         } catch (Exception e) {
-            throw new DreamRunTimeException(e);
+            throw DreamRunTimeException.of("读取表" + table + "的列信息失败", e);
         }
         return columnList;
     }

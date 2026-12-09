@@ -65,7 +65,7 @@ public class DefaultFlexMapper implements FlexMapper {
         try {
             mappedStatement = dialectFactory.compile(methodInfo, paramMap);
         } catch (Exception e) {
-            throw new DreamRunTimeException(e);
+            throw DreamRunTimeException.of("编译分页查询失败", e);
         }
         List<T> rows = (List<T>) session.execute(mappedStatement);
         page.setRows(rows);
@@ -122,7 +122,7 @@ public class DefaultFlexMapper implements FlexMapper {
                 MappedStatement mappedStatement = dialectFactory.compile(methodInfo, new HashMap<>());
                 mappedStatementList.add(mappedStatement);
             } catch (Exception e) {
-                throw new DreamRunTimeException(e);
+                throw DreamRunTimeException.of("编译第" + (mappedStatementList.size() + 1) + "条批处理语句失败", e);
             }
         }
         BatchMappedStatement batchMappedStatement = new BatchMappedStatement(mappedStatementList);
@@ -168,7 +168,7 @@ public class DefaultFlexMapper implements FlexMapper {
         try {
             return dialectFactory.compile(methodInfo, new HashMap<>());
         } catch (Exception e) {
-            throw new DreamRunTimeException(e);
+            throw DreamRunTimeException.of("编译SQL语句失败", e);
         }
     }
 }

@@ -59,7 +59,7 @@ public class BeanPropertyRowMapping<T> implements RowMapping<T> {
             try {
                 typeHandler = typeHandlerFactory.getTypeHandler(parameterTypes[0], jdbcType);
             } catch (TypeHandlerNotFoundException e) {
-                throw new DreamRunTimeException(e);
+                throw DreamRunTimeException.of("映射字段" + columnLabel + "失败：找不到类型转换器", e);
             }
             columnList.add(new Column(i + 1, jdbcType, columnLabel, typeHandler, method));
         }
@@ -75,7 +75,7 @@ public class BeanPropertyRowMapping<T> implements RowMapping<T> {
                 column.method.invoke(result, value);
             }
         } catch (Exception e) {
-            throw new DreamRunTimeException(e);
+            throw DreamRunTimeException.of("映射结果到" + constructor.getDeclaringClass().getName() + "失败", e);
         }
         return result;
     }
@@ -86,7 +86,7 @@ public class BeanPropertyRowMapping<T> implements RowMapping<T> {
             constructor.setAccessible(true);
             return constructor;
         } catch (Exception e) {
-            throw new DreamRunTimeException(e);
+            throw DreamRunTimeException.of("获取" + DreamRunTimeException.className(javaType) + "的无参构造方法失败", e);
         }
     }
 

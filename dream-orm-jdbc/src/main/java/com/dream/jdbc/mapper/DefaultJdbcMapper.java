@@ -66,6 +66,7 @@ public class DefaultJdbcMapper implements JdbcMapper {
         methodInfo.setConfiguration(session.getConfiguration());
         List<MappedStatement> mappedStatementList = compile(methodInfo, argList, Command.BATCH, sql, tableSet(sql));
         BatchMappedStatement batchMappedStatement = new BatchMappedStatement(mappedStatementList);
+        batchMappedStatement.setBatchSize(batchSize);
         return (List<Object>) session.execute(batchMappedStatement);
     }
 
@@ -227,7 +228,7 @@ public class DefaultJdbcMapper implements JdbcMapper {
                 try {
                     typeHandler = typeHandlerFactory.getTypeHandler(field.getType(), columnInfo.getJdbcType());
                 } catch (TypeHandlerNotFoundException e) {
-                    throw new DreamRunTimeException(e);
+                    throw DreamRunTimeException.of("表" + tableName + "的字段" + columnInfo.getColumn() + "找不到类型" + field.getType().getName() + "的类型转换器", e);
                 }
                 typeHandlerList.add(typeHandler);
             }
@@ -279,7 +280,7 @@ public class DefaultJdbcMapper implements JdbcMapper {
                     try {
                         typeHandler = typeHandlerFactory.getTypeHandler(field.getType(), columnInfo.getJdbcType());
                     } catch (TypeHandlerNotFoundException e) {
-                        throw new DreamRunTimeException(e);
+                        throw DreamRunTimeException.of("表" + tableName + "的字段" + columnInfo.getColumn() + "找不到类型" + field.getType().getName() + "的类型转换器", e);
                     }
                     typeHandlerList.add(typeHandler);
                 }
@@ -289,7 +290,7 @@ public class DefaultJdbcMapper implements JdbcMapper {
         try {
             typeHandler = typeHandlerFactory.getTypeHandler(primColumn.getField().getType(), primColumn.getJdbcType());
         } catch (TypeHandlerNotFoundException e) {
-            throw new DreamRunTimeException(e);
+            throw DreamRunTimeException.of("表" + tableName + "的主键" + primColumn.getColumn() + "找不到类型转换器", e);
         }
         typeHandlerList.add(typeHandler);
         return batchExecute("update " + tableName + " set " + columnList.stream().map(columnInfo -> columnInfo.getColumn() + "=?").collect(Collectors.joining(",")) + " where " + primColumn.getColumn() + "=?", viewList, (ps, mappedStatement) -> {

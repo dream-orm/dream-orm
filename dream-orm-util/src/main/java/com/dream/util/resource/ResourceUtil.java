@@ -18,7 +18,7 @@ public class ResourceUtil {
         try {
             return resourceLoader.getResourceAsClass(name);
         } catch (Exception e) {
-            throw new DreamRunTimeException(e);
+            throw DreamRunTimeException.of("扫描并加载类" + name + "匹配的资源失败", e);
         }
     }
 }

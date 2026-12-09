@@ -14,6 +14,9 @@ public class ReflectUtil {
     private static ReflectLoader reflectLoader = new ReflectLoader();
 
     public static <T> T create(Class<T> type) {
+        if (type == null) {
+            throw new DreamRunTimeException("创建实例失败：type不能为null");
+        }
         try {
             return type.getConstructor().newInstance();
         } catch (Exception e) {
@@ -22,7 +25,7 @@ public class ReflectUtil {
                 constructor.setAccessible(true);
                 return constructor.newInstance();
             } catch (Exception exception) {
-                throw new DreamRunTimeException(exception);
+                throw DreamRunTimeException.of("创建" + DreamRunTimeException.className(type) + "实例失败", exception);
             }
         }
     }
@@ -47,7 +50,7 @@ public class ReflectUtil {
         try {
             return classLoader.loadClass(type);
         } catch (ClassNotFoundException e) {
-            throw new DreamRunTimeException(e);
+            throw DreamRunTimeException.of("加载类" + type + "失败", e);
         }
     }
 
@@ -151,6 +154,9 @@ public class ReflectUtil {
     }
 
     public static Map<String, Object> getAnnotationMap(Annotation annotation) {
+        if (annotation == null) {
+            throw new DreamRunTimeException("读取注解失败：annotation不能为null");
+        }
         Class<? extends Annotation> annotationType = annotation.annotationType();
         Method[] methods = annotationType.getDeclaredMethods();
         Map<String, Object> paramMap = new HashMap<>(4);
@@ -160,7 +166,7 @@ public class ReflectUtil {
                     Object value = method.invoke(annotation);
                     paramMap.put(method.getName(), value);
                 } catch (Exception e) {
-                    throw new DreamRunTimeException(e);
+                    throw DreamRunTimeException.of("读取注解" + annotationType.getName() + "的属性" + method.getName() + "失败", e);
                 }
             }
         }

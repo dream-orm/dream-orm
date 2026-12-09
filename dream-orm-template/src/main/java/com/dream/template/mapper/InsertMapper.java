@@ -89,7 +89,7 @@ public class InsertMapper extends WrapMapper {
                 try {
                     typeHandler = typeHandlerFactory.getTypeHandler(type, Types.NULL);
                 } catch (TypeHandlerNotFoundException e) {
-                    throw new DreamRunTimeException(columnInfo.getName() + "获取类型转换器失败，" + e.getMessage(), e);
+                    throw DreamRunTimeException.of("字段" + columnInfo.getName() + "(" + DreamRunTimeException.className(type) + ")获取类型转换器失败", e);
                 }
                 typeHandlers[i] = typeHandler;
             }

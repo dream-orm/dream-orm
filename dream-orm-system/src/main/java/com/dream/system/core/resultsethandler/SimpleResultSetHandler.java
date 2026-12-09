@@ -26,14 +26,14 @@ public class SimpleResultSetHandler implements ResultSetHandler {
         Class<?> colType = mappedStatement.getColType();
         if (ReflectUtil.isBaseClass(colType)) {
             if (columnCount != 1) {
-                throw new DreamRunTimeException("类型错误");
+                throw new DreamRunTimeException("映射" + mappedStatement.getId() + "失败：返回类型为" + colType.getName() + "时结果集只能有1列，实际为" + columnCount + "列");
             }
             int columnType = metaData.getColumnType(1);
             try {
                 TypeHandler typeHandler = typeHandlerFactory.getTypeHandler(colType, columnType);
                 columnList.add(new Column(1, typeHandler, null, columnType));
             } catch (TypeHandlerNotFoundException e) {
-                throw new DreamRunTimeException(e);
+                throw DreamRunTimeException.of("映射" + mappedStatement.getId() + "失败：找不到类型" + DreamRunTimeException.className(colType) + "与JDBC类型" + columnType + "的类型转换器", e);
             }
         } else if (Map.class.isAssignableFrom(colType) || Collection.class.isAssignableFrom(colType)) {
             for (int i = 0; i < columnCount; i++) {
@@ -43,7 +43,7 @@ public class SimpleResultSetHandler implements ResultSetHandler {
                     TypeHandler typeHandler = typeHandlerFactory.getTypeHandler(Object.class, columnType);
                     columnList.add(new Column(i + 1, typeHandler, columnLabel, columnType));
                 } catch (TypeHandlerNotFoundException e) {
-                    throw new DreamRunTimeException(e);
+                    throw DreamRunTimeException.of("映射" + mappedStatement.getId() + "失败：字段" + columnLabel + "找不到JDBC类型" + columnType + "的类型转换器", e);
                 }
             }
         } else {
@@ -70,7 +70,7 @@ public class SimpleResultSetHandler implements ResultSetHandler {
                         TypeHandler typeHandler = typeHandlerFactory.getTypeHandler(type, columnType);
                         columnList.add(new Column(i + 1, typeHandler, columnLabel, columnType));
                     } catch (TypeHandlerNotFoundException e) {
-                        throw new DreamRunTimeException(e);
+                        throw DreamRunTimeException.of("映射" + mappedStatement.getId() + "失败：字段" + columnLabel + "(" + DreamRunTimeException.className(type) + ")找不到JDBC类型" + columnType + "的类型转换器", e);
                     }
                 }
             }
@@ -103,7 +103,7 @@ public class SimpleResultSetHandler implements ResultSetHandler {
             try {
                 return typeHandler.getResult(resultSet, index, jdbcType);
             } catch (SQLException e) {
-                throw new DreamRunTimeException(e);
+                throw DreamRunTimeException.of("读取字段" + columnLabel + "失败", e);
             }
         }
     }

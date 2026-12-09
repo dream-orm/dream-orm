@@ -106,7 +106,7 @@ public class DefaultFlexTdMapper extends DefaultFlexTdChainMapper implements Fle
         try {
             return field.get(entity);
         } catch (Exception e) {
-            throw new DreamRunTimeException(e);
+            throw DreamRunTimeException.of("读取字段" + field.getName() + "的值失败", e);
         }
     }
 }

@@ -72,7 +72,7 @@ public class DreamFlexProcessor extends AbstractProcessor {
                     try {
                         processGenClass(tableDefPackage, tableDefClassName, content);
                     } catch (IOException e) {
-                        e.printStackTrace();
+                        throw DreamRunTimeException.of("生成表定义类" + tableDefPackage + "." + tableDefClassName + "失败", e);
                     }
                 }
             }
