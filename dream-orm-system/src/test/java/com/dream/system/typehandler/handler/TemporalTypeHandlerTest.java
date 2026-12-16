@@ -10,6 +10,7 @@ import java.sql.ResultSet;
 import java.sql.Time;
 import java.sql.Timestamp;
 import java.sql.Types;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 
@@ -88,6 +89,18 @@ public class TemporalTypeHandlerTest {
         ResultSet epoch = resultSet("getTime", zero, false);
         assertEquals(zero, handler.getResult(epoch, 1, Types.TIME));
         assertEquals(zero, handler.getResult(epoch, "clock", Types.TIME));
+    }
+
+    @Test
+    public void testInstant() throws Exception {
+        InstantTypeHandler handler = new InstantTypeHandler();
+        Timestamp zero = new Timestamp(0L);
+        ResultSet sqlNull = resultSet("getTimestamp", zero, true);
+        assertNull(handler.getResult(sqlNull, 1, Types.TIMESTAMP));
+        assertNull(handler.getResult(sqlNull, "ts", Types.TIMESTAMP));
+        ResultSet epoch = resultSet("getTimestamp", zero, false);
+        assertEquals(Instant.EPOCH, handler.getResult(epoch, 1, Types.TIMESTAMP));
+        assertEquals(Instant.EPOCH, handler.getResult(epoch, "ts", Types.TIMESTAMP));
     }
 
     private ResultSet resultSet(final String getter, final Object value, final boolean wasNull) {

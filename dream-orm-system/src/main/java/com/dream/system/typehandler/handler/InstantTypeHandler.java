@@ -18,7 +18,7 @@ public class InstantTypeHandler extends BaseTypeHandler<Instant> {
     @Override
     public Instant getResult(ResultSet rs, int index, int jdbcType) throws SQLException {
         Timestamp timestamp = rs.getTimestamp(index);
-        if (timestamp == null) {
+        if (timestamp == null || rs.wasNull()) {
             return null;
         } else {
             return timestamp.toInstant();
@@ -28,7 +28,7 @@ public class InstantTypeHandler extends BaseTypeHandler<Instant> {
     @Override
     public Instant getResult(ResultSet rs, String column, int jdbcType) throws SQLException {
         Timestamp timestamp = rs.getTimestamp(column);
-        if (timestamp == null) {
+        if (timestamp == null || rs.wasNull()) {
             return null;
         } else {
             return timestamp.toInstant();
