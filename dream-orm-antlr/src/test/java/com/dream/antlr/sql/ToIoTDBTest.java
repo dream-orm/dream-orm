@@ -8,6 +8,8 @@ import com.dream.antlr.smt.SymbolStatement;
 import org.junit.Test;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
 
 public class ToIoTDBTest {
     private final ToSQL toSQL = new ToIoTDB();
@@ -28,8 +30,27 @@ public class ToIoTDBTest {
 
     @Test
     public void testInsert() throws AntlrException {
-        assertEquals("INSERT INTO \"t\"(\"id\")VALUES(?)", translate("INSERT IGNORE INTO `t`(`id`)VALUES(?)"));
-        assertEquals("INSERT INTO \"t\"(\"id\")VALUES(?)", translate("REPLACE INTO `t`(`id`)VALUES(?)"));
+        assertEquals("INSERT INTO \"t\"(\"id\")VALUES(?)", translate("INSERT INTO `t`(`id`)VALUES(?)"));
+    }
+
+    @Test
+    public void testInsertIgnoreRejected() throws AntlrException {
+        try {
+            translate("INSERT IGNORE INTO `t`(`id`)VALUES(?)");
+            fail("INSERT IGNORE must be rejected");
+        } catch (AntlrException e) {
+            assertTrue(e.getMessage().contains("INSERT IGNORE"));
+        }
+    }
+
+    @Test
+    public void testReplaceIntoRejected() throws AntlrException {
+        try {
+            translate("REPLACE INTO `t`(`id`)VALUES(?)");
+            fail("REPLACE INTO must be rejected");
+        } catch (AntlrException e) {
+            assertTrue(e.getMessage().contains("REPLACE INTO"));
+        }
     }
 
     @Test

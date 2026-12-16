@@ -33,14 +33,16 @@ public class ToIoTDB extends ToPubSQL {
 
     @Override
     protected String toString(InsertStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
+        if (statement.isIgnore()) {
+            throw new AntlrException("IoTDB 方言不支持 INSERT IGNORE，请使用普通 INSERT");
+        }
         Statement columns = statement.getColumns();
         return "INSERT INTO " + toStr(statement.getTable(), assist, invokerList) + (columns != null ? toStr(columns, assist, invokerList) : " ") + toStr(statement.getValues(), assist, invokerList);
     }
 
     @Override
     protected String toString(ReplaceIntoStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
-        Statement columns = statement.getColumns();
-        return "INSERT INTO " + toStr(statement.getTable(), assist, invokerList) + (columns != null ? toStr(columns, assist, invokerList) : " ") + toStr(statement.getValues(), assist, invokerList);
+        throw new AntlrException("IoTDB 方言不支持 REPLACE INTO，请使用普通 INSERT");
     }
 
     @Override
