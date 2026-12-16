@@ -12,7 +12,7 @@ public class LocalDateTimeTypeHandler extends BaseTypeHandler<LocalDateTime> {
     @Override
     public LocalDateTime getResult(ResultSet rs, int index, int jdbcType) throws SQLException {
         Timestamp timestamp = rs.getTimestamp(index);
-        if (timestamp == null) {
+        if (timestamp == null || rs.wasNull()) {
             return null;
         } else {
             return timestamp.toLocalDateTime();
@@ -22,7 +22,7 @@ public class LocalDateTimeTypeHandler extends BaseTypeHandler<LocalDateTime> {
     @Override
     public LocalDateTime getResult(ResultSet rs, String column, int jdbcType) throws SQLException {
         Timestamp timestamp = rs.getTimestamp(column);
-        if (timestamp == null) {
+        if (timestamp == null || rs.wasNull()) {
             return null;
         } else {
             return timestamp.toLocalDateTime();

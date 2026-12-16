@@ -12,7 +12,7 @@ public class UtilDateTypeHandler extends BaseTypeHandler<Date> {
     @Override
     public Date getResult(ResultSet rs, int index, int jdbcType) throws SQLException {
         Timestamp timestamp = rs.getTimestamp(index);
-        if (timestamp == null) {
+        if (timestamp == null || rs.wasNull()) {
             return null;
         } else {
             return new Date(timestamp.getTime());
@@ -22,7 +22,7 @@ public class UtilDateTypeHandler extends BaseTypeHandler<Date> {
     @Override
     public Date getResult(ResultSet rs, String column, int jdbcType) throws SQLException {
         Timestamp timestamp = rs.getTimestamp(column);
-        if (timestamp == null) {
+        if (timestamp == null || rs.wasNull()) {
             return null;
         } else {
             return new Date(timestamp.getTime());

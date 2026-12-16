@@ -10,12 +10,14 @@ public class TimeTypeHandler extends BaseTypeHandler<Time> {
 
     @Override
     public Time getResult(ResultSet rs, int index, int jdbcType) throws SQLException {
-        return rs.getTime(index);
+        Time result = rs.getTime(index);
+        return result == null || rs.wasNull() ? null : result;
     }
 
     @Override
     public Time getResult(ResultSet rs, String column, int jdbcType) throws SQLException {
-        return rs.getTime(column);
+        Time result = rs.getTime(column);
+        return result == null || rs.wasNull() ? null : result;
     }
 
     @Override
