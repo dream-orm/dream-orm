@@ -89,6 +89,7 @@ const sidebar: DefaultTheme.Sidebar = {
             ['扩展能力总览', '/expand/'],
             ['代码生成器', '/expand/generator'],
             ['TDengine 时序库', '/expand/tdengine'],
+            ['IoTDB 表模型', '/expand/iotdb'],
             ['生态', '/ecology/']
         ])
     ],
