@@ -123,8 +123,8 @@ List<Meters> rows = flexMapper.selectList(query, Meters.class);
 
 - 输入 SQL 使用 MySQL 写法：反引号表示标识符，单引号表示字符串。
 - 标识符由反引号改为双引号，并转义标识符中的双引号。
-- 分页支持 MySQL 的 `LIMIT n`、`LIMIT offset,count`、`LIMIT count OFFSET offset`，统一翻译为 IoTDB 的 `LIMIT n` 和 `OFFSET offset LIMIT count`。
-- `INSERT IGNORE` 和 `REPLACE INTO` 翻译为 `INSERT INTO`。IoTDB 对相同 TAG 和时间戳的重复写入是覆盖语义。
+- 分页支持 MySQL 的 `LIMIT n`、`LIMIT offset,count`、`LIMIT count OFFSET offset`，统一翻译为 IoTDB 的 `LIMIT n` 和 `OFFSET offset LIMIT count`。分页参数请使用框架的命名参数或 `Page` 接口，框架会按翻译后的 SQL 顺序绑定；不要复制翻译结果后按原 MySQL 参数顺序手工绑定位置参数。
+- `INSERT IGNORE` 和 `REPLACE INTO` 没有等价的 IoTDB 语义，方言会直接拒绝并抛出异常，请使用普通 `INSERT`。IoTDB 对相同 TAG 和时间戳的重复写入是覆盖语义。
 - 函数别名转换：`IFNULL` → `COALESCE`、`CHAR_LENGTH` → `LENGTH`、`LCASE` → `LOWER`、`UCASE` → `UPPER`、`SUBSTR` → `SUBSTRING`、`INSTR` → `STRPOS`。
 - 其余函数按原名输出，需使用 IoTDB 已支持的函数；`GROUP_CONCAT`、`DATE_FORMAT`、`STR_TO_DATE`、`DATE_ADD`、`DATE_SUB`、`RAND` 等 MySQL 专有函数没有做转换。IoTDB 对聚合函数和 `COALESCE` 等还要求参数类型一致。
 
