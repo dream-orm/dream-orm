@@ -43,7 +43,10 @@ public class QueryScanHandler extends AbstractHandler {
         if (statement instanceof AliasStatement) {
             AliasStatement aliasStatement = (AliasStatement) statement;
             statement = aliasStatement.getColumn();
-            alias = toSQL.toStr(aliasStatement.getAlias(), null, null);
+            Statement aliasNode = aliasStatement.getAlias();
+            alias = aliasNode instanceof SymbolStatement
+                    ? ((SymbolStatement) aliasNode).getValue()
+                    : toSQL.toStr(aliasNode, null, null);
         }
         if (statement instanceof ListColumnStatement) {
             Statement[] columnList = ((ListColumnStatement) statement).getColumnList();

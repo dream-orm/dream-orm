@@ -63,35 +63,35 @@ public class TdFunctionDef {
     }
 
     public static ColumnDef timediff_1b(String column, ColumnDef column2) {
-        return timediff(col(column), col(column2), "1b");
+        return timediff(col(column), column2, "1b");
     }
 
     public static ColumnDef timediff_1u(String column, ColumnDef column2) {
-        return timediff(col(column), col(column2), "1u");
+        return timediff(col(column), column2, "1u");
     }
 
     public static ColumnDef timediff_1a(String column, ColumnDef column2) {
-        return timediff(col(column), col(column2), "1a");
+        return timediff(col(column), column2, "1a");
     }
 
     public static ColumnDef timediff_1s(String column, ColumnDef column2) {
-        return timediff(col(column), col(column2), "1s");
+        return timediff(col(column), column2, "1s");
     }
 
     public static ColumnDef timediff_1m(String column, ColumnDef column2) {
-        return timediff(col(column), col(column2), "1m");
+        return timediff(col(column), column2, "1m");
     }
 
     public static ColumnDef timediff_1h(String column, ColumnDef column2) {
-        return timediff(col(column), col(column2), "1h");
+        return timediff(col(column), column2, "1h");
     }
 
     public static ColumnDef timediff_1d(String column, ColumnDef column2) {
-        return timediff(col(column), col(column2), "1d");
+        return timediff(col(column), column2, "1d");
     }
 
     public static ColumnDef timediff_1w(String column, ColumnDef column2) {
-        return timediff(col(column), col(column2), "1w");
+        return timediff(col(column), column2, "1w");
     }
 
     public static ColumnDef timediff_1b(ColumnDef columnDef, ColumnDef columnDef2) {
@@ -127,7 +127,7 @@ public class TdFunctionDef {
     }
 
     public static ColumnDef timediff(String column, ColumnDef column2) {
-        return timediff(col(column), col(column2));
+        return timediff(col(column), column2);
     }
 
     public static ColumnDef timediff(ColumnDef columnDef, ColumnDef columnDef2) {
@@ -247,7 +247,8 @@ public class TdFunctionDef {
     }
 
     public static ColumnDef leastsquares(ColumnDef columnDef, double startVal, double stepVal) {
-        return functionDef(new DefaultMyFunctionStatement("LEASTSQUARES"), columnDef, col(startVal), col(startVal));
+        return functionDef(new DefaultMyFunctionStatement("LEASTSQUARES"), columnDef,
+                col(startVal), col(stepVal));
     }
 
     public static ColumnDef spread(String column) {
@@ -311,7 +312,7 @@ public class TdFunctionDef {
     }
 
     public static ColumnDef mode(ColumnDef columnDef) {
-        return functionDef(new DefaultMyFunctionStatement("LAST_ROW"), columnDef);
+        return functionDef(new DefaultMyFunctionStatement("MODE"), columnDef);
     }
 
     public static ColumnDef sample(String col, int k) {
@@ -319,7 +320,7 @@ public class TdFunctionDef {
     }
 
     public static ColumnDef sample(ColumnDef columnDef, int k) {
-        return functionDef(new DefaultMyFunctionStatement("LAST_ROW"), columnDef, col(k));
+        return functionDef(new DefaultMyFunctionStatement("SAMPLE"), columnDef, col(k));
     }
 
     public static ColumnDef tail(String col, int k) {

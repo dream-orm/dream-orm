@@ -52,7 +52,7 @@ if (ObjectUtil.isNull(column)) {
 | `@Value` | **是**（作为常量/SQL 表达式列） | 编译 SQL 时 |
 | `@Fetch` | 否 | 结果集映射时逐行执行 |
 
-::: info 旧文档写「`@Value` / `@Fetch` 都不参与 `@*` 推导」，前半句与源码不符。`@Value("123")` 会真实出现在 select 列表里（hello-world 的 `AccountView.ap` 即是此用途）。
+::: info 旧文档写「`@Value` / `@Fetch` 都不参与 `@*` 推导」，前半句与源码不符。`@Value("123")` 会真实出现在 select 列表里。
 :::
 
 ## 可以放心放业务字段

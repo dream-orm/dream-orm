@@ -4,7 +4,7 @@ description: "用 Spring Boot 从零跑通 dream-orm：建表、依赖、配置�
 
 # 快速开始
 
-下面用一张 `account` 表跑通最小闭环。示例与 `dream-orm-hello-world-h2` 模块保持一致。
+下面用一张 `account` 表跑通最小闭环；同类的 H2 读写链路由 `dream-orm-tests` 持续验证。
 
 ## 前置条件
 

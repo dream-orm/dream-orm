@@ -98,9 +98,7 @@ public class MyGeneratorHandler extends AbstractGeneratorHandler {
 
 文件已存在且 `override(table)` 为 `false` 时跳过，不会覆盖已有代码。
 
-## 运行示例
-
-参考 `dream-orm-hello-world/dream-orm-hello-world-generator` 模块：
+## 使用方式
 
 ```java
 HikariDataSource dataSource = new HikariDataSource();
@@ -111,9 +109,7 @@ dataSource.setPassword("123456");
 new Generator(dataSource, new GeneratorHandlerImpl()).generate();
 ```
 
-::: warning
-示例模块 `dream-orm-hello-world` 的父 pom 使用 `dream-orm.version = 1.4.2`，`hello-springboot3` 子模块写死 `1.4.0`，均落后于根 pom 的 `1.4.3`。在自己的项目里请以 `1.4.3` 为准。
-:::
+依赖版本请以当前发布版为准。代码生成器的数据库元数据读取和命名逻辑由 `dream-orm-tests` 覆盖。
 
 ## 相关
 

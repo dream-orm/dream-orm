@@ -44,15 +44,65 @@ public Listener[] listeners() {
 
 ```java
 @Bean
-public ConfigurationBean configurationBean() {
+public static ConfigurationBean configurationBean() {
     List<String> packages = Arrays.asList("com.example.demo");
     return new ConfigurationBean(packages, packages); // 表包、Mapper 包
 }
 ```
 
+### 推荐的应用配置：`DreamConfig`
+
+实际项目建议由应用侧提供一个 `DreamConfig`，显式声明主数据源、主键策略、扫描包、插件数组和 `JdbcMapper`，starter 只负责补齐其余默认组件：
+
+```java
+@Configuration
+public class DreamConfig {
+
+    @Primary
+    @Bean(name = "dataSource")
+    @ConfigurationProperties(prefix = "spring.datasource.master")
+    public HikariDataSource dataSource() {
+        return new HikariDataSource();
+    }
+
+    @Bean
+    public Sequence sequence() {
+        return new SnowFlakeSequence();
+    }
+
+    @Bean
+    public static ConfigurationBean configurationBean() {
+        List<String> packages = Arrays.asList("com.example.demo");
+        return new ConfigurationBean(packages, packages);
+    }
+
+    @Bean
+    public Inject[] injects() {
+        return new Inject[]{
+                new TenantInject(new MyTenantHandler()),
+                new LogicInject(new MyLogicHandler())
+        };
+    }
+
+    @Bean
+    public Listener[] listeners() {
+        return new Listener[]{new DebugListener()};
+    }
+
+    @Bean
+    public JdbcMapper jdbcMapper(Session session) {
+        return new DefaultJdbcMapper(session);
+    }
+}
+```
+
+`ConfigurationBean` 实现了 `BeanDefinitionRegistryPostProcessor`，它的 `@Bean` 方法应声明为 `static`，避免配置 Bean 被过早创建；这一点在 Spring Boot 3 中尤其重要。
+
 ::: warning 两个同名类
 `com.dream.boot.bean.ConfigurationBean`（Spring）实现了 `BeanDefinitionRegistryPostProcessor`、`FactoryBean<Configuration>`、`EnvironmentAware`，负责把 `@Mapper` 接口注册成 Bean；`com.dream.solon.bean.ConfigurationBean`（Solon）只是一个持有配置的普通类。两者**不能混用**。
 :::
+
+启动链路已由 `dream-orm-tests` 中的 `SpringBootStarterSmokeTest` 覆盖：默认使用 Spring Boot 2.7，`-Pspring-boot-3` 使用 JDK 17 和 Spring Boot 3.2，执行同一套 `DreamConfig + H2 + Mapper + Spring 事务` 场景。
 
 ### Mapper 接口
 

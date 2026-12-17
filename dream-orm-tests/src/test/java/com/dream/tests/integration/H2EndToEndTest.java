@@ -1,0 +1,223 @@
+package com.dream.tests.integration;
+
+import com.dream.drive.factory.DefaultDriveFactory;
+import com.dream.flex.def.*;
+import com.dream.flex.def.defaults.DefaultQueryDef;
+import com.dream.flex.factory.DefaultFlexQueryFactory;
+import com.dream.jdbc.mapper.DefaultJdbcMapper;
+import com.dream.jdbc.mapper.JdbcMapper;
+import com.dream.system.config.Page;
+import com.dream.template.mapper.TemplateMapper;
+import com.dream.template.validate.ValidatedRunTimeException;
+import com.dream.tests.fixtures.db.Account;
+import com.dream.tests.fixtures.db.AccountMapper;
+import com.dream.tests.fixtures.db.AccountQuery;
+import com.dream.tests.fixtures.db.UniqueAccount;
+import org.h2.jdbcx.JdbcDataSource;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.sql.Connection;
+import java.sql.Statement;
+import java.util.*;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class H2EndToEndTest {
+    private TemplateMapper templateMapper;
+    private DefaultDriveFactory drive;
+
+    @BeforeEach
+    void createDatabase() throws Exception {
+        JdbcDataSource dataSource = new JdbcDataSource();
+        dataSource.setURL("jdbc:h2:mem:dream_" + UUID.randomUUID().toString().replace("-", "")
+                + ";MODE=MySQL;DB_CLOSE_DELAY=-1");
+        dataSource.setUser("sa");
+        dataSource.setPassword("");
+        try (Connection connection = dataSource.getConnection();
+             Statement statement = connection.createStatement()) {
+            statement.execute("create table account ("
+                    + "id bigint auto_increment primary key,"
+                    + "name varchar(64),"
+                    + "age int"
+                    + ")");
+            statement.execute("create table unique_account (name varchar(64) primary key)");
+        }
+        drive = new DefaultDriveFactory(
+                dataSource,
+                Collections.singletonList(Account.class.getPackage().getName()),
+                Collections.singletonList(AccountMapper.class.getPackage().getName())
+        );
+        templateMapper = drive.templateMapper();
+    }
+
+    @Test
+    void templateMapperCompletesTheFullCrudLifecycle() {
+        Account input = new Account("Alice", 28);
+        Object generatedId = templateMapper.insertFetchKey(input);
+        assertTrue(generatedId instanceof Number);
+        Long aliceId = ((Number) generatedId).longValue();
+        assertEquals(aliceId, input.getId());
+
+        Account inserted = templateMapper.selectById(Account.class, aliceId);
+        assertNotNull(inserted);
+        assertEquals("Alice", inserted.getName());
+        assertEquals(Integer.valueOf(28), inserted.getAge());
+        assertTrue(templateMapper.existById(Account.class, aliceId));
+
+        templateMapper.insert(new Account("Bob", 35));
+        List<Account> matched = templateMapper.selectList(
+                Account.class,
+                new AccountQuery("Alice", 20)
+        );
+        assertEquals(1, matched.size());
+        assertEquals("Alice", matched.get(0).getName());
+        assertEquals(Integer.valueOf(2), templateMapper.selectCount(Account.class, new AccountQuery()));
+
+        Page<Account> page = templateMapper.selectPage(
+                Account.class,
+                new AccountQuery(),
+                new Page<>(2, 1)
+        );
+        assertEquals(2L, page.getTotal());
+        assertEquals(1, page.getRows().size());
+
+        Account update = new Account();
+        update.setId(aliceId);
+        update.setName("Alice Updated");
+        assertEquals(1, templateMapper.updateNonById(update));
+        assertEquals("Alice Updated",
+                templateMapper.selectById(Account.class, aliceId).getName());
+
+        assertEquals(1, templateMapper.deleteById(Account.class, aliceId));
+        assertFalse(templateMapper.existById(Account.class, aliceId));
+    }
+
+    @Test
+    void templateMapperBatchInsertsAndBatchUpdates() {
+        templateMapper.batchInsert(Arrays.asList(
+                new Account("one", 10),
+                new Account("two", 20),
+                new Account("three", 30)
+        ));
+        List<Account> accounts = templateMapper.selectList(Account.class, new AccountQuery());
+        assertEquals(3, accounts.size());
+
+        accounts.get(0).setAge(11);
+        accounts.get(1).setAge(21);
+        templateMapper.batchUpdateById(accounts.subList(0, 2));
+
+        assertEquals(Integer.valueOf(2), templateMapper.selectCount(
+                Account.class,
+                new AccountQuery(null, 15)
+        ));
+    }
+
+    @Test
+    void flexAndRawSessionQueriesUseTheSameTableMapping() {
+        templateMapper.batchInsert(Arrays.asList(
+                new Account("Alice", 28),
+                new Account("Bob", 35),
+                new Account("Alice", 40)
+        ));
+
+        DefaultQueryDef query = new DefaultQueryDef(new DefaultFlexQueryFactory());
+        FromDef from = query.select(false,
+                FunctionDef.column("id"),
+                FunctionDef.column("name"),
+                FunctionDef.column("age"));
+        WhereDef where = from.from("account");
+        HavingDef having = where.where(
+                FunctionDef.column("name").eq("Alice")
+        );
+        LimitDef sorted = having.orderBy(FunctionDef.column("age").asc());
+        QueryDef flexQuery = sorted;
+
+        List<Account> flexResult = drive.flexMapper().selectList(flexQuery, Account.class);
+        assertEquals(2, flexResult.size());
+        assertEquals(Integer.valueOf(28), flexResult.get(0).getAge());
+        assertEquals(Integer.valueOf(40), flexResult.get(1).getAge());
+
+        Account arg = new Account();
+        arg.setName("Bob");
+        List<Account> sessionResult = drive.session().selectList(
+                "select id,name,age from account where name=@?(name)",
+                arg,
+                Account.class
+        );
+        assertEquals(1, sessionResult.size());
+        assertEquals("Bob", sessionResult.get(0).getName());
+    }
+
+    @Test
+    void directJdbcMapperSupportsRawSqlAndTableMappedOperations() {
+        JdbcMapper jdbcMapper = new DefaultJdbcMapper(drive.session());
+        assertEquals(2, jdbcMapper.execute(
+                "insert into account(name,age) values(?,?), (?,?)",
+                "Carol",
+                31,
+                "Dave",
+                44
+        ));
+
+        assertEquals("Carol", jdbcMapper.queryForObject(
+                "select name from account where age=?",
+                String.class,
+                31
+        ));
+        List<Map> rows = jdbcMapper.queryForList(
+                "select name,age from account order by age",
+                Map.class
+        );
+        assertEquals(2, rows.size());
+        assertEquals("Carol", rows.get(0).get("NAME"));
+
+        List<Account> accounts = jdbcMapper.selectList(Account.class, null);
+        assertEquals(2, accounts.size());
+        Account account = accounts.get(0);
+        account.setAge(32);
+        assertEquals(1, jdbcMapper.updateById(account));
+
+        Account sparse = new Account();
+        sparse.setId(account.getId());
+        sparse.setName("Carol Updated");
+        assertEquals(1, jdbcMapper.updateNonById(sparse));
+        assertEquals("Carol Updated",
+                jdbcMapper.queryForObject(
+                        "select name from account where id=?",
+                        String.class,
+                        account.getId()
+                ));
+    }
+
+    @Test
+    void notExistValidationRunsBeforeInsert() {
+        templateMapper.insert(new UniqueAccount("taken"));
+
+        ValidatedRunTimeException exception = assertThrows(
+                ValidatedRunTimeException.class,
+                () -> templateMapper.insert(new UniqueAccount("taken"))
+        );
+
+        assertEquals("账号已存在", exception.getMessage());
+        assertEquals(Integer.valueOf(1),
+                templateMapper.selectCount(UniqueAccount.class, new Object()));
+    }
+
+    @Test
+    void annotatedMapperInterfaceRunsThroughTheSameH2Session() {
+        templateMapper.batchInsert(Arrays.asList(
+                new Account("Alice", 20),
+                new Account("Alice", 30),
+                new Account("Bob", 40)
+        ));
+        AccountMapper mapper = drive.session().getMapper(AccountMapper.class);
+
+        List<Account> accounts = mapper.selectByName("Alice");
+
+        assertEquals(2, accounts.size());
+        assertEquals(Integer.valueOf(20), accounts.get(0).getAge());
+        assertEquals(2, mapper.rename("Alice", "Alicia"));
+        assertEquals(2, mapper.selectByName("Alicia").size());
+    }
+}

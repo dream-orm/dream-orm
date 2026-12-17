@@ -23,22 +23,11 @@ dream-orm 主体保持零第三方依赖，周边能力以独立模块提供，�
 | [原始 SQL](/usage/jdbc) | `dream-orm-jdbc`，`JdbcMapper` 不翻译执行 |
 | [治理插件](/plugin/) | `dream-orm-mate`，多租户、数据权限、逻辑删除、乐观锁、动态表名等 |
 
-## 示例工程
+## 自动化测试
 
-仓库中的 `dream-orm-hello-world` 目录包含多个可运行示例：
+仓库使用 `dream-orm-tests` 统一维护自动化测试。该模块覆盖 SQL 方言、模板、Flex、JDBC、驱动、Spring/Solon 配置、TDengine、代码生成器，以及基于 H2 的完整读写链路。
 
-| 子模块 | 内容 |
-| --- | --- |
-| `dream-orm-hello-world-h2` | H2 内存库，覆盖 Mapper、模板、链式、条件、校验、审计等最完整示例 |
-| `dream-orm-hello-springboot3` | Spring Boot 3 + 雪花主键 + 业务分层示例 |
-| `dream-orm-hello-world-solon` | Solon 容器接入 |
-| `dream-orm-hello-world-jdbc` | 多数据源配置示例 |
-| `dream-orm-hello-world-generator` | 代码生成器调用示例 |
-| `dream-orm-hello-world-tdengine` | TDengine 接入配置（测试类当前被注释） |
-
-::: warning
-示例父 pom 使用 `dream-orm.version = 1.4.2`，`hello-springboot3` 写死 `1.4.0`，均落后于根 pom 的 `1.4.3`。看示例的写法即可，版本请以当前发布版为准。
-:::
+需要使用其他数据库验证时，可按模块约定把用例命名为 `*IT`，并通过 `integration` profile 执行。
 
 ## 社区
 

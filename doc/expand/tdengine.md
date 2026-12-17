@@ -78,7 +78,7 @@ public FlexTdMapper flexTdMapper(Session session) {
 插入侧还支持 `USING`、`TAGS(...)`、`FILE`。
 
 ::: warning
-`dream-orm-hello-world-tdengine` 里的 `HelloWorldTdTest.java` 整个文件都被注释，不能直接当可运行示例。建议先打开 `DebugListener`，用一条简单查询确认 `ToTdEngine` 渲染出的 SQL，再逐步叠加窗口语法。
+TDengine 的方言输出和链式查询已在 `dream-orm-tests` 中覆盖。接入真实实例时，建议先打开 `DebugListener`，用一条简单查询确认 `ToTdEngine` 渲染出的 SQL，再逐步叠加窗口语法。
 :::
 
 ## 相关

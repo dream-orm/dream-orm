@@ -259,9 +259,7 @@ public class HelloWorldFlexChainTest {
 查询结果：AccountView{id=1, name='Jone', age=18, email='test1'}
 ```
 
-以上的 [示列](https://gitee.com/moxiaoai/dream-orm/tree/master/dream-orm-hello-world) 中， `ACCOUNT` 为 dream-orm通过 APT
-自动生成，只需通过静态导入即可，无需手动编码。更多查看
-APT文档。当然除了以上写法外，也支持mapper接口写法，这里不举例展示，具体详情以及更多写法请点击[示列](https://gitee.com/moxiaoai/dream-orm/tree/master/dream-orm-hello-world)
-查看
+以上代码中的 `ACCOUNT` 可由 dream-orm 通过 APT 自动生成，只需静态导入即可，无需手动编码。
+除链式写法外，dream-orm 也支持 Mapper 接口写法。
 
 

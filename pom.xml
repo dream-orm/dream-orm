@@ -49,6 +49,7 @@
         <module>dream-orm-solon-plugin</module>
         <module>dream-orm-tdengine</module>
         <module>dream-orm-generator</module>
+        <module>dream-orm-tests</module>
     </modules>
     <properties>
         <maven.compiler.source>8</maven.compiler.source>
@@ -73,8 +74,8 @@
                 <artifactId>maven-compiler-plugin</artifactId>
                 <version>3.11.0</version>
                 <configuration>
-                    <source>1.8</source>
-                    <target>1.8</target>
+                    <source>${maven.compiler.source}</source>
+                    <target>${maven.compiler.target}</target>
                     <encoding>UTF-8</encoding>
                     <parameters>true</parameters>
                 </configuration>
@@ -95,6 +96,23 @@
         </plugins>
     </build>
     <profiles>
+        <profile>
+            <id>spring-boot-3</id>
+            <properties>
+                <spring-boot.version>3.2.12</spring-boot.version>
+                <maven.compiler.source>17</maven.compiler.source>
+                <maven.compiler.target>17</maven.compiler.target>
+            </properties>
+            <dependencyManagement>
+                <dependencies>
+                    <dependency>
+                        <groupId>org.slf4j</groupId>
+                        <artifactId>slf4j-api</artifactId>
+                        <version>2.0.16</version>
+                    </dependency>
+                </dependencies>
+            </dependencyManagement>
+        </profile>
         <profile>
             <id>release</id>
             <build>

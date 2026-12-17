@@ -60,7 +60,7 @@ public class DefaultMapperFactory implements MapperFactory {
             List<Method> methodList = ReflectUtil.findMethod(mapperClass);
             if (!ObjectUtil.isNull(methodList)) {
                 for (Method method : methodList) {
-                    if (!method.isDefault()) {
+                    if (!method.isDefault() && !method.isSynthetic() && !method.isBridge()) {
                         String name = method.getName();
                         if (methodInfoMap.containsKey(name)) {
                             throw new DreamRunTimeException("方法名'" + name + "'重复定义，请检查" + mapperClass.getName());

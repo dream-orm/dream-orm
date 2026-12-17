@@ -21,7 +21,7 @@ public class DreamConfigurationBean {
      */
     @Bean
     @ConditionalOnMissingBean
-    public ConfigurationBean configurationBean() {
+    public static ConfigurationBean configurationBean() {
         return new ConfigurationBean();
     }
 }

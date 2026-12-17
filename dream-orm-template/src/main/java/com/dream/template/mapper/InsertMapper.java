@@ -19,6 +19,7 @@ import com.dream.template.annotation.WrapType;
 import com.dream.template.sequence.Sequence;
 import com.dream.template.sequence.SequenceWrapper;
 import com.dream.util.common.NonCollection;
+import com.dream.util.common.ObjectMap;
 import com.dream.util.common.ObjectUtil;
 import com.dream.util.exception.DreamRunTimeException;
 
@@ -74,7 +75,7 @@ public class InsertMapper extends WrapMapper {
     protected MethodInfo getMethodInfo(Configuration configuration, TableInfo tableInfo, String sql) {
         String[] columnNames = sequence.columnNames(tableInfo);
         TypeHandler[] typeHandlers = null;
-        SequenceAction sequenceAction = new SequenceAction(tableInfo, sequence);
+        SequenceAction sequenceAction = new SequenceAction(tableInfo, sequence, columnNames);
         if (columnNames != null && columnNames.length > 0) {
             typeHandlers = new TypeHandler[columnNames.length];
             TypeHandlerFactory typeHandlerFactory = configuration.getTypeHandlerFactory();
@@ -123,10 +124,12 @@ public class InsertMapper extends WrapMapper {
     protected class SequenceAction implements InitAction, DestroyAction {
         private TableInfo tableInfo;
         private Sequence sequence;
+        private String[] columnNames;
 
-        public SequenceAction(TableInfo tableInfo, Sequence sequence) {
+        public SequenceAction(TableInfo tableInfo, Sequence sequence, String[] columnNames) {
             this.tableInfo = tableInfo;
             this.sequence = sequence;
+            this.columnNames = columnNames;
         }
 
         @Override
@@ -137,6 +140,12 @@ public class InsertMapper extends WrapMapper {
         @Override
         public Object destroy(Object result, MappedStatement mappedStatement, Session session) {
             sequence.sequence(tableInfo, mappedStatement, result);
+            if (sequence.isAutoIncrement(tableInfo)
+                    && columnNames != null
+                    && columnNames.length == 1) {
+                ObjectMap argMap = (ObjectMap) mappedStatement.getArg();
+                return argMap.wrapper().get(tableInfo.getPrimKeys().get(0).getName());
+            }
             return result;
         }
     }

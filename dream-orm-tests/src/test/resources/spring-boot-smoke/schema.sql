@@ -1,0 +1,8 @@
+DROP TABLE IF EXISTS account;
+
+CREATE TABLE account
+(
+    id   BIGINT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(64),
+    age  INT
+);

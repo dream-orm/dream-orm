@@ -1,7 +1,0 @@
-dream:
-  listeners:
-    - com.dream.drive.listener.DebugListener
-  mapperPackages:
-    - com.dream.helloworld
-  tablePackages:
-    - com.dream.helloworld
