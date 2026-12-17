@@ -15,8 +15,6 @@
     <description>Cross-module regression and integration tests for dream-orm</description>
 
     <properties>
-        <junit.version>5.11.4</junit.version>
-        <maven.surefire.version>3.2.5</maven.surefire.version>
         <maven.install.skip>true</maven.install.skip>
         <maven.deploy.skip>true</maven.deploy.skip>
         <maven.source.skip>true</maven.source.skip>

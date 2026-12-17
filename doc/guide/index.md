@@ -7,7 +7,7 @@ description: "dream-orm 1.4.3 的定位、设计支点、模块划分与阅读�
 dream-orm 是一个 **零第三方依赖**的 Java 持久层框架，定位与 MyBatis 类似，但把 SQL 解析、方言翻译和插件化治理都做进了框架内核。
 
 - **当前版本**：`1.4.3`，Maven 坐标 `io.github.dream-orm`
-- **运行环境**：JDK 8+，Spring Boot 2.x / 3.x，Solon 3.x
+- **运行环境**：JDK 8+，Spring Boot 2.7 / 3.x / 4.x，Solon 3.x
 - **许可证**：Apache-2.0
 
 ::: info 文档口径

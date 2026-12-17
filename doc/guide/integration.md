@@ -8,7 +8,7 @@ description: "Spring Boot、Solon 与无容器三种接入方式，含自动装�
 
 ## Spring Boot
 
-引入 `dream-orm-spring-boot-starter` 即可。自动装配入口同时写在两处，兼容 Spring Boot 2.7 与 3.x：
+引入 `dream-orm-spring-boot-starter` 即可。自动装配入口同时写在两处，兼容 Spring Boot 2.7、3.x 与 4.x：
 
 ```text
 META-INF/spring.factories
@@ -96,13 +96,13 @@ public class DreamConfig {
 }
 ```
 
-`ConfigurationBean` 实现了 `BeanDefinitionRegistryPostProcessor`，它的 `@Bean` 方法应声明为 `static`，避免配置 Bean 被过早创建；这一点在 Spring Boot 3 中尤其重要。
+`ConfigurationBean` 实现了 `BeanDefinitionRegistryPostProcessor`，它的 `@Bean` 方法应声明为 `static`，避免配置 Bean 被过早创建；这一点在 Spring Boot 3 / 4 中尤其重要。
 
 ::: warning 两个同名类
 `com.dream.boot.bean.ConfigurationBean`（Spring）实现了 `BeanDefinitionRegistryPostProcessor`、`FactoryBean<Configuration>`、`EnvironmentAware`，负责把 `@Mapper` 接口注册成 Bean；`com.dream.solon.bean.ConfigurationBean`（Solon）只是一个持有配置的普通类。两者**不能混用**。
 :::
 
-启动链路已由 `dream-orm-tests` 中的 `SpringBootStarterSmokeTest` 覆盖：默认使用 Spring Boot 2.7，`-Pspring-boot-3` 使用 JDK 17 和 Spring Boot 3.2，执行同一套 `DreamConfig + H2 + Mapper + Spring 事务` 场景。
+启动链路已由 `dream-orm-tests` 中的 `SpringBootStarterSmokeTest` 覆盖：默认使用 Spring Boot 2.7，`-Pspring-boot-3` 使用 JDK 17 和 Spring Boot 3.2，`-Pspring-boot-4` 使用 JDK 17 和 Spring Boot 4.2，执行同一套 `DreamConfig + H2 + Mapper + Spring 事务` 场景。
 
 ### Mapper 接口
 

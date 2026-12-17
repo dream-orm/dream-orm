@@ -56,6 +56,16 @@ mvn -Pspring-boot-3 -pl dream-orm-tests -am \
   -Dsurefire.failIfNoSpecifiedTests=false test
 ```
 
+使用 JDK 17 验证 Spring Boot 4 自动配置和启动链路：
+
+```bash
+mvn -Pspring-boot-4 -pl dream-orm-tests -am \
+  -Dtest=SpringBootStarterSmokeTest \
+  -Dsurefire.failIfNoSpecifiedTests=false test
+```
+
+Spring Boot 4 profile 使用 Boot 4.2、JUnit 6 和 Surefire 3.5；默认 Boot 2.7 构建仍保持 JDK 8、JUnit 5 与 Surefire 3.2。
+
 需要外部数据库、消息系统或容器时，把用例命名为 `*IT`，再显式执行：
 
 ```bash

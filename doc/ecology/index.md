@@ -10,7 +10,7 @@ dream-orm 主体保持零第三方依赖，周边能力以独立模块提供，�
 
 | 项目 | 说明 |
 | --- | --- |
-| [Spring Boot Starter](/guide/integration) | `dream-orm-spring-boot-starter`，兼容 Spring Boot 2.x / 3.x |
+| [Spring Boot Starter](/guide/integration) | `dream-orm-spring-boot-starter`，兼容 Spring Boot 2.7 / 3.x / 4.x |
 | [Solon 插件](/guide/integration) | `dream-orm-solon-plugin`，适配 Solon 3.x |
 | [无容器接入](/guide/integration) | `DefaultDriveFactory`，手动装配全部组件 |
 
