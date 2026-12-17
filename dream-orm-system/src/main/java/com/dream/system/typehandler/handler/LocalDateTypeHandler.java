@@ -13,7 +13,7 @@ public class LocalDateTypeHandler extends BaseTypeHandler<LocalDate> {
     @Override
     public LocalDate getResult(ResultSet rs, int index, int jdbcType) throws SQLException {
         Date date = rs.getDate(index);
-        if (date == null) {
+        if (date == null || rs.wasNull()) {
             return null;
         } else {
             return date.toLocalDate();
@@ -23,7 +23,7 @@ public class LocalDateTypeHandler extends BaseTypeHandler<LocalDate> {
     @Override
     public LocalDate getResult(ResultSet rs, String column, int jdbcType) throws SQLException {
         Date date = rs.getDate(column);
-        if (date == null) {
+        if (date == null || rs.wasNull()) {
             return null;
         } else {
             return date.toLocalDate();

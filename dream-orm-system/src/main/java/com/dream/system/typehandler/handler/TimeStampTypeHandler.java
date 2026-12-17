@@ -10,12 +10,14 @@ public class TimeStampTypeHandler extends BaseTypeHandler<Timestamp> {
 
     @Override
     public Timestamp getResult(ResultSet rs, int index, int jdbcType) throws SQLException {
-        return rs.getTimestamp(index);
+        Timestamp result = rs.getTimestamp(index);
+        return result == null || rs.wasNull() ? null : result;
     }
 
     @Override
     public Timestamp getResult(ResultSet rs, String column, int jdbcType) throws SQLException {
-        return rs.getTimestamp(column);
+        Timestamp result = rs.getTimestamp(column);
+        return result == null || rs.wasNull() ? null : result;
     }
 
     @Override

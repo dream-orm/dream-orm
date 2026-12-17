@@ -17,6 +17,7 @@ description: "dream-orm 支持的数据库、方言类清单、方言配置优�
 | 达梦 | `com.dream.antlr.sql.ToDM` | 国产库适配 |
 | ClickHouse | `com.dream.antlr.sql.ToClickHouse` | 分析型库适配 |
 | TDengine | `com.dream.tdengine.sql.ToTdEngine` | 位于 `dream-orm-tdengine` 模块 |
+| Apache IoTDB（表模型） | `com.dream.antlr.sql.ToIoTDB` | 内置于 `dream-orm-antlr`，见[使用说明](/expand/iotdb) |
 | 不翻译 | `com.dream.antlr.sql.ToNativeSQL` | SQL 原样输出 |
 
 基类关系：
@@ -25,7 +26,7 @@ description: "dream-orm 支持的数据库、方言类清单、方言配置优�
 ToSQL (abstract)
 └── ToNativeSQL
     └── ToPubSQL (abstract) ── 自定义方言继承这里
-        ├── ToMySQL / ToPostgreSQL / ToOracle / ToDM / ToSQLServer / ToClickHouse / ToTdEngine
+        ├── ToMySQL / ToPostgreSQL / ToOracle / ToDM / ToSQLServer / ToClickHouse / ToTdEngine / ToIoTDB
         ├── ToOracle11 extends ToOracle
         └── ToSQLServer08 extends ToSQLServer
 ```
@@ -105,4 +106,5 @@ public class ToMyDatabase extends ToPubSQL {
 
 - [方言与 SQL 翻译](/core/dialect)
 - [TDengine 时序库](/expand/tdengine)
+- [Apache IoTDB 表模型](/expand/iotdb)
 - [配置项总表](/reference/config)
