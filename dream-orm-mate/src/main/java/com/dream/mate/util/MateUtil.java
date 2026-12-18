@@ -1,5 +1,6 @@
 package com.dream.mate.util;
 
+import com.dream.antlr.exception.AntlrException;
 import com.dream.antlr.smt.*;
 
 /**
@@ -32,7 +33,12 @@ public class MateUtil {
     public static void appendJoinCondition(
             JoinStatement joinStatement,
             Statement condition
-    ) {
+    ) throws AntlrException {
+        if (joinStatement.isNatural() || joinStatement.getUsing() != null) {
+            throw new AntlrException(
+                    "NATURAL JOIN和JOIN USING不支持追加治理条件，请改用JOIN ... ON语法"
+            );
+        }
         Statement joinOn = joinStatement.getOn();
         if (joinOn == null) {
             joinStatement.setOn(condition);

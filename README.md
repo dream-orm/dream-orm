@@ -236,7 +236,7 @@ List<String> selectNames(@Param("age") int age);
 解析器会把 MySQL 风格 SQL 转换为明确 AST，再由目标方言重新渲染；不会通过字符串替换拼接 SQL。
 
 - **插入与 UPSERT**：支持 `LOW_PRIORITY` / `DELAYED` / `HIGH_PRIORITY`、`IGNORE`、可选 `INTO`、`VALUE` 别名、`INSERT ... SET`、`INSERT ... SELECT`、`VALUES(column)`、MySQL 8 行别名（包括 `SET ... AS row_alias`）以及 `ON DUPLICATE KEY UPDATE`；`REPLACE` 支持可选 `INTO`、优先级修饰符、`PARTITION`、`SET`、`VALUE` 和 `SELECT`。
-- **查询结构**：支持 `WITH RECURSIVE` 和 CTE 列清单、`TABLE table ORDER BY ... LIMIT ...` 简写、`DISTINCTROW` 与 `HIGH_PRIORITY` / `STRAIGHT_JOIN` / `SQL_*` 查询修饰符、`STRAIGHT_JOIN` 表连接符、命名窗口及窗口继承 `WINDOW w2 AS (w1 ...)`、`GROUP BY ... WITH ROLLUP`、`MATCH(...) AGAINST(...)` 全文检索、`CONVERT(expr USING charset)` 以及 `DEFAULT` 值。
+- **查询结构**：支持 `WITH RECURSIVE` 和 CTE 列清单、`TABLE table ORDER BY ... LIMIT ...` 简写、`DISTINCTROW` 与 `HIGH_PRIORITY` / `STRAIGHT_JOIN` / `SQL_*` 查询修饰符、`STRAIGHT_JOIN` 表连接符、`NATURAL JOIN`、`JOIN ... USING(...)`、命名窗口及窗口继承 `WINDOW w2 AS (w1 ...)`、`GROUP BY ... WITH ROLLUP`、`MATCH(...) AGAINST(...)` 全文检索、`CONVERT(expr USING charset)` 以及 `DEFAULT` 值。
 - **现代查询与表函数**：支持 `INTERSECT` / `EXCEPT`（含 `ALL`）、`LATERAL` 派生表和结构化 `JSON_TABLE(... COLUMNS(... NESTED PATH ...))`，包括列级 `CHARACTER SET` / `COLLATE`、`EXISTS PATH`、`ON EMPTY` 与 `ON ERROR`；同时支持 `JSON_VALUE(... RETURNING ... ON EMPTY/ERROR)` 和带分区、别名列清单的派生表。
 - **表达式与提示**：支持 MySQL 十六进制/位/字符集引导字面量、`LIKE ... ESCAPE`、`NOT BETWEEN`、`NOT REGEXP`、`SOUNDS LIKE`、`MEMBER OF`、行值比较、量词比较 `ANY` / `SOME` / `ALL`、组合 `INTERVAL` 单位、`BINARY expr`、`expr COLLATE collation`、MySQL optimizer hints `/*+ ... */` 与版本化注释 `/*! ... */`；普通 `/* ... */` 块注释会在解析时安全忽略。
 - **窗口函数**：支持 `PARTITION BY`、`ORDER BY` 以及完整的 `ROWS` / `RANGE` / `GROUPS` 帧、`BETWEEN ... AND ...`、`UNBOUNDED`、`CURRENT ROW` 和绑定参数偏移量。

@@ -7,13 +7,17 @@ import com.dream.flex.factory.DefaultFlexDeleteFactory;
 import com.dream.flex.factory.DefaultFlexInsertFactory;
 import com.dream.flex.factory.DefaultFlexQueryFactory;
 import com.dream.flex.factory.DefaultFlexUpdateFactory;
+import com.dream.flex.statement.TakeMarkInvokerStatement;
+import com.dream.util.exception.DreamRunTimeException;
 
 import java.util.Arrays;
+import java.util.Map;
 
 
 /**
  * Flex 函数与表达式工厂。
- * 提供字符串、数值、日期、JSON 和聚合函数的链式构造方法，统一生成 AST 函数节点。
+ * 提供字符串、数值、日期、JSON、聚合与窗口函数的链式构造方法，统一生成 AST 函数节点；
+ * 窗口规格由 {@link WindowDef} 和 {@link ColumnDef#over(WindowDef)} 组合。
  */
 public class FunctionDef {
     public static ColumnDef ascii(String column) {
@@ -1051,6 +1055,385 @@ public class FunctionDef {
         return functionDef(new FunctionStatement.ToTimeStampStatement(), columnDef, columnDef2);
     }
 
+    /**
+     * 创建 {@code CHAR_LENGTH} 字符长度表达式。
+     *
+     * @param column 字段名
+     * @return 字符长度表达式
+     */
+    public static ColumnDef charLength(String column) {
+        return charLength(column(column));
+    }
+
+    /**
+     * 创建 {@code CHAR_LENGTH} 字符长度表达式。
+     *
+     * @param columnDef 字符表达式
+     * @return 字符长度表达式
+     */
+    public static ColumnDef charLength(ColumnDef columnDef) {
+        return functionDef(new FunctionStatement.CharLengthStatement(), columnDef);
+    }
+
+    /**
+     * 创建标准 {@code CURRENT_DATE} 表达式。
+     *
+     * @return 当前日期表达式
+     */
+    public static ColumnDef currentDate() {
+        return new ColumnDef(new FunctionStatement.CurrentDateStatement());
+    }
+
+    /**
+     * 创建标准 {@code CURRENT_TIME} 表达式。
+     *
+     * @return 当前时间表达式
+     */
+    public static ColumnDef currentTime() {
+        return new ColumnDef(new FunctionStatement.CurrentTimeStatement());
+    }
+
+    /**
+     * 创建 {@code TIMESTAMP} 转换表达式。
+     *
+     * @param column 字段名
+     * @return 时间戳表达式
+     */
+    public static ColumnDef timestamp(String column) {
+        return timestamp(column(column));
+    }
+
+    /**
+     * 创建 {@code TIMESTAMP} 转换表达式。
+     *
+     * @param columnDef 日期时间表达式
+     * @return 时间戳表达式
+     */
+    public static ColumnDef timestamp(ColumnDef columnDef) {
+        return functionDef(new FunctionStatement.TimeStampStatement(), columnDef);
+    }
+
+    /**
+     * 创建 {@code WEEKDAY} 星期索引表达式。
+     *
+     * @param column 字段名
+     * @return 星期表达式
+     */
+    public static ColumnDef weekday(String column) {
+        return weekday(column(column));
+    }
+
+    /**
+     * 创建 {@code WEEKDAY} 星期索引表达式。
+     *
+     * @param columnDef 日期表达式
+     * @return 星期表达式
+     */
+    public static ColumnDef weekday(ColumnDef columnDef) {
+        return functionDef(new FunctionStatement.WeekDayStatement(), columnDef);
+    }
+
+    /**
+     * 创建 MySQL 兼容的 {@code JSON_EXTRACT} 表达式。
+     *
+     * @param column JSON 字段
+     * @param path   JSON Path 字面量
+     * @return JSON 提取表达式
+     */
+    public static ColumnDef jsonExtract(String column, String path) {
+        return jsonExtract(column(column), path);
+    }
+
+    /**
+     * 创建 MySQL 兼容的 {@code JSON_EXTRACT} 表达式。
+     *
+     * @param columnDef JSON 表达式
+     * @param path      JSON Path 字面量
+     * @return JSON 提取表达式
+     */
+    public static ColumnDef jsonExtract(ColumnDef columnDef, String path) {
+        return jsonExtract(columnDef, new ColumnDef(new SymbolStatement.StrStatement(path)));
+    }
+
+    /**
+     * 创建使用动态路径表达式的 {@code JSON_EXTRACT}。
+     *
+     * @param columnDef JSON 表达式
+     * @param path      路径表达式
+     * @return JSON 提取表达式
+     */
+    public static ColumnDef jsonExtract(ColumnDef columnDef, ColumnDef path) {
+        return functionDef(new FunctionStatement.JsonExtractStatement(), columnDef, path);
+    }
+
+    /**
+     * 创建 {@code JSON_UNQUOTE} 表达式。
+     *
+     * @param column JSON 字段
+     * @return 去引号后的 JSON 表达式
+     */
+    public static ColumnDef jsonUnquote(String column) {
+        return jsonUnquote(column(column));
+    }
+
+    /**
+     * 创建 {@code JSON_UNQUOTE} 表达式。
+     *
+     * @param columnDef JSON 表达式
+     * @return 去引号后的 JSON 表达式
+     */
+    public static ColumnDef jsonUnquote(ColumnDef columnDef) {
+        return functionDef(new FunctionStatement.JsonUnquoteStatement(), columnDef);
+    }
+
+    /**
+     * 创建 {@code JSON_ARRAY} 表达式。
+     *
+     * <p>元素为 {@link ColumnDef} 时作为列表达式输出，其他对象通过 JDBC 参数绑定。</p>
+     *
+     * @param values 数组元素
+     * @return JSON 数组表达式
+     */
+    public static ColumnDef jsonArray(Object... values) {
+        return statementFunction(new FunctionStatement.JsonArrayStatement(), valueStatements(values));
+    }
+
+    /**
+     * 创建 {@code JSON_ARRAYAGG} 聚合表达式。
+     *
+     * @param column 字段名
+     * @return JSON 聚合表达式
+     */
+    public static ColumnDef jsonArrayAgg(String column) {
+        return jsonArrayAgg(column(column));
+    }
+
+    /**
+     * 创建 {@code JSON_ARRAYAGG} 聚合表达式。
+     *
+     * @param columnDef 聚合表达式
+     * @return JSON 聚合表达式
+     */
+    public static ColumnDef jsonArrayAgg(ColumnDef columnDef) {
+        return functionDef(new FunctionStatement.JsonArrayAggStatement(), columnDef);
+    }
+
+    /**
+     * 创建 {@code JSON_OBJECT} 表达式。
+     *
+     * <p>参数按“键、值”成对传入。键会作为 JSON 字符串字面量输出；
+     * 值为 {@link ColumnDef} 时作为表达式输出，其他对象通过 JDBC 参数绑定。</p>
+     *
+     * @param keyValues 交替出现的键和值
+     * @return JSON 对象表达式
+     */
+    public static ColumnDef jsonObject(Object... keyValues) {
+        if (keyValues == null || keyValues.length == 0) {
+            return statementFunction(new FunctionStatement.JsonObjectStatement());
+        }
+        if (keyValues.length % 2 != 0) {
+            throw new DreamRunTimeException("JSON_OBJECT参数必须按“键、值”成对传入");
+        }
+        Statement[] statements = new Statement[keyValues.length];
+        for (int i = 0; i < keyValues.length; i += 2) {
+            statements[i] = stringOrExpression(keyValues[i]);
+            statements[i + 1] = valueStatement(keyValues[i + 1]);
+        }
+        return statementFunction(new FunctionStatement.JsonObjectStatement(), statements);
+    }
+
+    /**
+     * 使用有序 Map 创建 {@code JSON_OBJECT} 表达式。
+     *
+     * @param values 字段名与值，建议使用 LinkedHashMap 保持键顺序
+     * @return JSON 对象表达式
+     */
+    public static ColumnDef jsonObject(Map<String, ?> values) {
+        if (values == null || values.isEmpty()) {
+            return jsonObject();
+        }
+        Object[] keyValues = new Object[values.size() * 2];
+        int index = 0;
+        for (Map.Entry<String, ?> entry : values.entrySet()) {
+            keyValues[index++] = entry.getKey();
+            keyValues[index++] = entry.getValue();
+        }
+        return jsonObject(keyValues);
+    }
+
+    /**
+     * 创建 {@code ROW_NUMBER} 窗口函数表达式。
+     *
+     * @return 行号表达式，需继续调用 {@link ColumnDef#over(WindowDef)}
+     */
+    public static ColumnDef rowNumber() {
+        return functionDef(new FunctionStatement.RowNumberStatement());
+    }
+
+    /**
+     * 创建标准 SQL {@code RANK} 窗口函数。
+     *
+     * @return 排名表达式，需继续调用 {@link ColumnDef#over(WindowDef)}
+     */
+    public static ColumnDef rank() {
+        return functionDef(new DefaultMyFunctionStatement("RANK"));
+    }
+
+    /**
+     * 创建标准 SQL {@code DENSE_RANK} 窗口函数。
+     *
+     * @return 密集排名表达式，需继续调用 {@link ColumnDef#over(WindowDef)}
+     */
+    public static ColumnDef denseRank() {
+        return functionDef(new DefaultMyFunctionStatement("DENSE_RANK"));
+    }
+
+    /**
+     * 创建 {@code LEAD} 窗口函数。
+     *
+     * @param value 取值表达式
+     * @return LEAD 表达式
+     */
+    public static ColumnDef lead(ColumnDef value) {
+        return windowFunction("LEAD", value, null, null, false);
+    }
+
+    /**
+     * 创建指定偏移量的 {@code LEAD} 窗口函数。
+     *
+     * @param value  取值表达式
+     * @param offset 向前偏移的行数
+     * @return LEAD 表达式
+     */
+    public static ColumnDef lead(ColumnDef value, int offset) {
+        return windowFunction("LEAD", value, offset, null, false);
+    }
+
+    /**
+     * 创建带默认值的 {@code LEAD} 窗口函数。
+     *
+     * @param value        取值表达式
+     * @param offset       向前偏移的行数
+     * @param defaultValue 超出分区时的默认值
+     * @return LEAD 表达式
+     */
+    public static ColumnDef lead(ColumnDef value, int offset, Object defaultValue) {
+        return windowFunction("LEAD", value, offset, defaultValue, true);
+    }
+
+    /**
+     * 创建 {@code LAG} 窗口函数。
+     *
+     * @param value 取值表达式
+     * @return LAG 表达式
+     */
+    public static ColumnDef lag(ColumnDef value) {
+        return windowFunction("LAG", value, null, null, false);
+    }
+
+    /**
+     * 创建指定偏移量的 {@code LAG} 窗口函数。
+     *
+     * @param value  取值表达式
+     * @param offset 向后偏移的行数
+     * @return LAG 表达式
+     */
+    public static ColumnDef lag(ColumnDef value, int offset) {
+        return windowFunction("LAG", value, offset, null, false);
+    }
+
+    /**
+     * 创建带默认值的 {@code LAG} 窗口函数。
+     *
+     * @param value        取值表达式
+     * @param offset       向后偏移的行数
+     * @param defaultValue 超出分区时的默认值
+     * @return LAG 表达式
+     */
+    public static ColumnDef lag(ColumnDef value, int offset, Object defaultValue) {
+        return windowFunction("LAG", value, offset, defaultValue, true);
+    }
+
+    /**
+     * 创建 {@code FIRST_VALUE} 窗口函数。
+     *
+     * @param value 取值表达式
+     * @return FIRST_VALUE 表达式
+     */
+    public static ColumnDef firstValue(ColumnDef value) {
+        return functionDef(new DefaultMyFunctionStatement("FIRST_VALUE"), value);
+    }
+
+    /**
+     * 创建 {@code LAST_VALUE} 窗口函数。
+     *
+     * @param value 取值表达式
+     * @return LAST_VALUE 表达式
+     */
+    public static ColumnDef lastValue(ColumnDef value) {
+        return functionDef(new DefaultMyFunctionStatement("LAST_VALUE"), value);
+    }
+
+    /**
+     * 创建 {@code NTH_VALUE} 窗口函数。
+     *
+     * @param value    取值表达式
+     * @param position 第几个值，从 1 开始
+     * @return NTH_VALUE 表达式
+     */
+    public static ColumnDef nthValue(ColumnDef value, int position) {
+        requirePositive(position, "NTH_VALUE位置");
+        ListColumnStatement params = new ListColumnStatement(",");
+        params.add(
+                value.getStatement(),
+                new SymbolStatement.LetterStatement(String.valueOf(position))
+        );
+        DefaultMyFunctionStatement function = new DefaultMyFunctionStatement("NTH_VALUE");
+        function.setParamsStatement(params);
+        return new ColumnDef(function);
+    }
+
+    /**
+     * 创建 {@code NTILE} 分桶窗口函数。
+     *
+     * @param buckets 分桶数量
+     * @return NTILE 表达式
+     */
+    public static ColumnDef ntile(int buckets) {
+        requirePositive(buckets, "NTILE分桶数量");
+        ListColumnStatement params = new ListColumnStatement(",");
+        params.add(new SymbolStatement.LetterStatement(String.valueOf(buckets)));
+        DefaultMyFunctionStatement function = new DefaultMyFunctionStatement("NTILE");
+        function.setParamsStatement(params);
+        return new ColumnDef(function);
+    }
+
+    /**
+     * 创建空窗口规格，作为静态导入后的链式入口。
+     *
+     * @return 空窗口规格
+     */
+    public static WindowDef window() {
+        return WindowDef.spec();
+    }
+
+    /**
+     * 从 {@link FunctionDef} 创建通用列表达式。
+     *
+     * @param columnDefs 函数参数
+     * @return 表格列表达式
+     */
+    public static ColumnDef functionDef(FunctionStatement functionStatement, ColumnDef... columnDefs) {
+        return functionDef(functionStatement, ",", columnDefs);
+    }
+
+    public static ColumnDef functionDef(FunctionStatement functionStatement, String split, ColumnDef... columnDefs) {
+        ListColumnStatement listColumnStatement = new ListColumnStatement(split);
+        listColumnStatement.add(Arrays.stream(columnDefs).map(ColumnDef::getStatement).toArray(Statement[]::new));
+        functionStatement.setParamsStatement(listColumnStatement);
+        return new ColumnDef(functionStatement);
+    }
+
     public static CaseConditionDef.Builder case_() {
         return new CaseConditionDef.Builder();
     }
@@ -1152,17 +1535,6 @@ public class FunctionDef {
         return new AliasTableDef(aliasStatement);
     }
 
-    public static ColumnDef functionDef(FunctionStatement functionStatement, ColumnDef... columnDefs) {
-        return functionDef(functionStatement, ",", columnDefs);
-    }
-
-    public static ColumnDef functionDef(FunctionStatement functionStatement, String split, ColumnDef... columnDefs) {
-        ListColumnStatement listColumnStatement = new ListColumnStatement(split);
-        listColumnStatement.add(Arrays.stream(columnDefs).map(ColumnDef::getStatement).toArray(Statement[]::new));
-        functionStatement.setParamsStatement(listColumnStatement);
-        return new ColumnDef(functionStatement);
-    }
-
     public static ConditionDef exists(QueryDef queryDef) {
         ConditionStatement conditionStatement = new ConditionStatement();
         conditionStatement.setOper(new OperStatement.EXISTSStatement());
@@ -1183,5 +1555,75 @@ public class FunctionDef {
         conditionStatement.setOper(new OperStatement.NOTStatement());
         conditionStatement.setRight(statement);
         return new ConditionDef(conditionStatement);
+    }
+
+    private static ColumnDef statementFunction(
+            FunctionStatement functionStatement,
+            Statement... statements
+    ) {
+        ListColumnStatement params = new ListColumnStatement(",");
+        params.add(statements);
+        functionStatement.setParamsStatement(params);
+        return new ColumnDef(functionStatement);
+    }
+
+    private static ColumnDef windowFunction(
+            String name,
+            ColumnDef value,
+            Integer offset,
+            Object defaultValue,
+            boolean hasDefaultValue
+    ) {
+        if (value == null) {
+            throw new DreamRunTimeException(name + "取值表达式不能为空");
+        }
+        if (offset != null && offset < 0) {
+            throw new DreamRunTimeException(name + "偏移量不能小于 0");
+        }
+        ListColumnStatement params = new ListColumnStatement(",");
+        params.add(value.getStatement());
+        if (offset != null) {
+            params.add(new SymbolStatement.LetterStatement(String.valueOf(offset)));
+        }
+        if (hasDefaultValue) {
+            params.add(valueStatement(defaultValue));
+        }
+        DefaultMyFunctionStatement function = new DefaultMyFunctionStatement(name);
+        function.setParamsStatement(params);
+        return new ColumnDef(function);
+    }
+
+    private static Statement stringOrExpression(Object value) {
+        if (value == null) {
+            throw new DreamRunTimeException("JSON_OBJECT键不能为空");
+        }
+        if (value instanceof ColumnDef) {
+            return ((ColumnDef) value).getStatement();
+        }
+        return new SymbolStatement.StrStatement(String.valueOf(value));
+    }
+
+    private static Statement[] valueStatements(Object... values) {
+        if (values == null || values.length == 0) {
+            return new Statement[0];
+        }
+        Statement[] statements = new Statement[values.length];
+        for (int i = 0; i < values.length; i++) {
+            statements[i] = valueStatement(values[i]);
+        }
+        return statements;
+    }
+
+    private static Statement valueStatement(Object value) {
+        if (value instanceof ColumnDef) {
+            return ((ColumnDef) value).getStatement();
+        }
+        return new TakeMarkInvokerStatement(null, value);
+    }
+
+    private static void requirePositive(int value, String name) {
+        if (value <= 0) {
+            throw new DreamRunTimeException(name + "必须大于0");
+        }
     }
 }

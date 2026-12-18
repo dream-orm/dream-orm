@@ -36,6 +36,7 @@ public enum ExprType {
     FULL,
     CROSS,
     OUTER,
+    NATURAL,
     JOIN,
     ON,
     DISTINCT,

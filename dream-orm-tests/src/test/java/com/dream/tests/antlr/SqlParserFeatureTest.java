@@ -77,7 +77,19 @@ class SqlParserFeatureTest {
                         "SELECT SUM(DISTINCT a),NOW() FROM t"),
                 arguments("function-like identifiers without call",
                         "SELECT COUNT,SUM FROM t",
-                        "SELECT COUNT,SUM FROM t")
+                        "SELECT COUNT,SUM FROM t"),
+                arguments("natural joins",
+                        "SELECT * FROM account NATURAL JOIN profile "
+                                + "NATURAL LEFT OUTER JOIN audit "
+                                + "NATURAL RIGHT JOIN detail",
+                        "SELECT * FROM account NATURAL JOIN profile "
+                                + "NATURAL LEFT JOIN audit "
+                                + "NATURAL RIGHT JOIN detail"),
+                arguments("join using",
+                        "SELECT * FROM account JOIN profile USING (account_id, tenant_id) "
+                                + "LEFT JOIN audit USING (`id`)",
+                        "SELECT * FROM account INNER JOIN profile USING (account_id,tenant_id) "
+                                + "LEFT JOIN audit USING (`id`)")
         );
     }
 
@@ -85,7 +97,13 @@ class SqlParserFeatureTest {
         return Stream.of(
                 arguments("missing from", "SELECT FROM account"),
                 arguments("bad where keyword", "SELECT a FROM t WHERENOT EXISTS(SELECT 1 FROM u)"),
-                arguments("unfinished insert", "INSERT INTO t(a,b) VALUES")
+                arguments("unfinished insert", "INSERT INTO t(a,b) VALUES"),
+                arguments("natural join with on", "SELECT * FROM a NATURAL JOIN b ON a.id=b.id"),
+                arguments("natural join with using", "SELECT * FROM a NATURAL JOIN b USING (id)"),
+                arguments("join with on and using",
+                        "SELECT * FROM a JOIN b ON a.id=b.id USING (id)"),
+                arguments("using without parenthesis",
+                        "SELECT * FROM a JOIN b USING id")
         );
     }
 

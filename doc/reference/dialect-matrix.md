@@ -18,6 +18,8 @@ dream-orm 的基本策略是：**能无损改写就改写，不能保证语义�
 | 能力 | MySQL | SQLite | PostgreSQL | Oracle | SQL Server | 达梦 | ClickHouse | 时序方言 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 核心 SELECT / JOIN / WHERE / ORDER BY | 支持 | 支持 | 支持 | 支持 | 支持 | 支持 | 支持 | 部分 |
+| `NATURAL JOIN` | 支持（`FULL` 除外） | 支持 | 支持 | 支持 | 拒绝 | 拒绝 | 支持 | 拒绝 |
+| `JOIN ... USING(column)` | 支持 | 支持 | 支持 | 支持 | 拒绝 | 拒绝 | 支持 | 拒绝 |
 | 核心 INSERT / UPDATE / DELETE | 支持 | 支持 | 支持 | 支持 | 支持 | 支持 | 支持 | 部分 |
 | `LIMIT offset,count` | 支持 | 转换 | 转换 | 转换 | 转换 | 支持 | 支持 | 部分 |
 | `GROUP BY ... WITH ROLLUP` | 支持 | 拒绝 | 转换 | 转换 | 拒绝 | 拒绝 | 拒绝 | 拒绝 |
@@ -134,6 +136,7 @@ ToMySQL
 | 非递归 CTE、`ROWS` / `RANGE` 窗口帧 | 支持 | 支持 |
 | 集合运算 | 按目标版本 | 按目标版本 |
 | 基础 INSERT / UPDATE / DELETE 语法 | 支持，受表模型和 Key 类型约束 | 支持，受表模型和 Key 类型约束 |
+| `NATURAL JOIN` / `JOIN ... USING` | 拒绝 | 拒绝 |
 | `GROUP_CONCAT` | 支持 `DISTINCT` 和位置分隔符，不支持 `ORDER BY` | 支持 `DISTINCT`、`ORDER BY` 和 `SEPARATOR` |
 | `<=>` / `DIV` / `REGEXP` | 支持 | 支持 |
 | 查询锁 `FOR UPDATE` / `FOR SHARE` | 拒绝 | 拒绝 |

@@ -1738,37 +1738,68 @@ public class ToNativeSQL extends ToSQL {
 
     @Override
     protected String toString(JoinStatement.LeftJoinStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
-        return "LEFT JOIN " + toStr(statement.getJoinTable(), assist, invokerList) + (statement.getOn() != null ? (" ON " + toStr(statement.getOn(), assist, invokerList)) : "");
+        return joinType(statement, "LEFT JOIN")
+                + " "
+                + toStr(statement.getJoinTable(), assist, invokerList)
+                + joinCondition(statement, assist, invokerList);
     }
 
     @Override
     protected String toString(JoinStatement.RightJoinStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
-        return "RIGHT JOIN " + toStr(statement.getJoinTable(), assist, invokerList) + (statement.getOn() != null ? (" ON " + toStr(statement.getOn(), assist, invokerList)) : "");
+        return joinType(statement, "RIGHT JOIN")
+                + " "
+                + toStr(statement.getJoinTable(), assist, invokerList)
+                + joinCondition(statement, assist, invokerList);
     }
 
     @Override
     protected String toString(JoinStatement.InnerJoinStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
-        return (statement.isStraightJoin()
-                ? "STRAIGHT_JOIN "
-                : "INNER JOIN ")
+        String joinType;
+        if (statement.isStraightJoin()) {
+            joinType = "STRAIGHT_JOIN";
+        } else if (statement.isNatural()) {
+            joinType = "NATURAL JOIN";
+        } else {
+            joinType = "INNER JOIN";
+        }
+        return joinType
+                + " "
                 + toStr(statement.getJoinTable(), assist, invokerList)
-                + (statement.getOn() != null
-                ? (" ON " + toStr(
-                statement.getOn(),
-                assist,
-                invokerList
-        ))
-                : "");
+                + joinCondition(statement, assist, invokerList);
     }
 
     @Override
     protected String toString(JoinStatement.CrossJoinStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
-        return "CROSS JOIN " + toStr(statement.getJoinTable(), assist, invokerList) + (statement.getOn() != null ? (" ON " + toStr(statement.getOn(), assist, invokerList)) : "");
+        return joinType(statement, "CROSS JOIN")
+                + " "
+                + toStr(statement.getJoinTable(), assist, invokerList)
+                + joinCondition(statement, assist, invokerList);
     }
 
     @Override
     protected String toString(JoinStatement.FullJoinStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
-        return "FULL JOIN " + toStr(statement.getJoinTable(), assist, invokerList) + (statement.getOn() != null ? (" ON " + toStr(statement.getOn(), assist, invokerList)) : "");
+        return joinType(statement, "FULL JOIN")
+                + " "
+                + toStr(statement.getJoinTable(), assist, invokerList)
+                + joinCondition(statement, assist, invokerList);
+    }
+
+    protected String joinType(JoinStatement statement, String joinType) {
+        return statement.isNatural() ? "NATURAL " + joinType : joinType;
+    }
+
+    protected String joinCondition(
+            JoinStatement statement,
+            Assist assist,
+            List<Invoker> invokerList
+    ) throws AntlrException {
+        if (statement.getUsing() != null) {
+            return " USING " + toStr(statement.getUsing(), assist, invokerList);
+        }
+        if (statement.getOn() != null) {
+            return " ON " + toStr(statement.getOn(), assist, invokerList);
+        }
+        return "";
     }
 
     @Override

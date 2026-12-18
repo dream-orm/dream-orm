@@ -68,6 +68,16 @@ public class ToMySQL extends ToPubSQL {
     }
 
     @Override
+    protected boolean supportsNaturalJoin() {
+        return true;
+    }
+
+    @Override
+    protected boolean supportsJoinUsing() {
+        return true;
+    }
+
+    @Override
     protected void checkWithRollup() throws AntlrException {
     }
 

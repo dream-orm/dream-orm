@@ -10,22 +10,24 @@ import com.dream.antlr.smt.Statement;
 
 /**
  * 表连接语法解析器。
- * 解析连接类型、右侧表因子、ON 条件及 MySQL STRAIGHT_JOIN。
+ * 解析连接类型、右侧表因子、ON/USING 条件、NATURAL JOIN 及 MySQL STRAIGHT_JOIN。
  */
 public class JoinExpr extends SqlExpr {
     private JoinStatement joinStatement;
-    private ExprType[] ON = new ExprType[]{ExprType.ON};
+    private ExprType[] conditionTypes = new ExprType[]{ExprType.ON, ExprType.USING};
+    private boolean natural;
 
     public JoinExpr(ExprReader exprReader, MyFunctionFactory myFunctionFactory) {
         super(exprReader, myFunctionFactory);
-        setExprTypes(ExprType.LEFT, ExprType.RIGHT, ExprType.CROSS, ExprType.INNER, ExprType.FULL, ExprType.JOIN, ExprType.LETTER, ExprType.NIL);
+        setExprTypes(ExprType.NATURAL, ExprType.LEFT, ExprType.RIGHT, ExprType.CROSS, ExprType.INNER, ExprType.FULL, ExprType.JOIN, ExprType.LETTER, ExprType.NIL);
     }
 
     @Override
     protected Statement exprCross(ExprInfo exprInfo) throws AntlrException {
         push();
         joinStatement = new JoinStatement.CrossJoinStatement();
-        ON = new ExprType[]{ExprType.ON, ExprType.NIL};
+        joinStatement.setNatural(natural);
+        conditionTypes = new ExprType[]{ExprType.ON, ExprType.NIL};
         setExprTypes(ExprType.OUTER, ExprType.JOIN);
         return expr();
     }
@@ -34,6 +36,7 @@ public class JoinExpr extends SqlExpr {
     protected Statement exprLeft(ExprInfo exprInfo) throws AntlrException {
         push();
         joinStatement = new JoinStatement.LeftJoinStatement();
+        joinStatement.setNatural(natural);
         setExprTypes(ExprType.OUTER, ExprType.JOIN);
         return expr();
     }
@@ -42,6 +45,7 @@ public class JoinExpr extends SqlExpr {
     protected Statement exprRight(ExprInfo exprInfo) throws AntlrException {
         push();
         joinStatement = new JoinStatement.RightJoinStatement();
+        joinStatement.setNatural(natural);
         setExprTypes(ExprType.OUTER, ExprType.JOIN);
         return expr();
     }
@@ -57,6 +61,7 @@ public class JoinExpr extends SqlExpr {
     protected Statement exprInner(ExprInfo exprInfo) throws AntlrException {
         push();
         joinStatement = new JoinStatement.InnerJoinStatement();
+        joinStatement.setNatural(natural);
         setExprTypes(ExprType.OUTER, ExprType.JOIN);
         return expr();
     }
@@ -65,7 +70,16 @@ public class JoinExpr extends SqlExpr {
     protected Statement exprFull(ExprInfo exprInfo) throws AntlrException {
         push();
         joinStatement = new JoinStatement.FullJoinStatement();
+        joinStatement.setNatural(natural);
         setExprTypes(ExprType.OUTER, ExprType.JOIN);
+        return expr();
+    }
+
+    @Override
+    protected Statement exprNatural(ExprInfo exprInfo) throws AntlrException {
+        push();
+        natural = true;
+        setExprTypes(ExprType.LEFT, ExprType.RIGHT, ExprType.INNER, ExprType.FULL, ExprType.JOIN);
         return expr();
     }
 
@@ -75,10 +89,11 @@ public class JoinExpr extends SqlExpr {
         if (joinStatement == null) {
             joinStatement = new JoinStatement.InnerJoinStatement();
         }
+        joinStatement.setNatural(natural);
         joinStatement.setJoinTable(
                 new TableFactorExpr(exprReader, myFunctionFactory).expr()
         );
-        setExprTypes(ON);
+        setExprTypes(natural ? new ExprType[]{ExprType.NIL} : conditionTypes);
         return expr();
     }
 
@@ -114,6 +129,39 @@ public class JoinExpr extends SqlExpr {
         CompareExpr operTreeExpr = new CompareExpr(exprReader, myFunctionFactory);
         Statement statement = operTreeExpr.expr();
         joinStatement.setOn(statement);
+        setExprTypes(ExprType.NIL);
+        return expr();
+    }
+
+    @Override
+    protected Statement exprUsing(ExprInfo exprInfo) throws AntlrException {
+        if (natural) {
+            throw new AntlrException(
+                    AntlrException.format(
+                            "SQL语法错误：NATURAL JOIN不支持USING",
+                            exprReader.getSource(),
+                            exprInfo.getStart()
+                    ),
+                    exprReader.getSource(),
+                    exprInfo.getStart()
+            );
+        }
+        push();
+        ExprInfo open = exprReader.getLastInfo();
+        if (open == null || open.getExprType() != ExprType.LBRACE) {
+            throw new AntlrException(
+                    AntlrException.format(
+                            "SQL语法错误：USING之后需要括号",
+                            exprReader.getSource(),
+                            exprInfo.getStart()
+                    ),
+                    exprReader.getSource(),
+                    exprInfo.getStart()
+            );
+        }
+        joinStatement.setUsing(
+                new BraceExpr(exprReader, myFunctionFactory).expr()
+        );
         setExprTypes(ExprType.NIL);
         return expr();
     }

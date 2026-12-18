@@ -59,6 +59,8 @@ public class ExprUtil {
                 return ExprType.OUTER;
             case 2282794:
                 return ExprType.JOIN;
+            case -1848073207:
+                return ExprType.NATURAL;
             case 2098:
                 return ExprType.AS;
             case 2664646:

@@ -14,6 +14,16 @@ import java.util.List;
  */
 public class ToDoris extends ToMySQL {
     @Override
+    protected boolean supportsNaturalJoin() {
+        return false;
+    }
+
+    @Override
+    protected boolean supportsJoinUsing() {
+        return false;
+    }
+
+    @Override
     protected void checkInsertStatement(InsertStatement statement)
             throws AntlrException {
         if (statement.getUpsert() != null) {

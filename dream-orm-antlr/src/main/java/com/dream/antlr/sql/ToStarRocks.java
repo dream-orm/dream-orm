@@ -13,6 +13,16 @@ import java.util.List;
  * StarRocks 与 Doris 是不同产品，二者同级继承 {@link ToMySQL}，不互相继承。
  */
 public class ToStarRocks extends ToMySQL {
+    @Override
+    protected boolean supportsNaturalJoin() {
+        return false;
+    }
+
+    @Override
+    protected boolean supportsJoinUsing() {
+        return false;
+    }
+
     // 这些校验属于 StarRocks 自身，避免 Doris 的策略变化隐式影响 StarRocks。
     @Override
     protected void checkInsertStatement(InsertStatement statement)

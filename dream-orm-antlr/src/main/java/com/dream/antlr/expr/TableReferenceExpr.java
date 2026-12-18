@@ -41,7 +41,7 @@ public class TableReferenceExpr extends HelperExpr {
     @Override
     protected Statement exprHelp(Statement statement) throws AntlrException {
         tableReference.setMainTable(statement);
-        setExprTypes(ExprType.LEFT, ExprType.RIGHT, ExprType.CROSS, ExprType.INNER, ExprType.FULL, ExprType.JOIN, ExprType.LETTER);
+        setExprTypes(ExprType.NATURAL, ExprType.LEFT, ExprType.RIGHT, ExprType.CROSS, ExprType.INNER, ExprType.FULL, ExprType.JOIN, ExprType.LETTER);
         if (allowCommaJoin) {
             addExprTypes(ExprType.COMMA);
         }
@@ -61,6 +61,11 @@ public class TableReferenceExpr extends HelperExpr {
 
     @Override
     protected Statement exprRight(ExprInfo exprInfo) throws AntlrException {
+        return exprJoinStart(exprInfo);
+    }
+
+    @Override
+    protected Statement exprNatural(ExprInfo exprInfo) throws AntlrException {
         return exprJoinStart(exprInfo);
     }
 

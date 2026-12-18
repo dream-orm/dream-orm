@@ -5,12 +5,15 @@
 - 新增：支持 Apache Doris 与 StarRocks 方言，二者作为兄弟方言继承 `ToMySQL`，独立声明分析库不支持或无事务保证的扩展
 - 新增：支持 SQLite 方言，覆盖标识符、分页、字符串/数学/日期/JSON 函数、递归 CTE、窗口、集合运算及基础 DML 的 MySQL 风格翻译
 - 新增：支持 Apache IoTDB 2.0 表模型方言
+- 新增：支持 `NATURAL JOIN` 和 `JOIN ... USING(...)` 连接语法，并按 MySQL、PostgreSQL、SQLite、Oracle、ClickHouse 等目标方言边界输出；不支持的目标方言以及需要追加治理条件的连接会明确拒绝
 - 新增：完善 MySQL 风格查询语法，支持 `SELECT` 修饰符、`STRAIGHT_JOIN`、`TABLE` 查询简写、`INTERSECT` / `EXCEPT`（含 `ALL`）、`WITH RECURSIVE`、`WITH ROLLUP`、`LATERAL`、`JSON_TABLE`、`MATCH ... AGAINST`、命名窗口以及 `ROWS` / `RANGE` / `GROUPS` 窗口帧
 - 新增：完善 MySQL 风格 DML 语法，支持 `INSERT ... SET`、`VALUES` / `VALUE`、行别名、`VALUES(column)`、`ON DUPLICATE KEY UPDATE`、`INSERT ... SELECT`、`REPLACE INTO` 的修饰符与查询形式、多表 `UPDATE` / `DELETE`、`PARTITION` 表选择、`ORDER BY` 和 `LIMIT`
 - 新增：支持 `SELECT ... INTO` 用户变量、`OUTFILE`、`DUMPFILE` 以及 `LOAD DATA INFILE`，包含字符集、字段和行格式等导入导出选项
 - 新增：完善查询锁与注释语法，支持 `FOR SHARE`、`FOR UPDATE OF`、`NOWAIT`、`SKIP LOCKED`、MySQL optimizer hint 和版本化注释
 - 新增：扩充表达式与谓词语法，支持 `<=>`、`DIV`、`REGEXP` / `RLIKE`、`SOUNDS LIKE`、`MEMBER OF`、`XOR`、`ANY` / `SOME` / `ALL`、行值比较、`LIKE ... ESCAPE`、JSON 路径运算符、`BINARY`、`COLLATE`、`CAST(... AS JSON)`、`CONVERT(... USING ...)`、`DEFAULT`、MySQL 位/十六进制/字符集引导字面量和组合 `INTERVAL`
 - 新增：支持 `JSON_OBJECT`、`JSON_ARRAY`、`JSON_ARRAYAGG`、`JSON_EXTRACT`、`JSON_UNQUOTE`、`JSON_VALUE`、`JSON_TABLE` 以及 `VALUES ROW(...)` 表构造器
+- 新增：扩展 Flex 函数 API，补齐 `CHAR_LENGTH`、标准当前日期时间、`TIMESTAMP`、`WEEKDAY`、JSON 函数和窗口函数 `ROW_NUMBER`、`RANK`、`DENSE_RANK`、`LEAD`、`LAG`、`FIRST_VALUE`、`LAST_VALUE`、`NTH_VALUE`、`NTILE`
+- 新增：增加 `WindowDef` 窗口规格与 `ColumnDef.over(...)`，支持 `PARTITION BY`、`ORDER BY`、`ROWS` / `RANGE` / `GROUPS` 窗口帧，并继续按目标方言边界校验窗口能力
 - 新增：类型选择器支持 Instant、Character、BigInteger、UUID、LocalTime、OffsetDateTime、ZonedDateTime、OffsetTime、YearMonth、Clob、NClob 与 Byte[]
 - 新增：支持二级缓存与版本缓存
 - 优化：String[]/Long[] 支持逗号、NULL、空元素与空数组的无损兼容编码
@@ -22,6 +25,10 @@
 - 修复：时间、日期类型字段无法正确读取 SQL NULL，并完善日期类型 JDBC 方法、LocalDateTime NULL 类型与 Byte[] 泛型转换
 - 修复：编译加锁，防止并发报错
 - 修复：函数名与左括号之间存在空白、制表符或换行时无法解析的问题
+- 修复：Flex `exists(QueryDef)` 不再修改原查询的投影和 LIMIT，存在性查询通过独立派生子查询执行，原 `QueryDef` 可继续复用
+- 修复：单条查询命中多行时统一抛出清晰的 `DreamRunTimeException`，不再暴露内部单槽数组越界
+- 修复：`@Min`、`@Max`、`@Range` 使用 `BigDecimal` 比较任意 `Number`，支持 `Integer`、`Long`、`BigDecimal` 和浮点字段
+- 修复：`@NotExist` 只在 INSERT 前执行，不再错误地作用于 UPDATE 和 DELETE
 
 ## v1.4.2
 

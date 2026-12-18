@@ -2,6 +2,7 @@ package com.dream.flex.def;
 
 import com.dream.antlr.smt.*;
 import com.dream.flex.statement.TakeMarkInvokerStatement;
+import com.dream.util.exception.DreamRunTimeException;
 
 import java.util.Arrays;
 import java.util.Collection;
@@ -9,7 +10,7 @@ import java.util.function.Predicate;
 
 /**
  * Flex 列表达式。
- * 将表字段名构造成 AST 列节点，并支持别名、条件比较、聚合和函数参数用法。
+ * 将表字段名构造成 AST 列节点，并支持别名、条件比较、聚合、函数参数和窗口函数用法。
  */
 public class ColumnDef {
     private Statement statement;
@@ -57,6 +58,27 @@ public class ColumnDef {
         ColumnDef columnDef = new ColumnDef(statement);
         columnDef.alias = alias;
         return columnDef;
+    }
+
+    /**
+     * 将当前函数或聚合表达式包装为窗口函数。
+     *
+     * <p>应在 {@link #as(String)} 之前调用，从而得到类似
+     * {@code ROW_NUMBER() OVER(PARTITION BY dept_id ORDER BY id DESC)} 的表达式。</p>
+     *
+     * @param windowDef 窗口分区、排序及 frame 声明
+     * @return 新的窗口列表达式
+     */
+    public ColumnDef over(WindowDef windowDef) {
+        if (windowDef == null) {
+            throw new DreamRunTimeException("窗口规格不能为空");
+        }
+        OverStatement overStatement = new OverStatement();
+        overStatement.setSpecification(windowDef.getStatement());
+        FuncOverStatement functionOver = new FuncOverStatement();
+        functionOver.setFunctionStatement(getStatement());
+        functionOver.setOverStatement(overStatement);
+        return new ColumnDef(functionOver);
     }
 
     public ConditionDef eq(Object value) {

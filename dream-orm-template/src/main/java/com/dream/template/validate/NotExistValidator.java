@@ -26,7 +26,7 @@ public class NotExistValidator implements Validator<Object> {
 
     @Override
     public boolean isValid(Session session, Class type, Field field, Command command) {
-        if (command == Command.INSERT || command == Command.DELETE) {
+        if (command == Command.INSERT) {
             Configuration configuration = session.getConfiguration();
             TableFactory tableFactory = configuration.getTableFactory();
             NotExist notExist = field.getAnnotation(NotExist.class);

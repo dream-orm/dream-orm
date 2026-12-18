@@ -127,6 +127,30 @@ class MateSqlPipelineTest {
     }
 
     @Test
+    void governanceRejectsJoinsWithoutOnCondition() {
+        TenantHandler handler = tenantHandler(7);
+
+        AntlrException natural = assertThrows(
+                AntlrException.class,
+                () -> withTenant(
+                        "SELECT * FROM `account` `a` "
+                                + "NATURAL JOIN `profile` `p`",
+                        handler
+                )
+        );
+        assertTrue(natural.getMessage().contains("NATURAL JOIN和JOIN USING"));
+
+        assertThrows(
+                AntlrException.class,
+                () -> withTenant(
+                        "SELECT * FROM `account` `a` "
+                                + "JOIN `profile` `p` USING (`account_id`)",
+                        handler
+                )
+        );
+    }
+
+    @Test
     void tenantPipelineSupportsInsertSelectAndUnionBranches() throws Exception {
         TenantHandler handler = tenantHandler(12);
 

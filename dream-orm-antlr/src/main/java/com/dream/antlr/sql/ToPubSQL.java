@@ -289,7 +289,56 @@ public abstract class ToPubSQL extends ToNativeSQL {
         if (statement.isStraightJoin()) {
             checkStraightJoin();
         }
+        checkJoinStatement(statement);
         return super.toString(statement, assist, invokerList);
+    }
+
+    @Override
+    protected String toString(JoinStatement.LeftJoinStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
+        checkJoinStatement(statement);
+        return super.toString(statement, assist, invokerList);
+    }
+
+    @Override
+    protected String toString(JoinStatement.RightJoinStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
+        checkJoinStatement(statement);
+        return super.toString(statement, assist, invokerList);
+    }
+
+    @Override
+    protected String toString(JoinStatement.FullJoinStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
+        checkJoinStatement(statement);
+        return super.toString(statement, assist, invokerList);
+    }
+
+    /**
+     * 检查目标方言是否支持当前连接扩展。
+     */
+    protected void checkJoinStatement(JoinStatement statement) throws AntlrException {
+        if (statement.isNatural()) {
+            if (!supportsNaturalJoin()) {
+                throw new AntlrException(getName() + "方言不支持NATURAL JOIN");
+            }
+            if (statement instanceof JoinStatement.FullJoinStatement
+                    && !supportsNaturalFullJoin()) {
+                throw new AntlrException(getName() + "方言不支持NATURAL FULL JOIN");
+            }
+        }
+        if (statement.getUsing() != null && !supportsJoinUsing()) {
+            throw new AntlrException(getName() + "方言不支持JOIN USING");
+        }
+    }
+
+    protected boolean supportsNaturalJoin() {
+        return false;
+    }
+
+    protected boolean supportsNaturalFullJoin() {
+        return false;
+    }
+
+    protected boolean supportsJoinUsing() {
+        return false;
     }
 
     protected void checkStraightJoin() throws AntlrException {

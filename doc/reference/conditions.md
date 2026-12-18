@@ -26,6 +26,8 @@ description: "@Conditional、@Sort 与 Order 枚举，15 个内置条件类生�
 
 `Order` 枚举包含 `ASC("asc")` 与 `DESC("desc")`，通过 `getOrderType()` 获取排序关键字；`@Sort` 使用 `column` 指定列、`value` 指定排序方向。
 
+`@Sort.column` 能匹配表字段时，框架输出带表名和方言转义的排序字段；匹配不到时按原始排序表达式输出。不要在 `column` 中拼接外部输入。
+
 ```java
 public class AccountCondition {
     @Conditional(value = ContainsCondition.class)
@@ -43,8 +45,83 @@ public class AccountCondition {
 ```
 
 ::: info
-`nullFlag = true` 的条件整体被 `@non(...)` 包裹以剔除空值；`or = true` 的条件用 `or` 连接成括号组。
+`nullFlag = true` 的条件整体被 `@not(...)` 包裹，字段值为 `null` 或空字符串时该条件消去；空白字符串和空集合不会被视为空。
 :::
+
+## 条件组合
+
+### AND 条件
+
+`or = false` 的条件按 `AND` 连接：
+
+```java
+public class AccountCondition {
+    @Conditional(EqCondition.class)
+    private Integer status;
+
+    @Conditional(GeqCondition.class)
+    private Integer age;
+}
+```
+
+字段都有值时生成：
+
+```sql
+WHERE `status`=? AND `age`>=?
+```
+
+### OR 分组
+
+`or = true` 的条件先组成一个 OR 括号组：
+
+```java
+public class AccountCondition {
+    @Conditional(EqCondition.class)
+    private Integer status;
+
+    @Conditional(ContainsCondition.class, or = true)
+    private String name;
+
+    @Conditional(EqCondition.class, or = true)
+    private String code;
+}
+```
+
+状态、名称、编码均有值时生成：
+
+```sql
+WHERE (`name` LIKE ... OR `code`=?) AND `status`=?
+```
+
+OR 条件全部为空时只保留 AND 条件；过滤后整个条件对象为空时不生成 WHERE。
+
+### 列名解析
+
+`@Conditional(column = "...")`：
+
+- 按表元数据查找；
+- 可写 Java 属性名或数据库列名；
+- 最终 SQL 使用 `ColumnInfo.column` 对应的真实数据库列，并由方言转义；
+- 找不到列时抛 `DreamRunTimeException`。
+
+### 空集合与 null
+
+`@not` 只判断 `null` 和空字符串，不判断集合是否为空：
+
+```java
+condition.setIds(Collections.emptyList());
+// 仍会生成 col in ()
+```
+
+调用前应保证集合非空：
+
+```java
+if (ids != null && !ids.isEmpty()) {
+    condition.setIds(ids);
+}
+```
+
+`nullFlag = false` 时不做空值过滤。`EqCondition` 收到 null 仍生成 `col=?`，SQL 中 `NULL=NULL` 不成立；查询 NULL 时应使用 `NullCondition`，并将其放在允许 null 的条件对象中。
 
 ## 15 个内置条件类
 

@@ -174,7 +174,10 @@ void translatesPortableFeatureAndRejectsUnsupportedDialect() {
 - `SqlEnhancedSyntaxTest`
 - `SqlSQLiteDialectTest`（SQLite 翻译契约、真实 JDBC 执行、拒绝边界与参数顺序）
 - `SqlAnalyticDialectTest`（Doris、StarRocks 继承关系、支持子集、产品差异与拒绝边界）
+- `SqlJoinDialectTest`（NATURAL JOIN、JOIN USING 的支持方言与拒绝边界）
 - `SqlParserFeatureTest`
+- `FlexFunctionMatrixTest`（Flex 函数 AST、JSON 参数绑定与函数输出）
+- `FlexWindowDefinitionTest`（窗口函数、分区排序、frame、方言拒绝与参数绑定）
 
 ## H2 端到端测试
 

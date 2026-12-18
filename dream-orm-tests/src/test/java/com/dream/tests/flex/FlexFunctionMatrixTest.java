@@ -1,14 +1,23 @@
 package com.dream.tests.flex;
 
+import com.dream.antlr.config.Assist;
+import com.dream.antlr.invoker.Invoker;
 import com.dream.antlr.sql.ToMySQL;
 import com.dream.flex.config.DataType;
 import com.dream.flex.config.DateType;
 import com.dream.flex.def.ColumnDef;
 import com.dream.flex.def.FunctionDef;
+import com.dream.flex.invoker.TakeMarkInvoker;
+import com.dream.system.antlr.factory.DefaultInvokerFactory;
+import com.dream.system.antlr.invoker.MarkInvoker;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
 import java.util.function.Supplier;
 import java.util.stream.Stream;
 
@@ -147,12 +156,46 @@ class FlexFunctionMatrixTest {
                         "FROM_UNIXTIME(`n`)"),
                 function("to-char", () -> FunctionDef.to_char("x"), "CONVERT(`x`,CHAR)"),
                 function("to-number", () -> FunctionDef.to_number("x"),
-                        "CONVERT(`x`,DECIMAL)")
+                        "CONVERT(`x`,DECIMAL)"),
+                function("char-length", () -> FunctionDef.charLength("name"),
+                        "CHAR_LENGTH(`name`)"),
+                function("current-date", FunctionDef::currentDate, "CURRENT_DATE()"),
+                function("current-time", FunctionDef::currentTime, "CURRENT_TIME()"),
+                function("timestamp", () -> FunctionDef.timestamp("d"),
+                        "TIMESTAMP(`d`)"),
+                function("weekday", () -> FunctionDef.weekday("d"),
+                        "WEEKDAY(`d`)"),
+                function("json-extract", () -> FunctionDef.jsonExtract("payload", "$.id"),
+                        "JSON_EXTRACT(`payload`,'$.id')"),
+                function("json-unquote", () -> FunctionDef.jsonUnquote("payload"),
+                        "JSON_UNQUOTE(`payload`)"),
+                function("json-array-columns",
+                        () -> FunctionDef.jsonArray(FunctionDef.column("id"), FunctionDef.column("name")),
+                        "JSON_ARRAY(`id`,`name`)"),
+                function("json-array-agg", () -> FunctionDef.jsonArrayAgg("name"),
+                        "JSON_ARRAYAGG(`name`)")
         );
     }
 
     private static Arguments function(String name, Supplier<ColumnDef> definition, String expected) {
         return arguments(name, definition, expected);
+    }
+
+    @Test
+    void bindsJsonValuesAndCanonicalizesJsonObjectKeys() throws Exception {
+        Rendered jsonObject = render(FunctionDef.jsonObject(
+                "id", FunctionDef.column("id"),
+                "status", "ACTIVE"
+        ));
+        Rendered jsonArray = render(FunctionDef.jsonArray(
+                FunctionDef.column("id"),
+                7
+        ));
+
+        assertEquals("JSON_OBJECT('id',`id`,'status',?)", jsonObject.sql);
+        assertEquals(Arrays.asList("ACTIVE"), jsonObject.values);
+        assertEquals("JSON_ARRAY(`id`,?)", jsonArray.sql);
+        assertEquals(Arrays.asList(7), jsonArray.values);
     }
 
     @ParameterizedTest(name = "{0}")
@@ -174,5 +217,31 @@ class FlexFunctionMatrixTest {
                 expected,
                 new ToMySQL().toStr(definition.get().getStatement(), null, null)
         );
+    }
+
+    private Rendered render(ColumnDef columnDef) throws Exception {
+        DefaultInvokerFactory factory = new DefaultInvokerFactory();
+        factory.addInvoker(TakeMarkInvoker.FUNCTION, TakeMarkInvoker::new);
+        List<Invoker> invokers = new ArrayList<>();
+        invokers.add(factory.getInvoker(TakeMarkInvoker.FUNCTION));
+        invokers.add(factory.getInvoker(MarkInvoker.FUNCTION));
+        Assist assist = new Assist(factory, null);
+        String sql = new ToMySQL().toStr(columnDef.getStatement(), assist, invokers);
+        MarkInvoker markInvoker = (MarkInvoker) assist.getInvoker(MarkInvoker.FUNCTION);
+        List<Object> values = new ArrayList<>();
+        for (MarkInvoker.ParamInfo paramInfo : markInvoker.getParamInfoList()) {
+            values.add(paramInfo.getParamValue());
+        }
+        return new Rendered(sql, values);
+    }
+
+    private static final class Rendered {
+        private final String sql;
+        private final List<Object> values;
+
+        private Rendered(String sql, List<Object> values) {
+            this.sql = sql;
+            this.values = values;
+        }
     }
 }

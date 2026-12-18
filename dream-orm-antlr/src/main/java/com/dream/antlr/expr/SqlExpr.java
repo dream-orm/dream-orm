@@ -580,6 +580,9 @@ public abstract class SqlExpr {
             case OUTER:
                 statement = exprOuter(exprInfo);
                 break;
+            case NATURAL:
+                statement = exprNatural(exprInfo);
+                break;
             case JOIN:
                 statement = exprJoin(exprInfo);
                 break;
@@ -1312,6 +1315,10 @@ public abstract class SqlExpr {
     }
 
     protected Statement exprOuter(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprNatural(ExprInfo exprInfo) throws AntlrException {
         return exprKeyWord(exprInfo);
     }
 

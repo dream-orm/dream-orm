@@ -6,17 +6,19 @@ import com.dream.flex.def.defaults.DefaultQueryDef;
 import com.dream.flex.factory.DefaultFlexQueryFactory;
 import com.dream.jdbc.mapper.DefaultJdbcMapper;
 import com.dream.jdbc.mapper.JdbcMapper;
+import com.dream.system.config.Command;
 import com.dream.system.config.Page;
 import com.dream.template.mapper.TemplateMapper;
+import com.dream.template.validate.NotExistValidator;
 import com.dream.template.validate.ValidatedRunTimeException;
-import com.dream.tests.fixtures.db.Account;
-import com.dream.tests.fixtures.db.AccountMapper;
-import com.dream.tests.fixtures.db.AccountQuery;
-import com.dream.tests.fixtures.db.UniqueAccount;
+import com.dream.tests.fixtures.db.*;
+import com.dream.util.exception.DreamRunTimeException;
 import org.h2.jdbcx.JdbcDataSource;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.lang.reflect.Field;
+import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.Statement;
 import java.util.*;
@@ -46,6 +48,8 @@ class H2EndToEndTest {
                     + "age int"
                     + ")");
             statement.execute("create table unique_account (name varchar(64) primary key)");
+            statement.execute("create table numeric_account ("
+                    + "score int,quota bigint,amount decimal(10,2))");
         }
         drive = new DefaultDriveFactory(
                 dataSource,
@@ -154,6 +158,102 @@ class H2EndToEndTest {
     }
 
     @Test
+    void flexExistsKeepsTheOriginalQueryReusable() {
+        templateMapper.batchInsert(Arrays.asList(
+                new Account("Alice", 28),
+                new Account("Alice", 40)
+        ));
+        QueryDef query = flexQueryByFullColumns("Alice");
+
+        assertTrue(drive.flexMapper().exists(query));
+        assertFalse(drive.flexMapper().exists(flexQueryByFullColumns("Nobody")));
+
+        List<Account> accounts = drive.flexMapper().selectList(query, Account.class);
+        assertEquals(2, accounts.size());
+        assertEquals(
+                new HashSet<>(Arrays.asList(28, 40)),
+                new HashSet<>(Arrays.asList(accounts.get(0).getAge(), accounts.get(1).getAge()))
+        );
+        assertTrue(accounts.stream().allMatch(account -> "Alice".equals(account.getName())));
+    }
+
+    @Test
+    void flexExistsSupportsUnionQueriesWithoutChangingThem() {
+        templateMapper.batchInsert(Arrays.asList(
+                new Account("Alice", 28),
+                new Account("Bob", 35)
+        ));
+        QueryDef unionQuery = flexUnionQueryByFullColumns("Alice", "Bob");
+
+        assertTrue(drive.flexMapper().exists(unionQuery));
+
+        List<Account> accounts = drive.flexMapper().selectList(unionQuery, Account.class);
+        assertEquals(2, accounts.size());
+        assertEquals(
+                new HashSet<>(Arrays.asList("Alice", "Bob")),
+                new HashSet<>(Arrays.asList(accounts.get(0).getName(), accounts.get(1).getName()))
+        );
+    }
+
+    @Test
+    void singleResultQueriesRejectMoreThanOneRow() {
+        templateMapper.batchInsert(Arrays.asList(
+                new Account("Alice", 28),
+                new Account("Alice", 40)
+        ));
+
+        DreamRunTimeException templateException = assertThrows(
+                DreamRunTimeException.class,
+                () -> templateMapper.selectOne(Account.class, new AccountQuery("Alice", null))
+        );
+        assertEquals("单条查询结果超过一条", templateException.getMessage());
+
+        DreamRunTimeException flexException = assertThrows(
+                DreamRunTimeException.class,
+                () -> drive.flexMapper().selectOne(flexQueryByFullColumns("Alice"), Account.class)
+        );
+        assertEquals("单条查询结果超过一条", flexException.getMessage());
+    }
+
+    @Test
+    void flexSelectPageDefaultsANullPage() {
+        templateMapper.batchInsert(Arrays.asList(
+                new Account("Alice", 28),
+                new Account("Bob", 35)
+        ));
+
+        Page<Account> page = drive.flexMapper().selectPage(
+                flexQueryByFullColumns("Alice"),
+                Account.class,
+                null
+        );
+
+        assertNotNull(page);
+        assertEquals(1L, page.getTotal());
+        assertEquals(1, page.getRows().size());
+    }
+
+    @Test
+    void flexWindowFunctionExecutesThroughH2() {
+        templateMapper.batchInsert(Arrays.asList(
+                new Account("Alice", 28),
+                new Account("Bob", 35),
+                new Account("Carol", 41)
+        ));
+        QueryDef query = FunctionDef.select(
+                        FunctionDef.rowNumber()
+                                .over(FunctionDef.window()
+                                        .orderBy(FunctionDef.column("age").asc()))
+                )
+                .from("account")
+                .orderBy(FunctionDef.column("age").asc());
+
+        List<Long> ranks = drive.flexMapper().selectList(query, Long.class);
+
+        assertEquals(Arrays.asList(1L, 2L, 3L), ranks);
+    }
+
+    @Test
     void directJdbcMapperSupportsRawSqlAndTableMappedOperations() {
         JdbcMapper jdbcMapper = new DefaultJdbcMapper(drive.session());
         assertEquals(2, jdbcMapper.execute(
@@ -206,6 +306,58 @@ class H2EndToEndTest {
         assertEquals("账号已存在", exception.getMessage());
         assertEquals(Integer.valueOf(1),
                 templateMapper.selectCount(UniqueAccount.class, new Object()));
+    }
+
+    @Test
+    void notExistValidationOnlyActivatesForInsert() throws Exception {
+        Field field = UniqueAccount.class.getDeclaredField("name");
+        NotExistValidator validator = new NotExistValidator();
+
+        assertTrue(validator.isValid(
+                drive.session(),
+                UniqueAccount.class,
+                field,
+                Command.INSERT
+        ));
+        assertFalse(validator.isValid(
+                drive.session(),
+                UniqueAccount.class,
+                field,
+                Command.UPDATE
+        ));
+        assertFalse(validator.isValid(
+                drive.session(),
+                UniqueAccount.class,
+                field,
+                Command.DELETE
+        ));
+    }
+
+    @Test
+    void numericAnnotationValidationWorksForIntegerLongAndBigDecimalFields() {
+        templateMapper.insert(new NumericAccount(5, 50L, new BigDecimal("12.50")));
+        assertEquals(
+                Integer.valueOf(1),
+                templateMapper.selectCount(NumericAccount.class, new Object())
+        );
+
+        ValidatedRunTimeException integerFailure = assertThrows(
+                ValidatedRunTimeException.class,
+                () -> templateMapper.insert(new NumericAccount(-1, 50L, new BigDecimal("12.50")))
+        );
+        assertEquals("score min", integerFailure.getMessage());
+
+        ValidatedRunTimeException longFailure = assertThrows(
+                ValidatedRunTimeException.class,
+                () -> templateMapper.insert(new NumericAccount(5, 101L, new BigDecimal("12.50")))
+        );
+        assertEquals("quota range", longFailure.getMessage());
+
+        ValidatedRunTimeException decimalFailure = assertThrows(
+                ValidatedRunTimeException.class,
+                () -> templateMapper.insert(new NumericAccount(5, 50L, new BigDecimal("1.49")))
+        );
+        assertEquals("amount min", decimalFailure.getMessage());
     }
 
     @Test
@@ -311,5 +463,22 @@ class H2EndToEndTest {
         );
 
         assertEquals(Arrays.asList(1, 2, 3, 4), values);
+    }
+
+    private QueryDef flexQueryByFullColumns(String name) {
+        DefaultQueryDef query = new DefaultQueryDef(new DefaultFlexQueryFactory());
+        FromDef from = query.select(false,
+                FunctionDef.column("id"),
+                FunctionDef.column("name"),
+                FunctionDef.column("age"));
+        WhereDef where = from.from("account");
+        return where.where(FunctionDef.column("name").eq(name));
+    }
+
+    private QueryDef flexUnionQueryByFullColumns(String firstName, String secondName) {
+        QueryDef firstQuery = flexQueryByFullColumns(firstName);
+        QueryDef secondQuery = flexQueryByFullColumns(secondName);
+        UnionDef unionDef = (UnionDef) firstQuery;
+        return (QueryDef) unionDef.union(secondQuery);
     }
 }

@@ -11,7 +11,7 @@ import com.dream.antlr.smt.Statement;
 
 /**
  * FROM 子句解析器。
- * 解析主表、逗号连接以及 LEFT/RIGHT/INNER/CROSS/FULL/JOIN/STRAIGHT_JOIN 等连接结构。
+ * 解析主表、逗号连接以及 NATURAL/LEFT/RIGHT/INNER/CROSS/FULL/JOIN/STRAIGHT_JOIN 等连接结构。
  */
 public class FromExpr extends HelperExpr {
     private final FromStatement fromStatement = new FromStatement();
@@ -48,6 +48,11 @@ public class FromExpr extends HelperExpr {
     }
 
     @Override
+    protected Statement exprNatural(ExprInfo exprInfo) throws AntlrException {
+        return exprJoin(exprInfo);
+    }
+
+    @Override
     protected Statement exprInner(ExprInfo exprInfo) throws AntlrException {
         return exprJoin(exprInfo);
     }
@@ -80,7 +85,7 @@ public class FromExpr extends HelperExpr {
     @Override
     protected Statement exprHelp(Statement statement) throws AntlrException {
         fromStatement.setMainTable(statement);
-        setExprTypes(ExprType.LEFT, ExprType.RIGHT, ExprType.CROSS, ExprType.INNER, ExprType.JOIN, ExprType.COMMA, ExprType.LETTER, ExprType.NIL);
+        setExprTypes(ExprType.NATURAL, ExprType.LEFT, ExprType.RIGHT, ExprType.CROSS, ExprType.INNER, ExprType.JOIN, ExprType.COMMA, ExprType.LETTER, ExprType.NIL);
         return expr();
     }
 

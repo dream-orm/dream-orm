@@ -188,6 +188,7 @@ public final class Constant {
             ExprType.WHEN,
             ExprType.THEN,
             ExprType.JOIN,
+            ExprType.NATURAL,
             ExprType.OUTER,
             ExprType.CROSS,
             ExprType.OR,

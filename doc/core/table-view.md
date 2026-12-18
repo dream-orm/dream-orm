@@ -111,6 +111,130 @@ public class AccountCondition {
 
 见 [条件与排序](/reference/conditions)。
 
+## 继承、主键与 JDBC 类型
+
+表类字段支持继承。`DefaultTableFactory` 会沿父类链收集字段，因此可以把公共字段放到基类：
+
+```java
+public abstract class BaseEntity {
+    @Id
+    @Column("id")
+    private Long id;
+
+    @Column("created_at")
+    private LocalDateTime createdAt;
+
+    @Column("updated_at")
+    private LocalDateTime updatedAt;
+}
+
+@Table("account")
+public class Account extends BaseEntity {
+    @Column("name")
+    private String name;
+}
+```
+
+`Account` 仍会注册 `id`、`created_at`、`updated_at` 和 `name`。
+
+多个 `@Id` 形成复合主键：
+
+```java
+@Table("account_role")
+public class AccountRole {
+    @Id
+    @Column("account_id")
+    private Long accountId;
+
+    @Id
+    @Column("role_id")
+    private Long roleId;
+}
+```
+
+`@Column.jdbcType` 用于明确 JDBC 类型：
+
+```java
+@Column(value = "payload", jdbcType = Types.BLOB)
+private byte[] payload;
+```
+
+不指定时默认为 `Types.NULL`，框架根据 Java 字段类型选择 TypeHandler。
+
+## 视图如何生成 SELECT
+
+视图字段按以下顺序转为 SELECT 表达式：
+
+1. `@Value` 字段：把注解内容解析成 SQL 表达式，使用属性名作为别名；
+2. 普通字段：根据属性名查 `TableInfo`；
+3. 匹配到表列：生成 `表别名.真实列名 AS 属性名`；
+4. 匹配不到：忽略该字段。
+
+例如：
+
+```java
+@View(Account.class)
+public class AccountSummary {
+    private Long id;
+    private String name;
+
+    @Value("concat('ID-',id)")
+    private String displayCode;
+
+    private String localCacheKey;
+}
+```
+
+`@*()` 推导结果大致为：
+
+```sql
+SELECT
+  `account`.`id` AS `id`,
+  `account`.`name` AS `name`,
+  concat('ID-',id) AS `displayCode`
+FROM `account`
+```
+
+`localCacheKey` 不在表中，因此被忽略。
+
+## 视图类与 Flex 投影
+
+`@View` 主要服务于 `TemplateMapper` 和 `@*`。Flex 的 `select(account.id, ...)` 是显式列表，不会读取 `@View` 自动推导列。
+
+如果需要同时保留模板和 Flex：
+
+- 表类必须维护完整列映射；
+- 每个页面返回类型可以单独建 View；
+- Flex 字段与实际返回类型列名不一致时，使用 `as("属性名")`。
+
+## 常见问题
+
+### `TableFactory` 找不到表
+
+确认：
+
+- 类上有 `@Table`；
+- 类所在包加入 `tablePackages`；
+- `@View` 指向正确的表类；
+- SQL 中的逻辑表名与 `@Table.value()` 一致。
+
+### 视图字段没有查询出来
+
+确认：
+
+- 表类对应字段有 `@Column`；
+- 视图属性名与表属性名一致；
+- 或使用与表兼容的映射名称；
+- `@Fetch` 字段需要目标对象提供无参构造和 setter。
+
+### 为什么业务字段没有报错
+
+视图字段在 `TableInfo` 中找不到列会被静默忽略。反过来，如果业务字段与表列同名，它会被当成表字段参与 SQL。
+
+### `@Fetch` 为什么返回 null
+
+检查子查询 SQL 中 `@?(当前对象属性)` 是否能从当前结果对象读取，并确保字段提供 setter。
+
 ## 相关
 
 - [字段映射规则](/core/mapping)

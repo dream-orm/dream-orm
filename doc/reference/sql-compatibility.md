@@ -29,6 +29,8 @@ SQL 中可以混用框架的 `@函数`，例如 `@?()`、`@*()`、`@foreach()`�
 
 - `SELECT` / `DISTINCT` / `DISTINCTROW`
 - 多表 `FROM`、逗号连接、`INNER` / `LEFT` / `RIGHT` / `FULL` / `CROSS JOIN`
+- `NATURAL [INNER | LEFT [OUTER] | RIGHT [OUTER] | FULL [OUTER]] JOIN`
+- `JOIN ... USING (column [, ...])`
 - `ON`、派生表、派生表列别名 `AS t(id, name)`
 - `WHERE`、`GROUP BY`、`HAVING`、`ORDER BY`、`LIMIT`、`OFFSET`
 - `UNION` / `INTERSECT` / `EXCEPT`，支持 `ALL`
@@ -41,6 +43,15 @@ WHERE `a`.`status`=1
 ORDER BY `a`.`id` DESC
 LIMIT 0,20
 ```
+
+自然连接与 `USING` 连接：
+
+```sql
+SELECT * FROM `account` NATURAL LEFT JOIN `profile`;
+SELECT * FROM `account` JOIN `profile` USING (`account_id`, `tenant_id`);
+```
+
+解析器会保留 NATURAL 标志和 `USING` 列清单；目标方言是否支持由 [方言兼容矩阵](/reference/dialect-matrix) 决定。
 
 ### 查询修饰符与简写
 
@@ -443,8 +454,6 @@ FROM (VALUES ROW(@?(id))) AS `t`(`id`)
 - `EXPLAIN` / `DESCRIBE` / `SHOW`
 - `SET`、`USE`、`CALL`、`DO`
 - `START TRANSACTION`、`SAVEPOINT`、`LOCK TABLES`
-
-查询层仍有两个常见语法待补：`NATURAL [LEFT|RIGHT] JOIN` 和 `JOIN ... USING(column)`。
 
 未知函数调用会按 `MyFunctionStatement` 原样保留函数名和参数，例如 `JSON_MERGE_PATCH(...)`。这保证 MySQL 方言可以继续使用数据库函数，但其他方言不会自动推断等价函数；需要跨库时，应优先使用 [SQL 函数参考](/reference/sql-functions) 中已有专门映射的函数。
 

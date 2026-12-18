@@ -1,6 +1,8 @@
 package com.dream.util.common;
 
 
+import com.dream.util.exception.DreamRunTimeException;
+
 import java.util.Collection;
 import java.util.Iterator;
 import java.util.Spliterator;
@@ -12,6 +14,7 @@ import java.util.stream.Stream;
  * 仅用于承载单个查询结果的受限集合。
  * 只实现 {@link #add(Object)} 与 {@link #getObject()}，其余集合操作均明确不支持，
  * 供非集合返回值统一接入集合型结果处理链。
+ * 结果集写入第二条记录时会立即抛出明确异常，避免因内部单槽数组越界产生难以理解的错误。
  */
 public final class NonCollection<T> implements Collection<T> {
     private final Object[] value = new Object[1];
@@ -49,6 +52,9 @@ public final class NonCollection<T> implements Collection<T> {
 
     @Override
     public boolean add(T t) {
+        if (index >= value.length) {
+            throw new DreamRunTimeException("单条查询结果超过一条");
+        }
         value[index++] = t;
         return true;
     }

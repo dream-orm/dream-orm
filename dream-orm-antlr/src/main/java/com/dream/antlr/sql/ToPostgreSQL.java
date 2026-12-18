@@ -69,6 +69,21 @@ public class ToPostgreSQL extends ToPubSQL {
     }
 
     @Override
+    protected boolean supportsNaturalJoin() {
+        return true;
+    }
+
+    @Override
+    protected boolean supportsNaturalFullJoin() {
+        return true;
+    }
+
+    @Override
+    protected boolean supportsJoinUsing() {
+        return true;
+    }
+
+    @Override
     protected String toString(InsertStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
         checkInsertStatement(statement);
         Statement columns = statement.getColumns();

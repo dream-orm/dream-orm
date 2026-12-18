@@ -49,6 +49,21 @@ public class ToSQLite extends ToPubSQL {
     }
 
     @Override
+    protected boolean supportsNaturalJoin() {
+        return true;
+    }
+
+    @Override
+    protected boolean supportsNaturalFullJoin() {
+        return true;
+    }
+
+    @Override
+    protected boolean supportsJoinUsing() {
+        return true;
+    }
+
+    @Override
     protected void checkForUpdateStatement(ForUpdateStatement statement)
             throws AntlrException {
         throw new AntlrException("SQLite方言不支持SELECT锁定子句");

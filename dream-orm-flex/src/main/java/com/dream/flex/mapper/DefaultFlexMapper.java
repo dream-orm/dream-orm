@@ -61,6 +61,9 @@ public class DefaultFlexMapper implements FlexMapper {
 
     @Override
     public <T> Page<T> selectPage(QueryDef queryDef, Class<T> type, Page page) {
+        if (page == null) {
+            page = new Page();
+        }
         MethodInfo methodInfo = methodInfo(List.class, type, queryDef.statement());
         String PAGE = "page";
         methodInfo.setPage(PAGE);
@@ -137,11 +140,20 @@ public class DefaultFlexMapper implements FlexMapper {
 
     @Override
     public boolean exists(QueryDef queryDef) {
-        QueryStatement statement = queryDef.statement();
-        SelectStatement selectStatement = statement.getSelectStatement();
+        QueryStatement statement = new QueryStatement();
+        SelectStatement selectStatement = new SelectStatement();
         ListColumnStatement listColumnStatement = new ListColumnStatement();
         listColumnStatement.add(new SymbolStatement.NumberStatement("1"));
         selectStatement.setSelectList(listColumnStatement);
+        statement.setSelectStatement(selectStatement);
+
+        AliasStatement aliasStatement = new AliasStatement();
+        aliasStatement.setColumn(new BraceStatement(queryDef.statement()));
+        aliasStatement.setAlias(new SymbolStatement.LetterStatement("t_exists"));
+        FromStatement fromStatement = new FromStatement();
+        fromStatement.setMainTable(aliasStatement);
+        statement.setFromStatement(fromStatement);
+
         LimitStatement limitStatement = new LimitStatement();
         limitStatement.setOffset(true);
         limitStatement.setFirst(new SymbolStatement.NumberStatement("1"));

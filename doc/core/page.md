@@ -109,6 +109,95 @@ PageAction（InitAction 阶段）执行 COUNT 并写回 page.total
 | 手写 SQL 没分页 | 加 `@PageQuery`，或在 SQL 里用 `@limit` / `@offset` |
 | SQLServer / Oracle 分页语法异常 | 检查是否选对了 `ToSQLServer08` / `ToOracle11` |
 
+## Page 状态变化
+
+典型状态变化：
+
+```text
+new Page<>(2, 20)
+  pageNum = 2
+  pageSize = 20
+  total = 0
+  rows = null
+
+PageInject / PageHandler
+  读取 page.startRow = (2 - 1) * 20 = 20
+  读取 page.pageSize = 20
+
+PageAction
+  执行 COUNT 查询
+  写回 page.total
+
+主查询
+  写回 page.rows
+```
+
+最终可以直接读取：
+
+```java
+long total = page.getTotal();
+Collection<AccountView> rows = page.getRows();
+```
+
+## 总数查询何时执行
+
+`PageAction` 判断：
+
+```java
+if (total == null || total == 0) {
+    executeCount();
+}
+```
+
+因此：
+
+- 新建 `Page` 的 total 默认为 0，会执行 COUNT；
+- 如果复用旧 `Page` 且 total 已经是正数，框架不会重新执行 COUNT；
+- 需要重新统计时请创建新的 `Page` 对象，或显式将 total 设为 0。
+
+同一个 `Page` 对象不是线程安全的，不应在多个并发请求间共享。
+
+## 分页查询结果与 COUNT 的关系
+
+COUNT 查询和当前页查询来自同一 SQL 结构：
+
+- 普通 SELECT：把投影替换成 `COUNT(*)`；
+- DISTINCT：包装原查询后统计；
+- GROUP BY：包装分组查询后统计分组结果数；
+- UNION：包装集合运算结果后统计。
+
+因此 `page.total` 表示当前分页语义下的完整结果数量，而不是简单去掉 WHERE。
+
+## Mapper 分页参数
+
+`@PageQuery("p")` 时，方法参数必须同时使用相同的 `@Param("p")`：
+
+```java
+@PageQuery("p")
+@Sql("select id,name from account where status=@?(status) order by id")
+List<AccountView> selectPage(
+        @Param("status") int status,
+        @Param("p") Page page
+);
+```
+
+如果名称不一致，PageAction 找不到参数，总数保持默认值或导致编译/执行失败。
+
+## 空值与默认分页
+
+三个入口对 null `Page` 的行为：
+
+- `TemplateMapper.selectPage(..., null)`：创建默认 `Page` 并通过返回值返回；
+- `FlexMapper.selectPage(..., null)`：创建默认 `Page` 并通过返回值返回；
+- Mapper `@PageQuery`：需要自行传入非 null 的 `Page` 参数，业务代码通常负责创建。
+
+默认 `Page()` 使用：
+
+```text
+pageNum = 1
+pageSize = Integer.MAX_VALUE
+```
+
 ## 相关
 
 - [内置 @函数](/reference/functions)

@@ -85,6 +85,134 @@ private Integer delFlag;
 | `@*` 报「参数值 xx 未出现在操作表语句」 | `@*(表名)` 写的表没有出现在同一条 SQL 的 `from` / `join` 中 |
 | 某个视图字段查不出值 | 属性名与表列名对不上，用 `@Column` 显式指定列名或改属性名 |
 
+## 端到端映射示例
+
+### 表类
+
+```java
+@Table("account")
+public class Account {
+    @Id
+    @Column("id")
+    private Long id;
+
+    @Column("display_name")
+    private String displayName;
+
+    @Column("created_at")
+    private LocalDateTime createdAt;
+}
+```
+
+`TableInfo` 可以使用以下两种键找到同一列：
+
+```text
+displayName -> ColumnInfo(column = "display_name")
+display_name -> ColumnInfo(column = "display_name", name = "displayName")
+```
+
+### 结果视图
+
+```java
+@View(Account.class)
+public class AccountView {
+    private Long id;
+    private String displayName;
+
+    @Value("date_format(created_at,'%Y-%m-%d')")
+    private String createdDate;
+
+    private String selected;
+}
+```
+
+`@*()` 推导：
+
+```sql
+SELECT
+  `account`.`id` AS `id`,
+  `account`.`display_name` AS `displayName`,
+  date_format(created_at,'%Y-%m-%d') AS `createdDate`
+FROM `account`
+```
+
+`selected` 不在表中，不进入 SQL。
+
+### 条件对象
+
+```java
+public class AccountCondition {
+    @Conditional(EqCondition.class)
+    private String displayName;
+
+    @Conditional(GeqCondition.class)
+    private LocalDateTime createdAt;
+}
+```
+
+条件对象按属性名 `displayName` 查 `TableInfo`，最终使用真实列 `display_name`：
+
+```sql
+WHERE `display_name`=? AND `created_at`>=?
+```
+
+## 不同入口的映射差异
+
+### Mapper + `@*`
+
+`@*()` 使用返回类型字段和 `TableInfo` 推导列，并读取 `@Value`：
+
+```sql
+select @*() from account where id=@?(id)
+```
+
+### TemplateMapper
+
+结果类型字段通过 `TableInfo` 映射：
+
+- 普通字段查列；
+- `@Value` 参与投影；
+- `@Fetch` 在结果映射阶段执行。
+
+### FlexMapper
+
+Flex 显式指定投影，不自动读取 `@View`：
+
+```java
+select(account.id, account.display_name.as("displayName"))
+```
+
+结果仍按数据库返回列标签映射到 Java 属性。
+
+### JdbcMapper
+
+原始 SQL 结果由 `BeanPropertyRowMapping` 映射：
+
+1. 结果表名能查 `TableInfo` 时，按表元数据找属性名；
+2. 查不到表元数据时，按列标签找 setter；
+3. 仍未找到时，把下划线列标签转成驼峰名再找 setter。
+
+自定义 SQL 可以通过别名保证映射：
+
+```sql
+select display_name as displayName from account
+```
+
+## 属性名、列名与别名
+
+```text
+Java 属性名        displayName
+@Column 列名       display_name
+SQL AS 别名        displayName
+DBMS 原始列标签    display_name
+```
+
+推荐保持：
+
+- 数据库使用 snake_case；
+- Java 属性使用 camelCase；
+- Flex/JDBC 手写投影时，用 `as` 让别名与 Java 属性一致。
+
 ## 相关
 
 - [表类与视图类](/core/table-view)
