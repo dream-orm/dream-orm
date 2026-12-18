@@ -238,7 +238,51 @@ public abstract class FunctionStatement extends Statement {
      * TRIM 去除两侧空格函数调用 AST。
      */
     public static class TrimStatement extends FunctionStatement {
+        private String mode;
+        private Statement removal;
+        private Statement source;
 
+        public String getMode() {
+            return mode;
+        }
+
+        public void setMode(String mode) {
+            this.mode = mode;
+        }
+
+        public Statement getRemoval() {
+            return removal;
+        }
+
+        public void setRemoval(Statement removal) {
+            this.removal = removal;
+        }
+
+        public Statement getSource() {
+            return source;
+        }
+
+        public void setSource(Statement source) {
+            this.source = source;
+        }
+
+        public boolean isSpecialSyntax() {
+            return source != null;
+        }
+
+        @Override
+        protected Boolean isNeedInnerCache() {
+            return isNeedInnerCache(paramsStatement, removal, source);
+        }
+
+        @Override
+        public TrimStatement clone() {
+            TrimStatement clone = (TrimStatement) super.clone();
+            clone.setMode(mode);
+            clone.setRemoval(clone(removal));
+            clone.setSource(clone(source));
+            return clone;
+        }
     }
 
     /**

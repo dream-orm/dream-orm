@@ -35,7 +35,7 @@ public class BraceExpr extends HelperExpr {
         if (current != null
                 && current.getExprType() == ExprType.VALUES
                 && next != null
-                && "ROW".equalsIgnoreCase(next.getInfo())) {
+                && next.getExprType() == ExprType.ROW) {
             brace.setStatement(
                     new TableValueExpr(exprReader, myFunctionFactory).expr()
             );

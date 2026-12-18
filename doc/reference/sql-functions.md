@@ -20,7 +20,7 @@ dream-orm 对 SQL 函数分成两层处理：
 | 分类 | 函数 |
 | --- | --- |
 | 长度与编码 | `ASCII`、`LENGTH`、`CHAR_LENGTH`、`CHARACTER_LENGTH` |
-| 连接与查找 | `CONCAT`、`CONCAT_WS`、`FIND_IN_SET`、`INSTR`、`LOCATE` |
+| 连接与查找 | `CONCAT`、`CONCAT_WS`、`FIND_IN_SET`、`INSTR`、`LOCATE`、`POSITION` |
 | 大小写 | `LCASE`、`LOWER`、`UCASE`、`UPPER` |
 | 去空白 | `LTRIM`、`RTRIM`、`TRIM` |
 | 截取与填充 | `LEFT`、`RIGHT`、`SUBSTR`、`SUBSTRING`、`LPAD`、`RPAD`、`SPACE` |
@@ -67,6 +67,8 @@ FROM `account`;
 
 - `CONCAT` 在任一参数为 `NULL` 时返回 `NULL`。PostgreSQL、Oracle、SQL Server 和达梦会显式构造保持该语义的表达式；不会直接使用目标库“忽略 NULL”的 `CONCAT`。
 - SQLite 的 `CONCAT` 转换为 `||`，`CONCAT_WS`、`LPAD`、`RPAD`、`REPEAT`、`FIND_IN_SET` 和 `LOCATE` 会改写为保持 MySQL `NULL` 与边界语义的原生 SQLite 表达式。
+- `POSITION(substr IN source)` 归一化为 `LOCATE` AST 后参与目标方言转换。
+- `SUBSTRING(str FROM pos FOR len)` 归一化到 `SUBSTR` 参数 AST；`TRIM(LEADING|TRAILING|BOTH ... FROM ...)` 会按目标方言改写为原生 `TRIM`/`LTRIM`/`RTRIM`，不能表达时明确拒绝。
 - `CONCAT_WS` 在分隔符为 `NULL` 时返回 `NULL`，其余 `NULL` 参数会被跳过。SQL Server 的 `CONCAT_WS` 需要 2017+，`ToSQLServer08` 会拒绝该函数。
 - `FIND_IN_SET` 在任一参数为 `NULL` 时返回 `NULL`，未找到、空列表或第一参数包含逗号时返回 `0`。
 - `LOCATE` / `SUBSTR` 的 `0` 和负位置、`LEFT` / `RIGHT` 的非正长度均按 MySQL 语义处理。

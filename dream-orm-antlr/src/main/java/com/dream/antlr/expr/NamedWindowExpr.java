@@ -1,5 +1,6 @@
 package com.dream.antlr.expr;
 
+import com.dream.antlr.config.Constant;
 import com.dream.antlr.config.ExprInfo;
 import com.dream.antlr.config.ExprType;
 import com.dream.antlr.exception.AntlrException;
@@ -22,7 +23,10 @@ public class NamedWindowExpr extends SqlExpr {
             MyFunctionFactory myFunctionFactory
     ) {
         super(exprReader, myFunctionFactory);
-        setExprTypes(ExprType.LETTER, ExprType.SINGLE_MARK);
+        setExprTypes(Constant.IDENTIFIER_KEYWORD).addExprTypes(
+                ExprType.LETTER,
+                ExprType.SINGLE_MARK
+        );
     }
 
     @Override
@@ -43,6 +47,16 @@ public class NamedWindowExpr extends SqlExpr {
         push();
         setExprTypes(ExprType.AS);
         return expr();
+    }
+
+    @Override
+    protected Statement exprKeyWord(ExprInfo exprInfo) throws AntlrException {
+        return exprLetter(exprInfo);
+    }
+
+    @Override
+    protected Statement exprFunction(ExprInfo exprInfo) throws AntlrException {
+        return exprLetter(exprInfo);
     }
 
     @Override

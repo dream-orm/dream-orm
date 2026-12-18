@@ -8,8 +8,8 @@ import com.dream.system.annotation.Mapper;
 import com.dream.system.annotation.Sql;
 import com.dream.system.cache.Cache;
 import com.dream.system.cache.MemoryCache;
-import com.dream.system.core.session.Session;
 import com.dream.system.compile.DefaultCompileFactory;
+import com.dream.system.core.session.Session;
 import com.dream.util.exception.DreamRunTimeException;
 import org.h2.jdbcx.JdbcDataSource;
 import org.junit.jupiter.api.Test;
@@ -185,20 +185,6 @@ class DdlIntegrationTest {
     }
 
     /**
-     * 为测试启用全局缓存，验证 DDL 扫描出的表信息可以清除旧的查询结果。
-     */
-    private static final class CachingDrive extends DefaultDriveFactory {
-        private CachingDrive(JdbcDataSource dataSource) {
-            super(dataSource);
-        }
-
-        @Override
-        protected Cache cache() {
-            return new MemoryCache();
-        }
-    }
-
-    /**
      * H2 集成测试使用的 DDL 与查询映射。
      */
     @Mapper
@@ -246,5 +232,19 @@ class DdlIntegrationTest {
 
         @Sql("DROP TABLE `ddl_item`")
         int dropTable();
+    }
+
+    /**
+     * 为测试启用全局缓存，验证 DDL 扫描出的表信息可以清除旧的查询结果。
+     */
+    private static final class CachingDrive extends DefaultDriveFactory {
+        private CachingDrive(JdbcDataSource dataSource) {
+            super(dataSource);
+        }
+
+        @Override
+        protected Cache cache() {
+            return new MemoryCache();
+        }
     }
 }

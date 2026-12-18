@@ -36,56 +36,105 @@ public class SelectExpr extends HelperExpr {
         if (current != null && current.getExprType() == ExprType.HINT) {
             selectStatement.setHint(new HintStatement(current.getInfo()));
             push();
-            current = exprReader.getLastInfo();
         }
-        // 查询修饰符可以连续出现，必须完整收集后再开始解析字段列表。
-        while (current != null) {
-            if (current.getExprType() == ExprType.DISTINCT) {
-                selectStatement.setDistinct(true);
-                push();
-            } else if (current.getExprType() == ExprType.ALL) {
-                push();
-            } else if (current.getExprType() == ExprType.DISTINCTROW) {
-                selectStatement.setDistinct(true);
-                push();
-            } else if (current.getExprType() == ExprType.HIGH_PRIORITY
-                    || current.getExprType() == ExprType.STRAIGHT_JOIN) {
-                selectStatement.addModifier(
-                        current.getInfo().toUpperCase(Locale.ROOT)
-                );
-                push();
-            } else if (isSelectModifier(current)) {
-                selectStatement.addModifier(
-                        current.getInfo().toUpperCase(Locale.ROOT)
-                );
-                push();
-            } else {
-                break;
-            }
-            current = exprReader.getLastInfo();
-        }
-        setExprTypes(ExprType.HELP);
+        setModifierTypes();
         return expr();
     }
 
-    private boolean isSelectModifier(ExprInfo exprInfo) {
-        if (exprInfo == null
-                || exprInfo.getExprType() != ExprType.LETTER) {
-            return false;
-        }
-        switch (exprInfo.getInfo().toUpperCase(Locale.ROOT)) {
-            case "HIGH_PRIORITY":
-            case "STRAIGHT_JOIN":
-            case "SQL_SMALL_RESULT":
-            case "SQL_BIG_RESULT":
-            case "SQL_BUFFER_RESULT":
-            case "SQL_NO_CACHE":
-            case "SQL_CACHE":
-            case "SQL_CALC_FOUND_ROWS":
-                return true;
-            default:
-                return false;
-        }
+    @Override
+    protected Statement exprDistinct(ExprInfo exprInfo) throws AntlrException {
+        selectStatement.setDistinct(true);
+        return nextModifier();
+    }
+
+    @Override
+    protected Statement exprAll(ExprInfo exprInfo) throws AntlrException {
+        return nextModifier();
+    }
+
+    @Override
+    protected Statement exprDistinctRow(ExprInfo exprInfo)
+            throws AntlrException {
+        selectStatement.setDistinct(true);
+        return nextModifier();
+    }
+
+    @Override
+    protected Statement exprHighPriority(ExprInfo exprInfo)
+            throws AntlrException {
+        return addModifier(exprInfo);
+    }
+
+    @Override
+    protected Statement exprStraightJoin(ExprInfo exprInfo)
+            throws AntlrException {
+        return addModifier(exprInfo);
+    }
+
+    @Override
+    protected Statement exprSqlSmallResult(ExprInfo exprInfo)
+            throws AntlrException {
+        return addModifier(exprInfo);
+    }
+
+    @Override
+    protected Statement exprSqlBigResult(ExprInfo exprInfo)
+            throws AntlrException {
+        return addModifier(exprInfo);
+    }
+
+    @Override
+    protected Statement exprSqlBufferResult(ExprInfo exprInfo)
+            throws AntlrException {
+        return addModifier(exprInfo);
+    }
+
+    @Override
+    protected Statement exprSqlNoCache(ExprInfo exprInfo)
+            throws AntlrException {
+        return addModifier(exprInfo);
+    }
+
+    @Override
+    protected Statement exprSqlCache(ExprInfo exprInfo)
+            throws AntlrException {
+        return addModifier(exprInfo);
+    }
+
+    @Override
+    protected Statement exprSqlCalcFoundRows(ExprInfo exprInfo)
+            throws AntlrException {
+        return addModifier(exprInfo);
+    }
+
+    private Statement addModifier(ExprInfo exprInfo) throws AntlrException {
+        selectStatement.addModifier(
+                exprInfo.getInfo().toUpperCase(Locale.ROOT)
+        );
+        return nextModifier();
+    }
+
+    private Statement nextModifier() throws AntlrException {
+        push();
+        setModifierTypes();
+        return expr();
+    }
+
+    private void setModifierTypes() {
+        setExprTypes(
+                ExprType.DISTINCT,
+                ExprType.ALL,
+                ExprType.DISTINCTROW,
+                ExprType.HIGH_PRIORITY,
+                ExprType.STRAIGHT_JOIN,
+                ExprType.SQL_SMALL_RESULT,
+                ExprType.SQL_BIG_RESULT,
+                ExprType.SQL_BUFFER_RESULT,
+                ExprType.SQL_NO_CACHE,
+                ExprType.SQL_CACHE,
+                ExprType.SQL_CALC_FOUND_ROWS,
+                ExprType.HELP
+        );
     }
 
     @Override

@@ -621,6 +621,31 @@ public class ToSQLite extends ToPubSQL {
     }
 
     @Override
+    protected String toString(FunctionStatement.TrimStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
+        if (!statement.isSpecialSyntax()) {
+            return super.toString(statement, assist, invokerList);
+        }
+        String function = "TRIM";
+        if ("LEADING".equals(statement.getMode())) {
+            function = "LTRIM";
+        } else if ("TRAILING".equals(statement.getMode())) {
+            function = "RTRIM";
+        }
+        StringBuilder builder = new StringBuilder(function)
+                .append('(')
+                .append(toStr(statement.getSource(), assist, invokerList));
+        if (statement.getRemoval() != null) {
+            builder.append(',')
+                    .append(toStr(
+                            statement.getRemoval(),
+                            assist,
+                            invokerList
+                    ));
+        }
+        return builder.append(')').toString();
+    }
+
+    @Override
     protected String toString(FunctionStatement.RepeatStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
         Statement[] columns = ((ListColumnStatement)
                 statement.getParamsStatement()).getColumnList();

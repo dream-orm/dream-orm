@@ -1,5 +1,6 @@
 package com.dream.antlr.expr;
 
+import com.dream.antlr.config.Constant;
 import com.dream.antlr.config.ExprInfo;
 import com.dream.antlr.config.ExprType;
 import com.dream.antlr.exception.AntlrException;
@@ -29,7 +30,7 @@ public class AliasColumnExpr extends HelperExpr {
     @Override
     protected Statement exprHelp(Statement statement) throws AntlrException {
         aliasStatement.setColumn(statement);
-        setExprTypes(
+        setExprTypes(Constant.IDENTIFIER_KEYWORD).addExprTypes(
                 ExprType.PARTITION,
                 ExprType.LETTER,
                 ExprType.SINGLE_MARK,
@@ -40,6 +41,16 @@ public class AliasColumnExpr extends HelperExpr {
                 ExprType.NIL
         );
         return expr();
+    }
+
+    @Override
+    protected Statement exprKeyWord(ExprInfo exprInfo) throws AntlrException {
+        return exprAlias(exprInfo);
+    }
+
+    @Override
+    protected Statement exprFunction(ExprInfo exprInfo) throws AntlrException {
+        return exprAlias(exprInfo);
     }
 
     @Override
@@ -121,7 +132,7 @@ public class AliasColumnExpr extends HelperExpr {
     protected Statement exprAs(ExprInfo exprInfo) throws AntlrException {
         push();
         aliasStatement.setShowAlias(true);
-        setExprTypes(
+        setExprTypes(Constant.IDENTIFIER_KEYWORD).addExprTypes(
                 ExprType.LETTER,
                 ExprType.SINGLE_MARK,
                 ExprType.STR,
@@ -132,7 +143,7 @@ public class AliasColumnExpr extends HelperExpr {
     }
 
     private void setAliasFollowTypes() {
-        setExprTypes(
+        setExprTypes(Constant.IDENTIFIER_KEYWORD).addExprTypes(
                 ExprType.LETTER,
                 ExprType.SINGLE_MARK,
                 ExprType.STR,

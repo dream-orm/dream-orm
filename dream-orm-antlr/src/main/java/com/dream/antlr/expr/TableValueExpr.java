@@ -16,6 +16,7 @@ import com.dream.antlr.smt.ValuesTableStatement;
 public class TableValueExpr extends SqlExpr {
     private final ValuesTableStatement valuesTableStatement =
             new ValuesTableStatement();
+    private final ListColumnStatement rows = new ListColumnStatement(",");
 
     public TableValueExpr(
             ExprReader exprReader,
@@ -28,33 +29,33 @@ public class TableValueExpr extends SqlExpr {
     @Override
     protected Statement exprValues(ExprInfo exprInfo) throws AntlrException {
         push();
-        ListColumnStatement rows = new ListColumnStatement(",");
-        ExprInfo current = exprReader.getLastInfo();
-        while (true) {
-            if (current == null
-                    || (!"ROW".equalsIgnoreCase(current.getInfo())
-                    && current.getExprType() != ExprType.MY_FUNCTION)) {
-                throw syntaxError(current, "VALUES表构造器需要使用ROW");
-            }
-            if (!"ROW".equalsIgnoreCase(current.getInfo())) {
-                throw syntaxError(current, "VALUES表构造器需要使用ROW");
-            }
-            push();
-            ExprInfo open = exprReader.getLastInfo();
-            if (open == null || open.getExprType() != ExprType.LBRACE) {
-                throw syntaxError(open, "ROW之后需要括号");
-            }
-            ValuesRowStatement row = new ValuesRowStatement();
-            row.setValues(new BraceExpr(exprReader, myFunctionFactory).expr());
-            rows.add(row);
-            current = exprReader.getLastInfo();
-            if (current != null && current.getExprType() == ExprType.COMMA) {
-                push();
-                current = exprReader.getLastInfo();
-                continue;
-            }
-            break;
+        setExprTypes(ExprType.ROW);
+        return expr();
+    }
+
+    @Override
+    protected Statement exprRow(ExprInfo exprInfo) throws AntlrException {
+        push();
+        ExprInfo open = exprReader.getLastInfo();
+        if (open == null || open.getExprType() != ExprType.LBRACE) {
+            throw syntaxError(open, "ROW之后需要括号");
         }
+        ValuesRowStatement row = new ValuesRowStatement();
+        row.setValues(new BraceExpr(exprReader, myFunctionFactory).expr());
+        rows.add(row);
+        setExprTypes(ExprType.COMMA, ExprType.NIL);
+        return expr();
+    }
+
+    @Override
+    protected Statement exprComma(ExprInfo exprInfo) throws AntlrException {
+        push();
+        setExprTypes(ExprType.ROW);
+        return expr();
+    }
+
+    @Override
+    protected Statement nil() {
         valuesTableStatement.setRows(rows);
         return valuesTableStatement;
     }
@@ -72,8 +73,4 @@ public class TableValueExpr extends SqlExpr {
         );
     }
 
-    @Override
-    public Statement nil() {
-        return valuesTableStatement;
-    }
 }

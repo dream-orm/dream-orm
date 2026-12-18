@@ -849,6 +849,30 @@ public class ToClickHouse extends ToPubSQL {
 
     @Override
     protected String toString(FunctionStatement.TrimStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
+        if (statement.isSpecialSyntax()) {
+            String function = "trimBoth";
+            if ("LEADING".equals(statement.getMode())) {
+                function = "trimLeft";
+            } else if ("TRAILING".equals(statement.getMode())) {
+                function = "trimRight";
+            }
+            StringBuilder builder = new StringBuilder(function)
+                    .append('(')
+                    .append(toStr(
+                            statement.getSource(),
+                            assist,
+                            invokerList
+                    ));
+            if (statement.getRemoval() != null) {
+                builder.append(',')
+                        .append(toStr(
+                                statement.getRemoval(),
+                                assist,
+                                invokerList
+                        ));
+            }
+            return builder.append(')').toString();
+        }
         return "trimBoth(" + toStr(statement.getParamsStatement(), assist, invokerList) + ")";
     }
 

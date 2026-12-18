@@ -32,6 +32,7 @@ public class TableFactorExpr extends HelperExpr {
         super(exprReader, helper, myFunctionFactory);
         setExprTypes(
                 ExprType.LATERAL,
+                ExprType.JSON_TABLE,
                 ExprType.MY_FUNCTION,
                 ExprType.HELP,
                 ExprType.NIL
@@ -47,11 +48,13 @@ public class TableFactorExpr extends HelperExpr {
 
     @Override
     protected Statement exprMyFunction(ExprInfo exprInfo) throws AntlrException {
-        if (!"JSON_TABLE".equalsIgnoreCase(exprInfo.getInfo())) {
-            throw new AntlrException(
-                    "SQL语法错误：不支持的MySQL表函数" + exprInfo.getInfo()
-            );
-        }
+        throw new AntlrException(
+                "SQL语法错误：不支持的MySQL表函数" + exprInfo.getInfo()
+        );
+    }
+
+    @Override
+    protected Statement exprJsonTable(ExprInfo exprInfo) throws AntlrException {
         statement = new JsonTableExpr(exprReader, myFunctionFactory).expr();
         setExprTypes(ExprType.NIL);
         return expr();

@@ -60,10 +60,9 @@ public class ReplaceIntoExpr extends HelperExpr {
         replaceIntoStatement.setColumns(statement);
         setExprTypes(
                 ExprType.VALUES,
+                ExprType.VALUE,
                 ExprType.SELECT,
-                ExprType.SET,
-                ExprType.MY_FUNCTION,
-                ExprType.LETTER
+                ExprType.SET
         );
         return expr();
     }
@@ -86,13 +85,7 @@ public class ReplaceIntoExpr extends HelperExpr {
     }
 
     @Override
-    protected Statement exprLetter(ExprInfo exprInfo) throws AntlrException {
-        if (!"VALUE".equalsIgnoreCase(exprInfo.getInfo())) {
-            throw syntaxError(
-                    "REPLACE此处需要VALUES、VALUE、SET或SELECT",
-                    exprInfo
-            );
-        }
+    protected Statement exprValue(ExprInfo exprInfo) throws AntlrException {
         parseValueList();
         setExprTypes(ExprType.NIL);
         return expr();
@@ -129,10 +122,9 @@ public class ReplaceIntoExpr extends HelperExpr {
         setExprTypes(
                 ExprType.LBRACE,
                 ExprType.VALUES,
+                ExprType.VALUE,
                 ExprType.SELECT,
-                ExprType.SET,
-                ExprType.MY_FUNCTION,
-                ExprType.LETTER
+                ExprType.SET
         );
         return expr();
     }
@@ -149,33 +141,24 @@ public class ReplaceIntoExpr extends HelperExpr {
                 ExprType.LBRACE,
                 ExprType.PARTITION,
                 ExprType.VALUES,
+                ExprType.VALUE,
                 ExprType.SELECT,
-                ExprType.SET,
-                ExprType.MY_FUNCTION,
-                ExprType.LETTER
+                ExprType.SET
         );
         return expr();
     }
 
     @Override
     protected Statement exprMyFunction(ExprInfo exprInfo) throws AntlrException {
-        // 表名后的 VALUE 是 VALUES 的 MySQL 别名，而不是表名或函数名。
-        if (replaceIntoStatement.getTable() != null
-                && "VALUE".equalsIgnoreCase(exprInfo.getInfo())) {
-            parseValueList();
-            setExprTypes(ExprType.NIL);
-            return expr();
-        }
         push();
         replaceIntoStatement.setTable(new SymbolStatement.LetterStatement(exprInfo.getInfo()));
         setExprTypes(
                 ExprType.LBRACE,
                 ExprType.PARTITION,
                 ExprType.VALUES,
+                ExprType.VALUE,
                 ExprType.SELECT,
-                ExprType.SET,
-                ExprType.MY_FUNCTION,
-                ExprType.LETTER
+                ExprType.SET
         );
         return expr();
     }

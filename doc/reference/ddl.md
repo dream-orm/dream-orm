@@ -139,7 +139,16 @@ WHERE `status`=1;
 
 CTAS 会复用完整查询 AST，因此 `SELECT` 中的函数、标识符、分页和连接也会按目标方言翻译。MySQL、PostgreSQL、Oracle、SQLite 和达梦可直接输出 CTAS；SQL Server 当前拒绝，避免生成缺少列类型的临时 `SELECT INTO`。
 
-当前不支持在显式列定义后追加 `AS SELECT`，也不支持在 CTAS 中额外给出一组列名。
+支持在 `AS SELECT` 前给出显式列定义：
+
+```sql
+CREATE TABLE `account_copy` (
+  `id` BIGINT NOT NULL,
+  `name` VARCHAR(64)
+) AS SELECT `id`,`name` FROM `account`;
+```
+
+MySQL/Native 保留该列定义；其他方言不能保证与目标数据库 CTAS 语义一致，会明确拒绝。MySQL 不接受只有列名、没有类型定义的 `CREATE TABLE t (id,name) AS SELECT`。
 
 ### 表分区
 
@@ -167,7 +176,21 @@ PARTITION BY RANGE (YEAR(`created_at`)) (
 
 分区表达式和值复用 SQL AST，会按 MySQL 方言引用标识符。其他关系数据库的分区模型和语法与 MySQL 不等价，因此只有 MySQL/Native 方言接收分区定义，其他方言明确拒绝。
 
-当前不支持 `SUBPARTITION`、分区表选项，以及 `ALTER TABLE ... ADD/DROP/REORGANIZE/TRUNCATE PARTITION`。
+支持分区维护语句：
+
+```sql
+ALTER TABLE `orders`
+  ADD PARTITION (
+    PARTITION `p2026` VALUES LESS THAN (2027),
+    PARTITION `pmax` VALUES LESS THAN MAXVALUE
+  );
+ALTER TABLE `orders` DROP PARTITION `p2024`,`p2025`;
+ALTER TABLE `orders` REORGANIZE PARTITION `p2024`,`p2025`
+  INTO (PARTITION `p2024_2025` VALUES LESS THAN (2026));
+ALTER TABLE `orders` TRUNCATE PARTITION `p2024`;
+```
+
+当前仍不支持 `SUBPARTITION`、分区表选项和分区交换语句。
 
 ### 列定义
 
@@ -291,6 +314,9 @@ ALTER TABLE `account`
 | 删除默认值 | `ALTER [COLUMN] col DROP DEFAULT` |
 | 删除主键 | `DROP PRIMARY KEY` |
 | 删除外键 | `DROP FOREIGN KEY name` |
+| 修改索引可见性 | `ALTER INDEX name VISIBLE` / `INVISIBLE` |
+| 转换表字符集 | `CONVERT TO CHARACTER SET charset [COLLATE collation]` |
+| 分区维护 | `ADD/DROP/REORGANIZE/TRUNCATE PARTITION` |
 
 支持 MySQL 执行策略选项：
 
@@ -302,6 +328,20 @@ ALTER TABLE `account`
 ```
 
 `ALGORITHM` 支持 `DEFAULT`、`COPY`、`INPLACE`、`INSTANT`；`LOCK` 支持 `DEFAULT`、`NONE`、`SHARED`、`EXCLUSIVE`。它们只影响 MySQL 的执行策略，不改变最终表结构，因此 MySQL/Native 保留输出，其他关系方言安全省略。
+
+同时支持 MySQL 表维护动作：
+
+```sql
+ALTER TABLE `account`
+  ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='账号表',
+  ALTER INDEX `idx_name` INVISIBLE,
+  CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_bin;
+```
+
+- 表选项支持 `ENGINE`、`[DEFAULT] CHARSET`、`[DEFAULT] CHARACTER SET`、`COLLATE`、`COMMENT`、`AUTO_INCREMENT`、`ROW_FORMAT`、`ENCRYPTION`。
+- `ALTER INDEX` / `ALTER KEY` 支持设置索引 `VISIBLE` 或 `INVISIBLE`。
+- `CONVERT TO CHARACTER SET ... [COLLATE ...]` 保存目标字符集和排序规则。
+- 这些是 MySQL 专属能力；PostgreSQL、Oracle、SQL Server、SQLite 等方言会明确拒绝，不会静默丢弃。
 
 方言差异：
 
@@ -327,6 +367,23 @@ WITH CHECK OPTION;
 
 DROP VIEW IF EXISTS `account_view`, `account_legacy` CASCADE;
 ```
+
+MySQL 视图定义前后置属性会保存在 AST 中：
+
+```sql
+CREATE ALGORITHM=MERGE
+       DEFINER='root'@'%'
+       SQL SECURITY INVOKER
+VIEW `account_view` AS
+SELECT `id`,`name` FROM `account`;
+
+ALTER ALGORITHM=TEMPTABLE
+      SQL SECURITY DEFINER
+VIEW `account_view` AS
+SELECT * FROM `account`;
+```
+
+`ALGORITHM` 支持 `UNDEFINED`、`MERGE`、`TEMPTABLE`，`SQL SECURITY` 支持 `DEFINER`、`INVOKER`。这些属性只在 MySQL/Native 保留，其他方言明确拒绝。
 
 视图列清单、`AS` 后的查询和 `WITH [CASCADED|LOCAL] CHECK OPTION` 都保留在 AST 中，查询部分继续使用完整方言翻译。
 
@@ -622,12 +679,10 @@ CREATE TABLE account(
 
 以下 DDL 语法尚未纳入当前 AST：
 
-- `CREATE VIEW` 的 `ALGORITHM`、`DEFINER`、`SQL SECURITY` 子句
-- `SUBPARTITION` 和 `ALTER TABLE ... ADD/DROP/REORGANIZE/TRUNCATE PARTITION`
-- `TRUNCATE TABLE ... PARTITION`
 - 触发器、存储过程、函数和事件
-- 显式建表列清单后追加 `AS SELECT`
+- `SUBPARTITION`
 - 分区表选项和分区交换语句
+- 未列出的低频 `ALTER TABLE` 运维动作，例如 `ORDER BY`、`FORCE`、`DISABLE/ENABLE KEYS`
 
 这些语句可以继续通过原生 JDBC 执行；是否纳入 AST 取决于跨方言能否给出明确、可验证的翻译边界。
 

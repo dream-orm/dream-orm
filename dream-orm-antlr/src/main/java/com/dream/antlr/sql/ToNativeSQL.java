@@ -106,9 +106,31 @@ public class ToNativeSQL extends ToSQL {
 
     @Override
     protected String toString(UnionStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
-        return statement.getOperator()
-                + (statement.isAll() ? " ALL " : " ")
-                + toStr(statement.getStatement(), assist, invokerList);
+        StringBuilder builder = new StringBuilder();
+        if (statement.getLeft() != null) {
+            builder.append(toStr(
+                            statement.getLeft(),
+                            assist,
+                            invokerList
+                    ))
+                    .append(' ');
+        }
+        builder.append(statement.getOperator())
+                .append(statement.isAll() ? " ALL " : " ")
+                .append(toStr(
+                        statement.getStatement(),
+                        assist,
+                        invokerList
+                ));
+        if (statement.getNext() != null) {
+            builder.append(' ')
+                    .append(toStr(
+                            statement.getNext(),
+                            assist,
+                            invokerList
+                    ));
+        }
+        return builder.toString();
     }
 
     @Override
@@ -964,6 +986,28 @@ public class ToNativeSQL extends ToSQL {
 
     @Override
     protected String toString(FunctionStatement.TrimStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
+        if (statement.isSpecialSyntax()) {
+            StringBuilder builder = new StringBuilder("TRIM(")
+                    .append(statement.getMode() == null
+                            ? "BOTH"
+                            : statement.getMode());
+            if (statement.getRemoval() != null) {
+                builder.append(' ')
+                        .append(toStr(
+                                statement.getRemoval(),
+                                assist,
+                                invokerList
+                        ));
+            }
+            return builder.append(" FROM ")
+                    .append(toStr(
+                            statement.getSource(),
+                            assist,
+                            invokerList
+                    ))
+                    .append(')')
+                    .toString();
+        }
         return "TRIM(" + toStr(statement.getParamsStatement(), assist, invokerList) + ")";
     }
 
@@ -2044,6 +2088,14 @@ public class ToNativeSQL extends ToSQL {
             if (!ddlSupportsCreateTableAsSelect()) {
                 throw ddlUnsupported("CREATE TABLE AS SELECT");
             }
+            if (!statement.getColumns().isEmpty()) {
+                if (!ddlSupportsCreateTableColumnsWithQuery()) {
+                    throw ddlUnsupported("CREATE TABLE AS SELECT列定义");
+                }
+                builder.append('(');
+                appendCreateTableColumns(builder, statement, assist, invokerList);
+                builder.append(')');
+            }
             appendTableOptions(builder, statement, assist, invokerList);
             appendPartitioning(builder, statement, assist, invokerList);
             builder.append(" AS ")
@@ -2051,6 +2103,19 @@ public class ToNativeSQL extends ToSQL {
             return builder.toString();
         }
         builder.append('(');
+        appendCreateTableColumns(builder, statement, assist, invokerList);
+        builder.append(')');
+        appendTableOptions(builder, statement, assist, invokerList);
+        appendPartitioning(builder, statement, assist, invokerList);
+        return builder.toString();
+    }
+
+    protected void appendCreateTableColumns(
+            StringBuilder builder,
+            DdlStatement statement,
+            Assist assist,
+            List<Invoker> invokerList
+    ) throws AntlrException {
         boolean first = true;
         for (DdlStatement.ColumnDefinition column : statement.getColumns()) {
             if (!first) {
@@ -2074,10 +2139,6 @@ public class ToNativeSQL extends ToSQL {
             first = false;
             builder.append(renderConstraint(constraint, assist, invokerList));
         }
-        builder.append(')');
-        appendTableOptions(builder, statement, assist, invokerList);
-        appendPartitioning(builder, statement, assist, invokerList);
-        return builder.toString();
     }
 
     protected void appendPartitioning(
@@ -2112,13 +2173,26 @@ public class ToNativeSQL extends ToSQL {
         if (partitioning.getDefinitions().isEmpty()) {
             return;
         }
-        builder.append(" (");
-        for (int i = 0; i < partitioning.getDefinitions().size(); i++) {
+        builder.append(' ')
+                .append(renderPartitionDefinitions(
+                        partitioning.getDefinitions(),
+                        assist,
+                        invokerList
+                ));
+    }
+
+    protected String renderPartitionDefinitions(
+            List<DdlStatement.PartitionDefinition> definitions,
+            Assist assist,
+            List<Invoker> invokerList
+    ) throws AntlrException {
+        StringBuilder builder = new StringBuilder("(");
+        for (int i = 0; i < definitions.size(); i++) {
             if (i > 0) {
                 builder.append(',');
             }
             DdlStatement.PartitionDefinition definition =
-                    partitioning.getDefinitions().get(i);
+                    definitions.get(i);
             builder.append("PARTITION ")
                     .append(toStr(
                             definition.getName(),
@@ -2148,7 +2222,7 @@ public class ToNativeSQL extends ToSQL {
                 );
             }
         }
-        builder.append(')');
+        return builder.append(')').toString();
     }
 
     protected void appendPartitionValues(
@@ -2194,9 +2268,9 @@ public class ToNativeSQL extends ToSQL {
                 .append(renderDdlType(column.getTypeDefinition()));
         boolean autoIncrementBeforeModifiers = ddlAutoIncrementBeforeModifiers()
                 && hasColumnModifier(
-                        column,
-                        DdlStatement.ColumnModifier.Type.AUTO_INCREMENT
-                );
+                column,
+                DdlStatement.ColumnModifier.Type.AUTO_INCREMENT
+        );
         if (autoIncrementBeforeModifiers) {
             builder.append(ddlAutoIncrementClause());
         }
@@ -2718,9 +2792,8 @@ public class ToNativeSQL extends ToSQL {
         if (statement.isReplace() && !ddlSupportsReplaceView()) {
             throw ddlUnsupported("CREATE OR REPLACE VIEW");
         }
-        StringBuilder builder = new StringBuilder(
-                ddlViewCreatePrefix(statement.isReplace())
-        );
+        StringBuilder builder =
+                createViewPrefix(statement);
         appendViewBody(builder, statement, assist, invokerList);
         return builder.toString();
     }
@@ -2733,9 +2806,72 @@ public class ToNativeSQL extends ToSQL {
         if (!ddlSupportsAlterView()) {
             throw ddlUnsupported("ALTER VIEW");
         }
-        StringBuilder builder = new StringBuilder(ddlViewAlterPrefix());
+        StringBuilder builder = alterViewPrefix(statement);
         appendViewBody(builder, statement, assist, invokerList);
         return builder.toString();
+    }
+
+    private StringBuilder createViewPrefix(DdlStatement statement)
+            throws AntlrException {
+        if (!hasViewAttributes(statement)) {
+            return new StringBuilder(
+                    ddlViewCreatePrefix(statement.isReplace())
+            );
+        }
+        if (!ddlMysqlExtensions()) {
+            throw new AntlrException(
+                    getName() + "方言不支持MySQL视图属性"
+            );
+        }
+        StringBuilder builder = new StringBuilder(
+                statement.isReplace()
+                        ? "CREATE OR REPLACE "
+                        : "CREATE "
+        );
+        appendViewAttributes(builder, statement);
+        return builder.append("VIEW ");
+    }
+
+    private StringBuilder alterViewPrefix(DdlStatement statement)
+            throws AntlrException {
+        if (!hasViewAttributes(statement)) {
+            return new StringBuilder(ddlViewAlterPrefix());
+        }
+        if (!ddlMysqlExtensions()) {
+            throw new AntlrException(
+                    getName() + "方言不支持MySQL视图属性"
+            );
+        }
+        StringBuilder builder = new StringBuilder("ALTER ");
+        appendViewAttributes(builder, statement);
+        return builder.append("VIEW ");
+    }
+
+    private boolean hasViewAttributes(DdlStatement statement) {
+        return statement.getViewAlgorithm() != null
+                || statement.getViewDefiner() != null
+                || statement.getViewSqlSecurity() != null;
+    }
+
+    private void appendViewAttributes(
+            StringBuilder builder,
+            DdlStatement statement
+    ) {
+        if (statement.getViewAlgorithm() != null) {
+            builder.append("ALGORITHM=")
+                    .append(statement.getViewAlgorithm())
+                    .append(' ');
+        }
+        if (statement.getViewDefiner() != null) {
+            builder.append("DEFINER=")
+                    .append(statement.getViewDefiner())
+                    .append(' ');
+        }
+        if (statement.getViewSqlSecurity() != null) {
+            builder.append("SQL SECURITY ")
+                    .append(statement.getViewSqlSecurity())
+                    .append(' ');
+        }
     }
 
     protected void appendViewBody(
@@ -2890,7 +3026,8 @@ public class ToNativeSQL extends ToSQL {
         if (!ddlSupportsTruncate()) {
             throw ddlUnsupported("TRUNCATE TABLE");
         }
-        return "TRUNCATE TABLE " + toStr(statement.getName(), assist, invokerList);
+        return "TRUNCATE TABLE "
+                + toStr(statement.getName(), assist, invokerList);
     }
 
     protected String renderAlterTable(
@@ -2906,7 +3043,8 @@ public class ToNativeSQL extends ToSQL {
             throw ddlUnsupported("ALTER TABLE多操作");
         }
         if (statement.getAlterActions().isEmpty()
-                && !ddlKeepAlterExecutionOptions()) {
+                && !ddlKeepAlterExecutionOptions()
+                && onlyAlterExecutionOptions(statement)) {
             throw ddlUnsupported("仅包含ALGORITHM/LOCK的ALTER TABLE");
         }
         StringBuilder builder = new StringBuilder("ALTER TABLE ")
@@ -2930,13 +3068,50 @@ public class ToNativeSQL extends ToSQL {
                 if (hasPart) {
                     builder.append(separator);
                 }
-                builder.append(option.getName())
-                        .append('=')
-                        .append(option.getValue());
+                appendAlterTableOption(builder, option);
                 hasPart = true;
+            }
+        } else {
+            for (DdlStatement.TableOption option
+                    : statement.getTableOptions()) {
+                if (!isAlterExecutionOption(option)) {
+                    throw ddlUnsupported(
+                            "ALTER TABLE表选项" + option.getName()
+                    );
+                }
             }
         }
         return builder.toString();
+    }
+
+    private boolean onlyAlterExecutionOptions(DdlStatement statement) {
+        for (DdlStatement.TableOption option
+                : statement.getTableOptions()) {
+            if (!isAlterExecutionOption(option)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private boolean isAlterExecutionOption(
+            DdlStatement.TableOption option
+    ) {
+        return "ALGORITHM".equals(option.getName())
+                || "LOCK".equals(option.getName());
+    }
+
+    private void appendAlterTableOption(
+            StringBuilder builder,
+            DdlStatement.TableOption option
+    ) {
+        if (!isAlterExecutionOption(option)
+                && "CHARACTER_SET".equals(option.getName())) {
+            builder.append("CHARACTER SET");
+        } else {
+            builder.append(option.getName().replace('_', ' '));
+        }
+        builder.append('=').append(option.getValue());
     }
 
     protected String renderAlterAction(
@@ -3041,10 +3216,10 @@ public class ToNativeSQL extends ToSQL {
                         + toStr(action.getName(), assist, invokerList)
                         + " SET DEFAULT "
                         + toStr(
-                                action.getDefaultValue(),
-                                assist,
-                                invokerList
-                        );
+                        action.getDefaultValue(),
+                        assist,
+                        invokerList
+                );
             case ALTER_DROP_DEFAULT:
                 if (!ddlSupportsAlterColumnDefault()) {
                     throw ddlUnsupported("ALTER COLUMN DROP DEFAULT");
@@ -3052,9 +3227,88 @@ public class ToNativeSQL extends ToSQL {
                 return "ALTER COLUMN "
                         + toStr(action.getName(), assist, invokerList)
                         + " DROP DEFAULT";
+            case ALTER_INDEX_VISIBILITY:
+                if (!ddlMysqlExtensions()) {
+                    throw ddlUnsupported("ALTER INDEX VISIBLE/INVISIBLE");
+                }
+                return "ALTER INDEX "
+                        + toStr(action.getName(), assist, invokerList)
+                        + " "
+                        + action.getVisibility();
+            case CONVERT_CHARSET:
+                if (!ddlMysqlExtensions()) {
+                    throw ddlUnsupported("ALTER TABLE CONVERT TO CHARACTER SET");
+                }
+                StringBuilder convert =
+                        new StringBuilder("CONVERT TO CHARACTER SET ")
+                                .append(action.getCharacterSet());
+                if (action.getCollation() != null) {
+                    convert.append(" COLLATE ")
+                            .append(action.getCollation());
+                }
+                return convert.toString();
+            case ADD_PARTITION:
+                requirePartitionOperation();
+                return "ADD PARTITION "
+                        + renderPartitionDefinitions(
+                        action.getPartitions(),
+                        assist,
+                        invokerList
+                );
+            case DROP_PARTITION:
+                requirePartitionOperation();
+                return "DROP PARTITION "
+                        + renderPartitionNameList(
+                        action.getNames(),
+                        assist,
+                        invokerList
+                );
+            case REORGANIZE_PARTITION:
+                requirePartitionOperation();
+                return "REORGANIZE PARTITION "
+                        + renderPartitionNameList(
+                        action.getNames(),
+                        assist,
+                        invokerList
+                )
+                        + " INTO "
+                        + renderPartitionDefinitions(
+                        action.getPartitions(),
+                        assist,
+                        invokerList
+                );
+            case TRUNCATE_PARTITION:
+                requirePartitionOperation();
+                return "TRUNCATE PARTITION "
+                        + renderPartitionNameList(
+                        action.getNames(),
+                        assist,
+                        invokerList
+                );
             default:
                 throw new AntlrException("不支持的ALTER TABLE动作：" + action.getType());
         }
+    }
+
+    private void requirePartitionOperation() throws AntlrException {
+        if (!ddlSupportsPartitioning()) {
+            throw ddlUnsupported("ALTER TABLE分区操作");
+        }
+    }
+
+    protected String renderPartitionNameList(
+            List<Statement> names,
+            Assist assist,
+            List<Invoker> invokerList
+    ) throws AntlrException {
+        StringBuilder builder = new StringBuilder();
+        for (int i = 0; i < names.size(); i++) {
+            if (i > 0) {
+                builder.append(',');
+            }
+            builder.append(toStr(names.get(i), assist, invokerList));
+        }
+        return builder.toString();
     }
 
     protected String renderModifyColumn(
@@ -3102,10 +3356,10 @@ public class ToNativeSQL extends ToSQL {
         return position.isFirst()
                 ? " FIRST"
                 : " AFTER " + toStr(
-                        position.getColumn(),
-                        assist,
-                        invokerList
-                );
+                position.getColumn(),
+                assist,
+                invokerList
+        );
     }
 
     protected boolean ddlStandardSupported() {
@@ -3178,6 +3432,10 @@ public class ToNativeSQL extends ToSQL {
 
     protected boolean ddlSupportsCreateTableAsSelect() {
         return ddlStandardSupported();
+    }
+
+    protected boolean ddlSupportsCreateTableColumnsWithQuery() {
+        return ddlMysqlExtensions();
     }
 
     protected boolean ddlSupportsDropIndex() {

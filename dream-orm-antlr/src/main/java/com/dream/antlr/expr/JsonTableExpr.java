@@ -21,14 +21,11 @@ public class JsonTableExpr extends SqlExpr {
             MyFunctionFactory myFunctionFactory
     ) {
         super(exprReader, myFunctionFactory);
-        setExprTypes(ExprType.MY_FUNCTION);
+        setExprTypes(ExprType.JSON_TABLE);
     }
 
     @Override
-    protected Statement exprMyFunction(ExprInfo exprInfo) throws AntlrException {
-        if (!"JSON_TABLE".equalsIgnoreCase(exprInfo.getInfo())) {
-            throw syntaxError(exprInfo, "此处需要JSON_TABLE");
-        }
+    protected Statement exprJsonTable(ExprInfo exprInfo) throws AntlrException {
         push();
         expect(ExprType.LBRACE, "JSON_TABLE之后需要括号");
         push();
@@ -40,7 +37,7 @@ public class JsonTableExpr extends SqlExpr {
         jsonTableStatement.setPath(
                 new CompareExpr(exprReader, myFunctionFactory).expr()
         );
-        expectWord("COLUMNS");
+        expect(ExprType.COLUMNS, "此处需要COLUMNS");
         push();
         expect(ExprType.LBRACE, "COLUMNS之后需要括号");
         push();
@@ -87,7 +84,7 @@ public class JsonTableExpr extends SqlExpr {
             throw syntaxError(current, "JSON_TABLE COLUMNS不能为空");
         }
         while (current != null && current.getExprType() != ExprType.RBRACE) {
-            if (isWord(current, "NESTED")) {
+            if (current.getExprType() == ExprType.NESTED) {
                 columns.add(parseNestedColumn());
             } else {
                 columns.add(parseColumn());
@@ -112,13 +109,14 @@ public class JsonTableExpr extends SqlExpr {
                 new JsonTableStatement.ColumnStatement();
         column.setNested(true);
         push();
-        if (isWord(exprReader.getLastInfo(), "PATH")) {
+        if (exprReader.getLastInfo() != null
+                && exprReader.getLastInfo().getExprType() == ExprType.PATH) {
             push();
         }
         column.setPath(
                 new CompareExpr(exprReader, myFunctionFactory).expr()
         );
-        expectWord("COLUMNS");
+        expect(ExprType.COLUMNS, "此处需要COLUMNS");
         push();
         expect(ExprType.LBRACE, "NESTED COLUMNS之后需要括号");
         push();
@@ -174,12 +172,13 @@ public class JsonTableExpr extends SqlExpr {
                 && current.getExprType() == ExprType.EXISTS) {
             column.setExists(true);
             push();
-            expectWord("PATH");
+            expect(ExprType.PATH, "此处需要PATH");
             push();
             column.setPath(
                     new CompareExpr(exprReader, myFunctionFactory).expr()
             );
-        } else if (isWord(current, "PATH")) {
+        } else if (current != null
+                && current.getExprType() == ExprType.PATH) {
             push();
             column.setPath(
                     new CompareExpr(exprReader, myFunctionFactory).expr()
@@ -235,7 +234,7 @@ public class JsonTableExpr extends SqlExpr {
             if (current.getExprType() == ExprType.NULL) {
                 clause.setMode(JsonTableStatement.OnClauseStatement.Mode.NULL);
                 push();
-            } else if (isWord(current, "ERROR")) {
+            } else if (current.getExprType() == ExprType.ERROR) {
                 clause.setMode(JsonTableStatement.OnClauseStatement.Mode.ERROR);
                 push();
             } else if (current != null
@@ -263,7 +262,7 @@ public class JsonTableExpr extends SqlExpr {
                     throw syntaxError(current, "ON EMPTY重复定义");
                 }
                 column.setOnEmpty(clause);
-            } else if (isWord(current, "ERROR")) {
+            } else if (current.getExprType() == ExprType.ERROR) {
                 clause.setEvent(
                         JsonTableStatement.OnClauseStatement.Event.ERROR
                 );
@@ -286,8 +285,8 @@ public class JsonTableExpr extends SqlExpr {
                 && type != ExprType.LBRACE
                 && type != ExprType.ON
                 && type != ExprType.EXISTS
-                && !isWord(exprInfo, "PATH")
-                && !isWord(exprInfo, "COLUMNS");
+                && type != ExprType.PATH
+                && type != ExprType.COLUMNS;
     }
 
     private void expect(ExprType expected, String message)
@@ -296,18 +295,6 @@ public class JsonTableExpr extends SqlExpr {
         if (current == null || current.getExprType() != expected) {
             throw syntaxError(current, message);
         }
-    }
-
-    private void expectWord(String expected) throws AntlrException {
-        ExprInfo current = exprReader.getLastInfo();
-        if (!isWord(current, expected)) {
-            throw syntaxError(current, "此处需要" + expected);
-        }
-    }
-
-    private boolean isWord(ExprInfo exprInfo, String word) {
-        return exprInfo != null
-                && word.equals(exprInfo.getInfo().toUpperCase(Locale.ROOT));
     }
 
     private AntlrException syntaxError(ExprInfo exprInfo, String message) {

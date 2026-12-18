@@ -10,7 +10,7 @@ import com.dream.antlr.smt.Statement;
 /**
  * 顶层 SQL 语句分发器。
  * 根据起始 token 解析 SELECT、INSERT、UPDATE、DELETE、REPLACE、LOAD DATA、
- * TABLE 简写查询以及 CREATE、ALTER、RENAME、DROP、TRUNCATE DDL 语句。
+ * TABLE 简写查询。
  */
 public class DMLExpr extends SqlExpr {
     private Statement statement;
@@ -23,11 +23,6 @@ public class DMLExpr extends SqlExpr {
                 ExprType.UPDATE,
                 ExprType.DELETE,
                 ExprType.REPLACE,
-                ExprType.CREATE,
-                ExprType.ALTER,
-                ExprType.DROP,
-                ExprType.RENAME,
-                ExprType.TRUNCATE,
                 ExprType.LOAD,
                 ExprType.TABLE
         );
@@ -66,31 +61,6 @@ public class DMLExpr extends SqlExpr {
     }
 
     @Override
-    protected Statement exprCreate(ExprInfo exprInfo) throws AntlrException {
-        return exprDdl();
-    }
-
-    @Override
-    protected Statement exprAlter(ExprInfo exprInfo) throws AntlrException {
-        return exprDdl();
-    }
-
-    @Override
-    protected Statement exprDrop(ExprInfo exprInfo) throws AntlrException {
-        return exprDdl();
-    }
-
-    @Override
-    protected Statement exprRename(ExprInfo exprInfo) throws AntlrException {
-        return exprDdl();
-    }
-
-    @Override
-    protected Statement exprTruncate(ExprInfo exprInfo) throws AntlrException {
-        return exprDdl();
-    }
-
-    @Override
     protected Statement exprLoad(ExprInfo exprInfo) throws AntlrException {
         statement = new LoadDataExpr(
                 exprReader,
@@ -114,12 +84,6 @@ public class DMLExpr extends SqlExpr {
     protected Statement exprReplace(ExprInfo exprInfo) throws AntlrException {
         ReplaceIntoExpr replaceIntoExpr = new ReplaceIntoExpr(exprReader, myFunctionFactory);
         statement = replaceIntoExpr.expr();
-        setExprTypes(ExprType.NIL);
-        return expr();
-    }
-
-    private Statement exprDdl() throws AntlrException {
-        statement = new DdlExpr(exprReader, myFunctionFactory).expr();
         setExprTypes(ExprType.NIL);
         return expr();
     }

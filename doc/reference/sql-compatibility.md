@@ -76,6 +76,16 @@ FROM `account`
 
 `DISTINCTROW` 会规范化为 `DISTINCT`。这些修饰符只在 MySQL 方言中保留，其他方言会明确报错。
 
+支持括号查询表达式以及括号参与的集合运算：
+
+```sql
+(SELECT `id` FROM `account`)
+UNION ALL
+(SELECT `id` FROM `account_archive`);
+```
+
+括号会保留在 AST 中，用于明确集合运算的结合范围；普通 `SELECT ... UNION SELECT ...` 仍按 MySQL 的从左到右规则规范输出。
+
 支持 `STRAIGHT_JOIN` 表连接符：
 
 ```sql
@@ -282,6 +292,9 @@ WHERE `a`.`id`=@?(id);
 - `ALTER TABLE`，包含 `ADD` / `DROP` / `MODIFY` / `CHANGE` / `RENAME COLUMN`、`RENAME INDEX`、`ALTER COLUMN SET/DROP DEFAULT`、新增/删除约束、删除索引、主键、外键及 `ALGORITHM/LOCK`。
 - `RENAME TABLE`，MySQL 支持多表原子重命名；其他关系方言转换为单表重命名。
 - `CREATE [OR REPLACE] VIEW`、`ALTER VIEW`、`DROP VIEW`，支持视图列清单和 `WITH [CASCADED|LOCAL] CHECK OPTION`。
+- `CREATE VIEW` / `ALTER VIEW` 的 `ALGORITHM`、`DEFINER`、`SQL SECURITY` 前置属性只在 MySQL/Native 保留。
+- `CREATE TABLE` 显式列定义后追加 `AS SELECT`，用于约束 CTAS 的结果列。
+- `ALTER TABLE` 支持表选项、索引 `VISIBLE/INVISIBLE`、`CONVERT TO CHARACTER SET` 以及分区增删、重组和截断。
 - `DROP [TEMPORARY] TABLE [IF EXISTS]`，支持多表列表和 `CASCADE` / `RESTRICT`。
 - `TRUNCATE [TABLE]`。
 - `CREATE [UNIQUE | FULLTEXT | SPATIAL] INDEX`、函数索引、索引选项、`DROP INDEX ... ON table`、`USING BTREE/HASH`；`IF [NOT] EXISTS` 只在支持该语法的目标方言中输出。
@@ -423,6 +436,20 @@ FROM `account`;
 
 支持 `CASE WHEN ... THEN ... ELSE ... END`、`COALESCE`、`IFNULL`、`NULLIF`、`IF`、`ISNULL`，以及赋值/插入位置的 `DEFAULT` 关键字。
 
+支持 MySQL 的特殊函数参数语法：
+
+```sql
+SELECT
+  SUBSTRING(`name` FROM 2 FOR 3),
+  TRIM(LEADING 'x' FROM `name`),
+  POSITION('a' IN `name`)
+FROM `account`;
+```
+
+- `SUBSTRING` / `SUBSTR` 同时支持逗号参数与 `FROM ... FOR ...`。
+- `TRIM` 支持 `BOTH` / `LEADING` / `TRAILING`、可选去除串和 `FROM`。
+- `POSITION(substr IN source)` 归一化为 `LOCATE` AST，以便目标方言转换。
+
 ## JSON 能力
 
 除普通 JSON 函数外，以下语法有专门的 AST 节点：
@@ -490,7 +517,7 @@ FROM (VALUES ROW(@?(id))) AS `t`(`id`)
 - `SET`、`USE`、`CALL`、`DO`
 - `START TRANSACTION`、`SAVEPOINT`、`LOCK TABLES`
 - 触发器、存储过程、函数和事件
-- `SUBPARTITION`、分区表选项及 `ALTER TABLE ... ADD/DROP/REORGANIZE/TRUNCATE PARTITION`
+- `SUBPARTITION`、分区表选项及分区交换语句
 
 未知函数调用会按 `MyFunctionStatement` 原样保留函数名和参数，例如 `JSON_MERGE_PATCH(...)`。这保证 MySQL 方言可以继续使用数据库函数，但其他方言不会自动推断等价函数；需要跨库时，应优先使用 [SQL 函数参考](/reference/sql-functions) 中已有专门映射的函数。
 

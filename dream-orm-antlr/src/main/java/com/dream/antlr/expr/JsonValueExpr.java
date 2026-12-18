@@ -86,7 +86,8 @@ public class JsonValueExpr extends SqlExpr {
             if (current.getExprType() == ExprType.NULL) {
                 clause.setMode(JsonTableStatement.OnClauseStatement.Mode.NULL);
                 push();
-            } else if (isWord(current, "ERROR")) {
+            } else if (current != null
+                    && current.getExprType() == ExprType.ERROR) {
                 clause.setMode(JsonTableStatement.OnClauseStatement.Mode.ERROR);
                 push();
             } else if (current != null
@@ -114,7 +115,8 @@ public class JsonValueExpr extends SqlExpr {
                     throw syntaxError(current, "ON EMPTY重复定义");
                 }
                 jsonValueStatement.setOnEmpty(clause);
-            } else if (isWord(current, "ERROR")) {
+            } else if (current != null
+                    && current.getExprType() == ExprType.ERROR) {
                 clause.setEvent(
                         JsonTableStatement.OnClauseStatement.Event.ERROR
                 );
@@ -146,11 +148,6 @@ public class JsonValueExpr extends SqlExpr {
         if (current == null || current.getExprType() != expected) {
             throw syntaxError(current, message);
         }
-    }
-
-    private boolean isWord(ExprInfo exprInfo, String word) {
-        return exprInfo != null
-                && word.equals(exprInfo.getInfo().toUpperCase(Locale.ROOT));
     }
 
     private AntlrException syntaxError(ExprInfo exprInfo, String message) {

@@ -5,6 +5,7 @@ import com.dream.antlr.config.ExprType;
 import com.dream.antlr.exception.AntlrException;
 import com.dream.antlr.factory.MyFunctionFactory;
 import com.dream.antlr.read.ExprReader;
+import com.dream.antlr.smt.BraceStatement;
 import com.dream.antlr.smt.Statement;
 import com.dream.antlr.smt.UnionStatement;
 
@@ -15,6 +16,7 @@ import com.dream.antlr.smt.UnionStatement;
 public class UnionExpr extends HelperExpr {
     private final UnionStatement unionStatement = new UnionStatement();
     private final String operator;
+    private boolean parenthesized;
 
     public UnionExpr(ExprReader exprReader, MyFunctionFactory myFunctionFactory) {
         this(exprReader, myFunctionFactory, "UNION");
@@ -95,13 +97,29 @@ public class UnionExpr extends HelperExpr {
     @Override
     protected Statement exprLBrace(ExprInfo exprInfo) throws AntlrException {
         push();
+        parenthesized = true;
         setExprTypes(ExprType.HELP);
         return expr();
     }
 
     @Override
     protected Statement exprHelp(Statement statement) throws AntlrException {
-        unionStatement.setStatement(statement);
+        unionStatement.setStatement(
+                parenthesized
+                        ? new BraceStatement(statement)
+                        : statement
+        );
+        if (parenthesized) {
+            setExprTypes(ExprType.RBRACE);
+        } else {
+            setExprTypes(ExprType.NIL);
+        }
+        return expr();
+    }
+
+    @Override
+    protected Statement exprRBrace(ExprInfo exprInfo) throws AntlrException {
+        push();
         setExprTypes(ExprType.NIL);
         return expr();
     }

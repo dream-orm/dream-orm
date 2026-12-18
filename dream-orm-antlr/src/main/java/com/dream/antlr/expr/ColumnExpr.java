@@ -7,6 +7,7 @@ import com.dream.antlr.exception.AntlrException;
 import com.dream.antlr.factory.MyFunctionFactory;
 import com.dream.antlr.read.ExprReader;
 import com.dream.antlr.smt.*;
+import com.dream.antlr.util.ExprUtil;
 
 /**
  * 主表达式解析器。
@@ -36,9 +37,24 @@ public class ColumnExpr extends HelperExpr {
 
     @Override
     protected Statement exprFunction(ExprInfo exprInfo) throws AntlrException {
+        if (ExprUtil.isIdentifierKeyword(exprInfo.getExprType())) {
+            ExprInfo next = exprReader.next();
+            if (next == null || next.getExprType() != ExprType.LBRACE) {
+                statement = new SymbolExpr(
+                        exprReader,
+                        myFunctionFactory
+                ).expr();
+                return finishExpression();
+            }
+        }
         FuncOverExpr functionExpr = new FuncOverExpr(exprReader, myFunctionFactory);
         statement = functionExpr.expr();
         return finishExpression();
+    }
+
+    @Override
+    protected Statement exprRow(ExprInfo exprInfo) throws AntlrException {
+        return exprFunction(exprInfo);
     }
 
 

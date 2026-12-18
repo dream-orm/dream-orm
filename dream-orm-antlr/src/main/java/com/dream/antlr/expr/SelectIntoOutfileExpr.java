@@ -9,14 +9,13 @@ import com.dream.antlr.smt.SelectIntoStatement;
 import com.dream.antlr.smt.Statement;
 import com.dream.antlr.smt.SymbolStatement;
 
-import java.util.Locale;
-
 /**
  * SELECT ... INTO OUTFILE 'path' [导出选项]。
  */
 public class SelectIntoOutfileExpr extends SqlExpr {
     private final SelectIntoStatement selectIntoStatement =
             new SelectIntoStatement();
+    private ExprType exportSection;
 
     public SelectIntoOutfileExpr(
             ExprReader exprReader,
@@ -38,22 +37,20 @@ public class SelectIntoOutfileExpr extends SqlExpr {
                 new SymbolStatement.StrStatement(target.getInfo())
         );
         push();
-        parseCharacterSet();
-        parseExportOptions();
-        return selectIntoStatement;
+        setExportTypes();
+        return expr();
     }
 
-    private void parseCharacterSet() throws AntlrException {
-        ExprInfo current = exprReader.getLastInfo();
-        if (current == null
-                || current.getExprType() != ExprType.CHARACTER) {
-            return;
-        }
+    @Override
+    protected Statement exprCharacter(ExprInfo exprInfo)
+            throws AntlrException {
         push();
-        ExprInfo set = exprReader.getLastInfo();
-        if (set == null || set.getExprType() != ExprType.SET) {
-            throw syntaxError(set, "CHARACTER之后需要SET");
-        }
+        setExprTypes(ExprType.SET);
+        return expr();
+    }
+
+    @Override
+    protected Statement exprSet(ExprInfo exprInfo) throws AntlrException {
         push();
         ExprInfo characterSet = exprReader.getLastInfo();
         if (characterSet == null
@@ -62,86 +59,114 @@ public class SelectIntoOutfileExpr extends SqlExpr {
         }
         selectIntoStatement.setCharacterSet(characterSet.getInfo());
         push();
+        setExportTypes();
+        return expr();
     }
 
-    private void parseExportOptions() throws AntlrException {
-        while (true) {
-            ExprInfo current = exprReader.getLastInfo();
-            if (isWord(current, "FIELDS")) {
-                parseFields();
-            } else if (current != null
-                    && current.getExprType() == ExprType.LINES) {
-                parseLines();
-            } else {
-                return;
-            }
-        }
-    }
-
-    private void parseFields() throws AntlrException {
+    @Override
+    protected Statement exprFields(ExprInfo exprInfo) throws AntlrException {
+        exportSection = ExprType.FIELDS;
         push();
-        boolean parsed = false;
-        while (true) {
-            ExprInfo current = exprReader.getLastInfo();
-            if (isType(current, ExprType.TERMINATED)) {
-                parseByValue();
-                selectIntoStatement.setFieldsTerminated(consumeValue());
-                parsed = true;
-            } else if (isType(current, ExprType.OPTIONALLY)) {
-                push();
-                expectType(current(), ExprType.ENCLOSED, "ENCLOSED");
-                parseByValue();
-                selectIntoStatement.setFieldsOptionallyEnclosed(
-                        consumeValue()
-                );
-                selectIntoStatement.setOptionallyKeyword(true);
-                parsed = true;
-            } else if (isType(current, ExprType.ENCLOSED)) {
-                parseByValue();
-                selectIntoStatement.setFieldsOptionallyEnclosed(
-                        consumeValue()
-                );
-                selectIntoStatement.setOptionallyKeyword(false);
-                parsed = true;
-            } else if (isType(current, ExprType.ESCAPED)) {
-                parseByValue();
-                selectIntoStatement.setFieldsEscaped(consumeValue());
-                parsed = true;
-            } else {
-                break;
-            }
+        setExprTypes(
+                ExprType.TERMINATED,
+                ExprType.OPTIONALLY,
+                ExprType.ENCLOSED,
+                ExprType.ESCAPED
+        );
+        return expr();
+    }
+
+    @Override
+    protected Statement exprLines(ExprInfo exprInfo) throws AntlrException {
+        exportSection = ExprType.LINES;
+        push();
+        setExprTypes(ExprType.STARTING, ExprType.TERMINATED);
+        return expr();
+    }
+
+    @Override
+    protected Statement exprTerminated(ExprInfo exprInfo)
+            throws AntlrException {
+        parseByValue();
+        Statement value = consumeValue();
+        if (exportSection == ExprType.FIELDS) {
+            selectIntoStatement.setFieldsTerminated(value);
+        } else {
+            selectIntoStatement.setLinesTerminated(value);
         }
-        if (!parsed) {
-            throw syntaxError(
-                    exprReader.getLastInfo(),
-                    "FIELDS之后需要导出选项"
+        return finishSectionOption();
+    }
+
+    @Override
+    protected Statement exprOptionally(ExprInfo exprInfo)
+            throws AntlrException {
+        push();
+        expectType(
+                exprReader.getLastInfo(),
+                ExprType.ENCLOSED,
+                "ENCLOSED"
+        );
+        parseByValue();
+        selectIntoStatement.setFieldsOptionallyEnclosed(consumeValue());
+        selectIntoStatement.setOptionallyKeyword(true);
+        return finishSectionOption();
+    }
+
+    @Override
+    protected Statement exprEnclosed(ExprInfo exprInfo)
+            throws AntlrException {
+        parseByValue();
+        selectIntoStatement.setFieldsOptionallyEnclosed(consumeValue());
+        selectIntoStatement.setOptionallyKeyword(false);
+        return finishSectionOption();
+    }
+
+    @Override
+    protected Statement exprEscaped(ExprInfo exprInfo)
+            throws AntlrException {
+        parseByValue();
+        selectIntoStatement.setFieldsEscaped(consumeValue());
+        return finishSectionOption();
+    }
+
+    @Override
+    protected Statement exprStarting(ExprInfo exprInfo)
+            throws AntlrException {
+        parseByValue();
+        selectIntoStatement.setLinesStarting(consumeValue());
+        return finishSectionOption();
+    }
+
+    private Statement finishSectionOption() throws AntlrException {
+        if (exportSection == ExprType.FIELDS) {
+            setExprTypes(
+                    ExprType.TERMINATED,
+                    ExprType.OPTIONALLY,
+                    ExprType.ENCLOSED,
+                    ExprType.ESCAPED,
+                    ExprType.FIELDS,
+                    ExprType.LINES,
+                    ExprType.NIL
+            );
+        } else {
+            setExprTypes(
+                    ExprType.STARTING,
+                    ExprType.TERMINATED,
+                    ExprType.FIELDS,
+                    ExprType.LINES,
+                    ExprType.NIL
             );
         }
+        return expr();
     }
 
-    private void parseLines() throws AntlrException {
-        push();
-        boolean parsed = false;
-        while (true) {
-            ExprInfo current = exprReader.getLastInfo();
-            if (isType(current, ExprType.STARTING)) {
-                parseByValue();
-                selectIntoStatement.setLinesStarting(consumeValue());
-                parsed = true;
-            } else if (isType(current, ExprType.TERMINATED)) {
-                parseByValue();
-                selectIntoStatement.setLinesTerminated(consumeValue());
-                parsed = true;
-            } else {
-                break;
-            }
-        }
-        if (!parsed) {
-            throw syntaxError(
-                    exprReader.getLastInfo(),
-                    "LINES之后需要导出选项"
-            );
-        }
+    private void setExportTypes() {
+        setExprTypes(
+                ExprType.CHARACTER,
+                ExprType.FIELDS,
+                ExprType.LINES,
+                ExprType.NIL
+        );
     }
 
     private void parseByValue() throws AntlrException {
@@ -170,19 +195,6 @@ public class SelectIntoOutfileExpr extends SqlExpr {
         if (current == null || current.getExprType() != expected) {
             throw syntaxError(current, "此处需要" + message);
         }
-    }
-
-    private ExprInfo current() {
-        return exprReader.getLastInfo();
-    }
-
-    private boolean isType(ExprInfo exprInfo, ExprType expected) {
-        return exprInfo != null && exprInfo.getExprType() == expected;
-    }
-
-    private boolean isWord(ExprInfo exprInfo, String word) {
-        return exprInfo != null
-                && word.equals(exprInfo.getInfo().toUpperCase(Locale.ROOT));
     }
 
     private AntlrException syntaxError(ExprInfo exprInfo, String message) {

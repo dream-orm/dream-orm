@@ -7,7 +7,9 @@ package com.dream.antlr.smt;
 public class UnionStatement extends Statement {
     private String operator = "UNION";
     private boolean all;
+    private Statement left;
     private Statement statement;
+    private UnionStatement next;
 
     public String getOperator() {
         return operator;
@@ -25,6 +27,14 @@ public class UnionStatement extends Statement {
         this.all = all;
     }
 
+    public Statement getLeft() {
+        return left;
+    }
+
+    public void setLeft(Statement left) {
+        this.left = left;
+    }
+
     public Statement getStatement() {
         return statement;
     }
@@ -33,9 +43,17 @@ public class UnionStatement extends Statement {
         this.statement = statement;
     }
 
+    public UnionStatement getNext() {
+        return next;
+    }
+
+    public void setNext(UnionStatement next) {
+        this.next = next;
+    }
+
     @Override
     protected Boolean isNeedInnerCache() {
-        return isNeedInnerCache(statement);
+        return isNeedInnerCache(left, statement, next);
     }
 
     @Override
@@ -43,7 +61,9 @@ public class UnionStatement extends Statement {
         UnionStatement unionStatement = (UnionStatement) super.clone();
         unionStatement.setOperator(operator);
         unionStatement.setAll(all);
+        unionStatement.setLeft(clone(left));
         unionStatement.setStatement(clone(statement));
+        unionStatement.setNext((UnionStatement) clone(next));
         return unionStatement;
     }
 }

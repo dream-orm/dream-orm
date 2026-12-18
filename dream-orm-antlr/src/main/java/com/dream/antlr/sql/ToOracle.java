@@ -1013,9 +1013,20 @@ public class ToOracle extends ToPubSQL {
         if ("EXCEPT".equals(operator)) {
             operator = "MINUS";
         }
-        return operator
+        String sql = (statement.getLeft() == null
+                ? ""
+                : toStr(statement.getLeft(), assist, invokerList) + " ")
+                + operator
                 + (statement.isAll() ? " ALL " : " ")
                 + toStr(statement.getStatement(), assist, invokerList);
+        if (statement.getNext() != null) {
+            sql += " " + toStr(
+                    statement.getNext(),
+                    assist,
+                    invokerList
+            );
+        }
+        return sql;
     }
 
     @Override

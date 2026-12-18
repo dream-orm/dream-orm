@@ -9,8 +9,8 @@ import java.util.List;
  * <p>统一承载 CREATE/DROP/ALTER/RENAME/TRUNCATE TABLE、CREATE/DROP INDEX、
  * CREATE TABLE LIKE/AS SELECT/分区、CREATE/ALTER/DROP VIEW 以及基础
  * CREATE/ALTER/DROP DATABASE。列类型与列修饰使用结构化节点，DEFAULT、CHECK、
- * 生成列、函数索引、视图查询、分区表达式和 CTAS 查询复用 SQL AST，因此可以
- * 继续经过方言的标识符与表达式翻译。</p>
+ * 生成列、函数索引、视图属性、分区维护、ALTER 表选项和 CTAS 查询复用 SQL AST，
+ * 因此可以继续经过方言的标识符与表达式翻译。</p>
  */
 public class DdlStatement extends Statement {
     private final Kind kind;
@@ -26,6 +26,9 @@ public class DdlStatement extends Statement {
     private String indexType;
     private String behavior;
     private String checkOption;
+    private String viewAlgorithm;
+    private String viewDefiner;
+    private String viewSqlSecurity;
     private Partitioning partitioning;
     private List<Statement> names = new ArrayList<>();
     private List<Statement> viewColumns = new ArrayList<>();
@@ -38,6 +41,16 @@ public class DdlStatement extends Statement {
 
     public DdlStatement(Kind kind) {
         this.kind = kind;
+    }
+
+    private static List<IndexColumn> cloneIndexColumns(List<IndexColumn> source) {
+        List<IndexColumn> result = new ArrayList<>();
+        if (source != null) {
+            for (IndexColumn item : source) {
+                result.add(item.clone());
+            }
+        }
+        return result;
     }
 
     public Kind getKind() {
@@ -138,6 +151,30 @@ public class DdlStatement extends Statement {
 
     public void setCheckOption(String checkOption) {
         this.checkOption = checkOption;
+    }
+
+    public String getViewAlgorithm() {
+        return viewAlgorithm;
+    }
+
+    public void setViewAlgorithm(String viewAlgorithm) {
+        this.viewAlgorithm = viewAlgorithm;
+    }
+
+    public String getViewDefiner() {
+        return viewDefiner;
+    }
+
+    public void setViewDefiner(String viewDefiner) {
+        this.viewDefiner = viewDefiner;
+    }
+
+    public String getViewSqlSecurity() {
+        return viewSqlSecurity;
+    }
+
+    public void setViewSqlSecurity(String viewSqlSecurity) {
+        this.viewSqlSecurity = viewSqlSecurity;
     }
 
     public Partitioning getPartitioning() {
@@ -286,7 +323,7 @@ public class DdlStatement extends Statement {
     /**
      * 建表或新增列时的列定义。
      */
-    public static class ColumnDefinition {
+    public static class ColumnDefinition extends Statement {
         private Statement name;
         private TypeDefinition typeDefinition;
         private List<ColumnModifier> modifiers = new ArrayList<>();
@@ -312,6 +349,12 @@ public class DdlStatement extends Statement {
             modifiers.add(modifier);
         }
 
+        @Override
+        protected Boolean isNeedInnerCache() {
+            return isNeedInnerCache(name);
+        }
+
+        @Override
         public ColumnDefinition clone() {
             ColumnDefinition clone = new ColumnDefinition(name.clone(), typeDefinition);
             clone.modifiers = new ArrayList<>();
@@ -368,7 +411,7 @@ public class DdlStatement extends Statement {
      * <p>简单关键字使用 {@link Type} 表达；默认值、CHECK、ON UPDATE 和生成列
      * 保存表达式 AST，因此可以继续参与目标方言的函数和标识符翻译。</p>
      */
-    public static class ColumnModifier {
+    public static class ColumnModifier extends Statement {
         private final Type type;
         private Statement expression;
         private String value;
@@ -424,6 +467,12 @@ public class DdlStatement extends Statement {
             this.reference = reference;
         }
 
+        @Override
+        protected Boolean isNeedInnerCache() {
+            return isNeedInnerCache(expression);
+        }
+
+        @Override
         public ColumnModifier clone() {
             ColumnModifier clone = new ColumnModifier(type);
             clone.expression = expression == null ? null : expression.clone();
@@ -509,7 +558,7 @@ public class DdlStatement extends Statement {
     /**
      * 表级约束或索引定义。
      */
-    public static class TableConstraint {
+    public static class TableConstraint extends Statement {
         private Type type;
         private Statement name;
         private List<IndexColumn> columns = new ArrayList<>();
@@ -610,6 +659,16 @@ public class DdlStatement extends Statement {
             this.options = options == null ? new ArrayList<>() : options;
         }
 
+        @Override
+        protected Boolean isNeedInnerCache() {
+            return isNeedInnerCache(
+                    name,
+                    referenceTable,
+                    checkExpression
+            );
+        }
+
+        @Override
         public TableConstraint clone() {
             TableConstraint clone = new TableConstraint(type);
             clone.name = name == null ? null : name.clone();
@@ -663,16 +722,16 @@ public class DdlStatement extends Statement {
             return length;
         }
 
+        public void setLength(String length) {
+            this.length = length;
+        }
+
         public Statement getExpression() {
             return expression;
         }
 
         public void setExpression(Statement expression) {
             this.expression = expression;
-        }
-
-        public void setLength(String length) {
-            this.length = length;
         }
 
         public String getDirection() {
@@ -722,7 +781,7 @@ public class DdlStatement extends Statement {
     /**
      * ALTER TABLE 动作。
      */
-    public static class AlterAction {
+    public static class AlterAction extends Statement {
         private Type type;
         private Statement name;
         private Statement newName;
@@ -730,6 +789,11 @@ public class DdlStatement extends Statement {
         private TableConstraint constraint;
         private Statement defaultValue;
         private ColumnPosition position;
+        private List<Statement> names;
+        private List<PartitionDefinition> partitions;
+        private String visibility;
+        private String characterSet;
+        private String collation;
 
         public AlterAction(Type type) {
             this.type = type;
@@ -787,6 +851,61 @@ public class DdlStatement extends Statement {
             this.defaultValue = defaultValue;
         }
 
+        public List<Statement> getNames() {
+            return names;
+        }
+
+        public void setNames(List<Statement> names) {
+            this.names = names == null ? new ArrayList<>() : names;
+        }
+
+        public List<PartitionDefinition> getPartitions() {
+            return partitions;
+        }
+
+        public void setPartitions(List<PartitionDefinition> partitions) {
+            this.partitions = partitions == null
+                    ? new ArrayList<>()
+                    : partitions;
+        }
+
+        public String getVisibility() {
+            return visibility;
+        }
+
+        public void setVisibility(String visibility) {
+            this.visibility = visibility;
+        }
+
+        public String getCharacterSet() {
+            return characterSet;
+        }
+
+        public void setCharacterSet(String characterSet) {
+            this.characterSet = characterSet;
+        }
+
+        public String getCollation() {
+            return collation;
+        }
+
+        public void setCollation(String collation) {
+            this.collation = collation;
+        }
+
+        @Override
+        protected Boolean isNeedInnerCache() {
+            return isNeedInnerCache(
+                    name,
+                    newName,
+                    column,
+                    constraint,
+                    defaultValue,
+                    position
+            );
+        }
+
+        @Override
         public AlterAction clone() {
             AlterAction clone = new AlterAction(type);
             clone.name = name == null ? null : name.clone();
@@ -795,6 +914,21 @@ public class DdlStatement extends Statement {
             clone.constraint = constraint == null ? null : constraint.clone();
             clone.defaultValue = defaultValue == null ? null : defaultValue.clone();
             clone.position = position == null ? null : position.clone();
+            clone.names = new ArrayList<>();
+            if (names != null) {
+                for (Statement item : names) {
+                    clone.names.add(item.clone());
+                }
+            }
+            clone.partitions = new ArrayList<>();
+            if (partitions != null) {
+                for (PartitionDefinition partition : partitions) {
+                    clone.partitions.add(partition.clone());
+                }
+            }
+            clone.visibility = visibility;
+            clone.characterSet = characterSet;
+            clone.collation = collation;
             return clone;
         }
 
@@ -815,14 +949,20 @@ public class DdlStatement extends Statement {
             DROP_FOREIGN_KEY,
             RENAME_INDEX,
             ALTER_SET_DEFAULT,
-            ALTER_DROP_DEFAULT
+            ALTER_DROP_DEFAULT,
+            ALTER_INDEX_VISIBILITY,
+            CONVERT_CHARSET,
+            ADD_PARTITION,
+            DROP_PARTITION,
+            REORGANIZE_PARTITION,
+            TRUNCATE_PARTITION
         }
     }
 
     /**
      * ALTER TABLE ADD/MODIFY/CHANGE COLUMN 的列位置。
      */
-    public static class ColumnPosition {
+    public static class ColumnPosition extends Statement {
         private final boolean first;
         private final Statement column;
 
@@ -847,6 +987,12 @@ public class DdlStatement extends Statement {
             return column;
         }
 
+        @Override
+        protected Boolean isNeedInnerCache() {
+            return isNeedInnerCache(column);
+        }
+
+        @Override
         public ColumnPosition clone() {
             return new ColumnPosition(
                     first,
@@ -986,15 +1132,5 @@ public class DdlStatement extends Statement {
             }
             return clone;
         }
-    }
-
-    private static List<IndexColumn> cloneIndexColumns(List<IndexColumn> source) {
-        List<IndexColumn> result = new ArrayList<>();
-        if (source != null) {
-            for (IndexColumn item : source) {
-                result.add(item.clone());
-            }
-        }
-        return result;
     }
 }

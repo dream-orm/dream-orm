@@ -775,6 +775,17 @@ public class ToSQLServer extends ToPubSQL {
 
     @Override
     protected String toString(FunctionStatement.TrimStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
+        if (statement.isSpecialSyntax()) {
+            if (!"BOTH".equals(statement.getMode())
+                    || statement.getRemoval() != null) {
+                throw new AntlrException(
+                        "SQL Server 2012方言不支持带方向或去除字符的TRIM"
+                );
+            }
+            return "RTRIM(LTRIM("
+                    + toStr(statement.getSource(), assist, invokerList)
+                    + "))";
+        }
         return "RTRIM(LTRIM(" + toStr(statement.getParamsStatement(), assist, invokerList) + "))";
     }
 

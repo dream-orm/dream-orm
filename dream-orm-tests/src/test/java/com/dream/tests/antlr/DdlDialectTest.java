@@ -12,14 +12,20 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 import java.util.stream.Stream;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * MySQL 风格 DDL 到各方言的翻译与拒绝边界测试。
  */
 class DdlDialectTest {
+
+    private static Stream<ToSQL> analyticDialects() {
+        return Stream.of(new ToDoris(), new ToStarRocks());
+    }
+
+    private static Stream<ToSQL> nonRelationalDialects() {
+        return Stream.of(new ToIoTDB(), new ToTdEngine());
+    }
 
     @Test
     void mysqlKeepsNativeDdlAndRejectsNonMysqlIndexGuard() throws Exception {
@@ -150,10 +156,10 @@ class DdlDialectTest {
                         + "(LOWER(\"name\")) STORED,"
                         + "CONSTRAINT \"chk_name\" CHECK (\"name\"<>''))",
                 render("CREATE TABLE generated_value("
-                        + "name VARCHAR(64),"
-                        + "slug VARCHAR(64) GENERATED ALWAYS AS "
-                        + "(LOWER(`name`)) STORED,"
-                        + "CONSTRAINT chk_name CHECK (`name`<>''))",
+                                + "name VARCHAR(64),"
+                                + "slug VARCHAR(64) GENERATED ALWAYS AS "
+                                + "(LOWER(`name`)) STORED,"
+                                + "CONSTRAINT chk_name CHECK (`name`<>''))",
                         new ToPostgreSQL())
         );
         assertEquals(
@@ -305,9 +311,9 @@ class DdlDialectTest {
                         + "\"slug\" VARCHAR2(64) GENERATED ALWAYS AS "
                         + "(LOWER(\"name\")))",
                 render("CREATE TABLE generated_value("
-                        + "name VARCHAR(64),"
-                        + "slug VARCHAR(64) GENERATED ALWAYS AS "
-                        + "(LOWER(`name`)))",
+                                + "name VARCHAR(64),"
+                                + "slug VARCHAR(64) GENERATED ALWAYS AS "
+                                + "(LOWER(`name`)))",
                         new ToOracle())
         );
         assertEquals(
@@ -316,9 +322,9 @@ class DdlDialectTest {
                         + "CONSTRAINT \"fk_parent\" FOREIGN KEY (\"parent_id\") "
                         + "REFERENCES \"parent\"(\"id\"))",
                 render("CREATE TABLE child("
-                        + "id INT,parent_id INT,"
-                        + "CONSTRAINT fk_parent FOREIGN KEY(parent_id) "
-                        + "REFERENCES parent(id) ON DELETE RESTRICT)",
+                                + "id INT,parent_id INT,"
+                                + "CONSTRAINT fk_parent FOREIGN KEY(parent_id) "
+                                + "REFERENCES parent(id) ON DELETE RESTRICT)",
                         new ToOracle())
         );
         assertUnsupported(
@@ -441,9 +447,9 @@ class DdlDialectTest {
                         + "\"name\" NVARCHAR(64),"
                         + "\"slug\" NVARCHAR(64) AS (LOWER(\"name\")) PERSISTED)",
                 render("CREATE TABLE generated_value("
-                        + "name VARCHAR(64),"
-                        + "slug VARCHAR(64) GENERATED ALWAYS AS "
-                        + "(LOWER(`name`)) STORED)",
+                                + "name VARCHAR(64),"
+                                + "slug VARCHAR(64) GENERATED ALWAYS AS "
+                                + "(LOWER(`name`)) STORED)",
                         new ToSQLServer())
         );
         assertEquals(
@@ -451,9 +457,9 @@ class DdlDialectTest {
                         + "CONSTRAINT \"fk_parent\" FOREIGN KEY (\"parent_id\") "
                         + "REFERENCES \"parent\"(\"id\") ON DELETE NO ACTION)",
                 render("CREATE TABLE child("
-                        + "id INT,parent_id INT,"
-                        + "CONSTRAINT fk_parent FOREIGN KEY(parent_id) "
-                        + "REFERENCES parent(id) ON DELETE RESTRICT)",
+                                + "id INT,parent_id INT,"
+                                + "CONSTRAINT fk_parent FOREIGN KEY(parent_id) "
+                                + "REFERENCES parent(id) ON DELETE RESTRICT)",
                         new ToSQLServer())
         );
         assertUnsupported(
@@ -552,9 +558,9 @@ class DdlDialectTest {
                         + "\"name\" TEXT,"
                         + "\"slug\" TEXT GENERATED ALWAYS AS (LOWER(\"name\")) STORED)",
                 render("CREATE TABLE generated_value("
-                        + "name VARCHAR(64),"
-                        + "slug VARCHAR(64) GENERATED ALWAYS AS "
-                        + "(LOWER(`name`)) STORED)",
+                                + "name VARCHAR(64),"
+                                + "slug VARCHAR(64) GENERATED ALWAYS AS "
+                                + "(LOWER(`name`)) STORED)",
                         new ToSQLite())
         );
         assertEquals(
@@ -562,7 +568,7 @@ class DdlDialectTest {
                         + "\"owner_id\" INTEGER REFERENCES \"user\"(\"id\") "
                         + "ON DELETE CASCADE)",
                 render("CREATE TABLE child("
-                        + "owner_id INT REFERENCES user(id) ON DELETE CASCADE)",
+                                + "owner_id INT REFERENCES user(id) ON DELETE CASCADE)",
                         new ToSQLite())
         );
         assertEquals(
@@ -771,10 +777,6 @@ class DdlDialectTest {
         );
     }
 
-    private static Stream<ToSQL> analyticDialects() {
-        return Stream.of(new ToDoris(), new ToStarRocks());
-    }
-
     @ParameterizedTest
     @MethodSource("nonRelationalDialects")
     void nonRelationalDialectsRejectMysqlRelationalDdl(ToSQL dialect) {
@@ -788,10 +790,6 @@ class DdlDialectTest {
         assertUnsupported("TRUNCATE TABLE events", dialect);
         assertUnsupported("CREATE VIEW events_view AS SELECT * FROM events",
                 dialect);
-    }
-
-    private static Stream<ToSQL> nonRelationalDialects() {
-        return Stream.of(new ToIoTDB(), new ToTdEngine());
     }
 
     private String render(String sql, ToSQL toSQL) throws Exception {
@@ -810,6 +808,39 @@ class DdlDialectTest {
         assertTrue(
                 exception.getMessage().contains(dialect.getName() + "方言"),
                 exception.getMessage()
+        );
+    }
+
+    @Test
+    void unsupportedDialectsRejectMysqlViewAlterAndPartitionExtensions()
+            throws Exception {
+        assertUnsupported(
+                "CREATE ALGORITHM=MERGE VIEW account_view AS "
+                        + "SELECT * FROM account",
+                new ToPostgreSQL()
+        );
+        assertUnsupported(
+                "CREATE TABLE account_copy("
+                        + "id BIGINT,name VARCHAR(64)) AS "
+                        + "SELECT id,name FROM account",
+                new ToPostgreSQL()
+        );
+        assertUnsupported(
+                "ALTER TABLE account ENGINE=InnoDB",
+                new ToPostgreSQL()
+        );
+        assertUnsupported(
+                "ALTER TABLE account ALTER INDEX idx_name INVISIBLE",
+                new ToPostgreSQL()
+        );
+        assertUnsupported(
+                "ALTER TABLE account CONVERT TO CHARACTER SET utf8mb4",
+                new ToPostgreSQL()
+        );
+        assertUnsupported(
+                "ALTER TABLE account ADD PARTITION "
+                        + "(PARTITION p1 VALUES LESS THAN (100))",
+                new ToPostgreSQL()
         );
     }
 }

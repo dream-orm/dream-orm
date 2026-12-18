@@ -5,9 +5,7 @@ import com.dream.antlr.exception.AntlrException;
 import com.dream.antlr.expr.PackageExpr;
 import com.dream.antlr.read.ExprReader;
 import com.dream.antlr.smt.PackageStatement;
-import com.dream.antlr.sql.ToMySQL;
-import com.dream.antlr.sql.ToPostgreSQL;
-import com.dream.antlr.sql.ToSQL;
+import com.dream.antlr.sql.*;
 import com.dream.system.antlr.factory.DefaultInvokerFactory;
 import com.dream.system.antlr.invoker.MarkInvoker;
 import com.dream.util.common.ObjectWrapper;
@@ -214,6 +212,18 @@ class SqlMysqlExpressionAndDmlTest {
                 arguments(
                         "outfile missing path",
                         "SELECT a INTO OUTFILE FROM t"
+                ),
+                arguments(
+                        "substring for without from",
+                        "SELECT SUBSTRING(name FOR 3) FROM t"
+                ),
+                arguments(
+                        "trim leading without from",
+                        "SELECT TRIM(LEADING 'x' name) FROM t"
+                ),
+                arguments(
+                        "position missing in",
+                        "SELECT POSITION('a',name) FROM t"
                 )
         );
     }
@@ -283,6 +293,93 @@ class SqlMysqlExpressionAndDmlTest {
     }
 
     @Test
+    void parsesSpecialMysqlFunctionGrammar() throws Exception {
+        assertEquals(
+                "SELECT SUBSTR(`name`,2,3) FROM `account`",
+                translate(
+                        "SELECT SUBSTRING(`name` FROM 2 FOR 3) "
+                                + "FROM `account`",
+                        new ToMySQL()
+                )
+        );
+        assertEquals(
+                "SELECT LOCATE('a',`name`) FROM `account`",
+                translate(
+                        "SELECT POSITION('a' IN `name`) FROM `account`",
+                        new ToMySQL()
+                )
+        );
+        assertEquals(
+                "SELECT TRIM(LEADING 'x' FROM `name`) FROM `account`",
+                translate(
+                        "SELECT TRIM(LEADING 'x' FROM `name`) "
+                                + "FROM `account`",
+                        new ToMySQL()
+                )
+        );
+        assertEquals(
+                "SELECT LTRIM(\"name\",'x') FROM \"account\"",
+                translate(
+                        "SELECT TRIM(LEADING 'x' FROM `name`) "
+                                + "FROM `account`",
+                        new ToSQLite()
+                )
+        );
+        assertEquals(
+                "SELECT RTRIM(LTRIM(\"name\")) FROM \"account\"",
+                translate(
+                        "SELECT TRIM(BOTH FROM `name`) FROM `account`",
+                        new ToSQLServer()
+                )
+        );
+        assertThrows(
+                AntlrException.class,
+                () -> translate(
+                        "SELECT TRIM(LEADING 'x' FROM `name`) "
+                                + "FROM `account`",
+                        new ToSQLServer()
+                )
+        );
+    }
+
+    @Test
+    void parsesParenthesizedQueryExpressions() throws Exception {
+        assertEquals(
+                "SELECT 1 UNION (SELECT 2)",
+                translate("SELECT 1 UNION (SELECT 2)", new ToMySQL())
+        );
+        assertEquals(
+                "SELECT 1 UNION (SELECT 2) UNION SELECT 3",
+                translate(
+                        "SELECT 1 UNION (SELECT 2) UNION SELECT 3",
+                        new ToMySQL()
+                )
+        );
+        assertEquals(
+                "(SELECT 1) UNION (SELECT 2)",
+                translate(
+                        "(SELECT 1) UNION (SELECT 2)",
+                        new ToMySQL()
+                )
+        );
+        assertEquals(
+                "(SELECT 1) UNION (SELECT 2) INTERSECT (SELECT 3)",
+                translate(
+                        "(SELECT 1) UNION (SELECT 2) INTERSECT (SELECT 3)",
+                        new ToMySQL()
+                )
+        );
+        assertEquals(
+                "(SELECT 1) UNION ALL (SELECT \"id\" FROM \"account\")",
+                translate(
+                        "(SELECT 1) UNION ALL "
+                                + "(SELECT `id` FROM `account`)",
+                        new ToPostgreSQL()
+                )
+        );
+    }
+
+    @Test
     void rejectsMysqlOnlyExtensionsInOtherDialects() {
         assertThrows(
                 AntlrException.class,
@@ -339,6 +436,19 @@ class SqlMysqlExpressionAndDmlTest {
                 () -> translate(
                         "SELECT `name` INTO @name FROM `account`",
                         new ToPostgreSQL()
+                )
+        );
+    }
+
+    @Test
+    void acceptsDdlKeywordsAsContextIdentifiersInDml() throws Exception {
+        assertEquals(
+                "SELECT list,key AS view,comment "
+                        + "FROM account AS engine WHERE list=1",
+                translate(
+                        "SELECT list,key AS view,comment "
+                                + "FROM account AS engine WHERE list=1",
+                        new ToMySQL()
                 )
         );
     }

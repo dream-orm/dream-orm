@@ -1,8 +1,8 @@
 package com.dream.tests.antlr;
 
 import com.dream.antlr.config.ExprType;
-import com.dream.antlr.factory.DefaultMyFunctionFactory;
 import com.dream.antlr.exception.AntlrException;
+import com.dream.antlr.factory.DefaultMyFunctionFactory;
 import com.dream.antlr.read.ExprReader;
 import com.dream.antlr.smt.DdlStatement;
 import com.dream.antlr.smt.PackageStatement;
@@ -11,10 +11,7 @@ import com.dream.antlr.sql.ToNativeSQL;
 import com.dream.system.compile.DefaultCompileFactory;
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotSame;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 class DdlSyntaxTest {
 
@@ -48,6 +45,119 @@ class DdlSyntaxTest {
         assertEquals(
                 ExprType.TRUNCATE,
                 new ExprReader("truncate(1.25, 1)").push().getExprType()
+        );
+    }
+
+    @Test
+    void parsesViewAttributesAndCtasColumnDefinitions() throws Exception {
+        assertEquals(
+                "CREATE ALGORITHM=MERGE DEFINER='root'@'%' "
+                        + "SQL SECURITY INVOKER VIEW `account_view` AS "
+                        + "SELECT `id`,`name` FROM `account`",
+                render(
+                        "CREATE ALGORITHM=MERGE DEFINER='root'@'%' "
+                                + "SQL SECURITY INVOKER VIEW account_view AS "
+                                + "SELECT `id`,`name` FROM `account`",
+                        new ToMySQL()
+                )
+        );
+        assertEquals(
+                "ALTER ALGORITHM=TEMPTABLE SQL SECURITY DEFINER "
+                        + "VIEW `account_view` AS SELECT * FROM `account`",
+                render(
+                        "ALTER ALGORITHM=TEMPTABLE SQL SECURITY DEFINER "
+                                + "VIEW account_view AS "
+                                + "SELECT * FROM `account`",
+                        new ToMySQL()
+                )
+        );
+        assertEquals(
+                "CREATE TABLE `copy_2`(`id` BIGINT NOT NULL,"
+                        + "`name` VARCHAR(20)) AS "
+                        + "SELECT `id`,`name` FROM `account`",
+                render(
+                        "CREATE TABLE copy_2 ("
+                                + "id BIGINT NOT NULL,"
+                                + "name VARCHAR(20)"
+                                + ") AS SELECT `id`,`name` FROM `account`",
+                        new ToMySQL()
+                )
+        );
+        assertThrows(
+                AntlrException.class,
+                () -> render(
+                        "CREATE TABLE copy_3 (id,name) AS "
+                                + "SELECT `id`,`name` FROM `account`",
+                        new ToMySQL()
+                )
+        );
+    }
+
+    @Test
+    void parsesAlterTableOperationalSyntax() throws Exception {
+        assertEquals(
+                "ALTER TABLE `account` ENGINE=InnoDB,"
+                        + "CHARSET=utf8mb4,COMMENT='账号表'",
+                render(
+                        "ALTER TABLE account ENGINE=InnoDB "
+                                + "DEFAULT CHARSET=utf8mb4 COMMENT='账号表'",
+                        new ToMySQL()
+                )
+        );
+        assertEquals(
+                "ALTER TABLE `account` ALTER INDEX `idx_name` INVISIBLE",
+                render(
+                        "ALTER TABLE account "
+                                + "ALTER INDEX idx_name INVISIBLE",
+                        new ToMySQL()
+                )
+        );
+        assertEquals(
+                "ALTER TABLE `account` CONVERT TO CHARACTER SET UTF8MB4 "
+                        + "COLLATE UTF8MB4_BIN",
+                render(
+                        "ALTER TABLE account "
+                                + "CONVERT TO CHARACTER SET utf8mb4 "
+                                + "COLLATE utf8mb4_bin",
+                        new ToMySQL()
+                )
+        );
+        assertEquals(
+                "ALTER TABLE `orders` ADD PARTITION ("
+                        + "PARTITION `p2026` VALUES LESS THAN (2027),"
+                        + "PARTITION `pmax` VALUES LESS THAN MAXVALUE)",
+                render(
+                        "ALTER TABLE orders ADD PARTITION ("
+                                + "PARTITION p2026 VALUES LESS THAN (2027),"
+                                + "PARTITION pmax VALUES LESS THAN MAXVALUE)",
+                        new ToMySQL()
+                )
+        );
+        assertEquals(
+                "ALTER TABLE `orders` DROP PARTITION `p2024`,`p2025`",
+                render(
+                        "ALTER TABLE orders DROP PARTITION p2024,p2025",
+                        new ToMySQL()
+                )
+        );
+        assertEquals(
+                "ALTER TABLE `orders` REORGANIZE PARTITION "
+                        + "`p2024`,`p2025` INTO ("
+                        + "PARTITION `p2024_2025` VALUES LESS THAN (2026))",
+                render(
+                        "ALTER TABLE orders REORGANIZE PARTITION "
+                                + "p2024,p2025 INTO ("
+                                + "PARTITION p2024_2025 "
+                                + "VALUES LESS THAN (2026))",
+                        new ToMySQL()
+                )
+        );
+        assertEquals(
+                "ALTER TABLE `orders` TRUNCATE PARTITION `p2024`",
+                render(
+                        "ALTER TABLE orders TRUNCATE PARTITION p2024",
+                        new ToMySQL()
+                )
         );
     }
 
@@ -177,9 +287,9 @@ class DdlSyntaxTest {
                         + "`parent_id` BIGINT,"
                         + "CONSTRAINT `fk_parent` FOREIGN KEY (`parent_id`) REFERENCES `demo`.`parent`(`id`))",
                 render("CREATE TABLE demo.account("
-                        + "id BIGINT NOT NULL AUTO_INCREMENT KEY,"
-                        + "parent_id BIGINT,"
-                        + "CONSTRAINT fk_parent FOREIGN KEY(parent_id) REFERENCES demo.parent(id))",
+                                + "id BIGINT NOT NULL AUTO_INCREMENT KEY,"
+                                + "parent_id BIGINT,"
+                                + "CONSTRAINT fk_parent FOREIGN KEY(parent_id) REFERENCES demo.parent(id))",
                         new ToMySQL())
         );
     }
@@ -275,10 +385,10 @@ class DdlSyntaxTest {
                         + "KEY `idx_name` (`name`) KEY_BLOCK_SIZE=8 INVISIBLE,"
                         + "CONSTRAINT `chk_id` CHECK (`id`>0) ENFORCED)",
                 render("CREATE TABLE account("
-                        + "id BIGINT NOT NULL,"
-                        + "age INT CHECK (`age`>=0) NOT ENFORCED,"
-                        + "KEY idx_name(name) KEY_BLOCK_SIZE=8 INVISIBLE,"
-                        + "CONSTRAINT chk_id CHECK (`id`>0) ENFORCED)",
+                                + "id BIGINT NOT NULL,"
+                                + "age INT CHECK (`age`>=0) NOT ENFORCED,"
+                                + "KEY idx_name(name) KEY_BLOCK_SIZE=8 INVISIBLE,"
+                                + "CONSTRAINT chk_id CHECK (`id`>0) ENFORCED)",
                         new ToMySQL())
         );
     }
@@ -454,6 +564,13 @@ class DdlSyntaxTest {
                 AntlrException.class,
                 () -> render(
                         "CREATE TABLE account(id INT,)",
+                        new ToMySQL()
+                )
+        );
+        assertThrows(
+                AntlrException.class,
+                () -> render(
+                        "CREATE TABLE account(id)",
                         new ToMySQL()
                 )
         );

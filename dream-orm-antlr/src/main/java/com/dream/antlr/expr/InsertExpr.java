@@ -71,15 +71,6 @@ public class InsertExpr extends HelperExpr {
 
     @Override
     protected Statement exprMyFunction(ExprInfo exprInfo) throws AntlrException {
-        // 无括号的 VALUE 可能被词法器识别为函数名，表名存在时需回退为 VALUES 简写。
-        if (insertStatement.getTable() != null
-                && "VALUE".equalsIgnoreCase(exprInfo.getInfo())) {
-            ValuesExpr valuesExpr =
-                    new ValuesExpr(exprReader, myFunctionFactory);
-            insertStatement.setValues(valuesExpr.expr());
-            setExprTypes(ExprType.AS, ExprType.ON, ExprType.NIL);
-            return expr();
-        }
         push();
         insertStatement.setTable(new SymbolStatement.LetterStatement(exprInfo.getInfo()));
         setExprTypes(ExprType.LBRACE);
@@ -93,9 +84,8 @@ public class InsertExpr extends HelperExpr {
         insertStatement.setColumns(statement);
         setExprTypes(
                 ExprType.VALUES,
-                ExprType.SELECT,
-                ExprType.LETTER,
-                ExprType.MY_FUNCTION
+                ExprType.VALUE,
+                ExprType.SELECT
         );
         return expr();
     }
@@ -109,10 +99,7 @@ public class InsertExpr extends HelperExpr {
     }
 
     @Override
-    protected Statement exprLetter(ExprInfo exprInfo) throws AntlrException {
-        if (!"VALUE".equalsIgnoreCase(exprInfo.getInfo())) {
-            throw syntaxError("此处需要VALUES、VALUE或SELECT", exprInfo);
-        }
+    protected Statement exprValue(ExprInfo exprInfo) throws AntlrException {
         ValuesExpr valuesExpr = new ValuesExpr(exprReader, myFunctionFactory);
         insertStatement.setValues(valuesExpr.expr());
         setExprTypes(ExprType.AS, ExprType.ON, ExprType.NIL);
@@ -188,10 +175,9 @@ public class InsertExpr extends HelperExpr {
         setExprTypes(
                 ExprType.LBRACE,
                 ExprType.VALUES,
+                ExprType.VALUE,
                 ExprType.SET,
-                ExprType.SELECT,
-                ExprType.LETTER,
-                ExprType.MY_FUNCTION
+                ExprType.SELECT
         );
         return expr();
     }
@@ -217,10 +203,9 @@ public class InsertExpr extends HelperExpr {
                 ExprType.LBRACE,
                 ExprType.PARTITION,
                 ExprType.VALUES,
+                ExprType.VALUE,
                 ExprType.SET,
-                ExprType.SELECT,
-                ExprType.LETTER,
-                ExprType.MY_FUNCTION
+                ExprType.SELECT
         );
         return expr();
     }
@@ -252,8 +237,7 @@ public class InsertExpr extends HelperExpr {
             super(exprReader, helper, myFunctionFactory);
             setExprTypes(
                     ExprType.VALUES,
-                    ExprType.LETTER,
-                    ExprType.MY_FUNCTION
+                    ExprType.VALUE
             );
         }
 
@@ -263,18 +247,7 @@ public class InsertExpr extends HelperExpr {
         }
 
         @Override
-        protected Statement exprLetter(ExprInfo exprInfo) throws AntlrException {
-            if (!"VALUE".equalsIgnoreCase(exprInfo.getInfo())) {
-                throw new AntlrException("SQL语法错误：此处需要VALUES或VALUE");
-            }
-            return parseRows();
-        }
-
-        @Override
-        protected Statement exprMyFunction(ExprInfo exprInfo) throws AntlrException {
-            if (!"VALUE".equalsIgnoreCase(exprInfo.getInfo())) {
-                throw new AntlrException("SQL语法错误：此处需要VALUES或VALUE");
-            }
+        protected Statement exprValue(ExprInfo exprInfo) throws AntlrException {
             return parseRows();
         }
 
@@ -323,14 +296,28 @@ public class InsertExpr extends HelperExpr {
         @Override
         protected Statement exprOn(ExprInfo exprInfo) throws AntlrException {
             push();
-            expectType(ExprType.DUPLICATE);
+            setExprTypes(ExprType.DUPLICATE);
+            return expr();
+        }
+
+        @Override
+        protected Statement exprDuplicate(ExprInfo exprInfo)
+                throws AntlrException {
             push();
-            expectWord("KEY");
+            setExprTypes(ExprType.KEY);
+            return expr();
+        }
+
+        @Override
+        protected Statement exprKey(ExprInfo exprInfo) throws AntlrException {
             push();
-            ExprInfo update = exprReader.getLastInfo();
-            if (update == null || update.getExprType() != ExprType.UPDATE) {
-                throw syntaxError(update, "ON DUPLICATE KEY之后需要UPDATE");
-            }
+            setExprTypes(ExprType.UPDATE);
+            return expr();
+        }
+
+        @Override
+        protected Statement exprUpdate(ExprInfo exprInfo)
+                throws AntlrException {
             push();
             ListColumnExpr listColumnExpr = new ListColumnExpr(
                     exprReader,
@@ -347,27 +334,6 @@ public class InsertExpr extends HelperExpr {
             }
             duplicateKeyUpdateStatement.setConditionList(assignments);
             return duplicateKeyUpdateStatement;
-        }
-
-        private void expectWord(String expected) throws AntlrException {
-            ExprInfo current = exprReader.getLastInfo();
-            if (current == null
-                    || !expected.equals(current.getInfo().toUpperCase(Locale.ROOT))) {
-                throw syntaxError(
-                        current,
-                        "ON DUPLICATE KEY UPDATE缺少" + expected
-                );
-            }
-        }
-
-        private void expectType(ExprType expected) throws AntlrException {
-            ExprInfo current = exprReader.getLastInfo();
-            if (current == null || current.getExprType() != expected) {
-                throw syntaxError(
-                        current,
-                        "ON DUPLICATE KEY UPDATE缺少" + expected.name()
-                );
-            }
         }
 
         private AntlrException syntaxError(ExprInfo exprInfo, String message) {

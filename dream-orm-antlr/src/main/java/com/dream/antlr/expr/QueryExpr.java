@@ -119,7 +119,12 @@ public class QueryExpr extends SqlExpr {
                 operator
         );
         UnionStatement unionStatement = (UnionStatement) unionExpr.expr();
-        queryStatement.setUnionStatement(unionStatement);
+        UnionStatement existing = queryStatement.getUnionStatement();
+        if (existing == null) {
+            queryStatement.setUnionStatement(unionStatement);
+        } else {
+            appendUnion(existing, unionStatement);
+        }
         setExprTypes(
                 ExprType.UNION,
                 ExprType.INTERSECT,
@@ -130,6 +135,17 @@ public class QueryExpr extends SqlExpr {
                 ExprType.NIL
         );
         return expr();
+    }
+
+    private void appendUnion(
+            UnionStatement head,
+            UnionStatement next
+    ) {
+        UnionStatement tail = head;
+        while (tail.getNext() != null) {
+            tail = tail.getNext();
+        }
+        tail.setNext(next);
     }
 
     @Override

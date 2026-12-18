@@ -110,6 +110,22 @@ class DdlContainerIntegrationTest {
         execute(
                 session,
                 "ALTER TABLE `ddl_account` "
+                        + "ALTER INDEX `idx_account_name` VISIBLE"
+        );
+        execute(
+                session,
+                "ALTER TABLE `ddl_account` ENGINE=InnoDB "
+                        + "COMMENT='account table'"
+        );
+        execute(
+                session,
+                "ALTER TABLE `ddl_account` "
+                        + "CONVERT TO CHARACTER SET utf8mb4 "
+                        + "COLLATE utf8mb4_0900_ai_ci"
+        );
+        execute(
+                session,
+                "ALTER TABLE `ddl_account` "
                         + "MODIFY COLUMN `name` VARCHAR(100) NOT NULL "
                         + "DEFAULT (IFNULL('anonymous','x')),"
                         + "ALGORITHM=INPLACE,LOCK=NONE"
@@ -121,7 +137,8 @@ class DdlContainerIntegrationTest {
         );
         execute(
                 session,
-                "CREATE OR REPLACE VIEW `ddl_account_view` AS "
+                "CREATE OR REPLACE ALGORITHM=MERGE SQL SECURITY INVOKER "
+                        + "VIEW `ddl_account_view` AS "
                         + "SELECT `id`,`name` FROM `ddl_account` "
                         + "WHERE `age`>=18"
         );
@@ -134,7 +151,7 @@ class DdlContainerIntegrationTest {
         );
         execute(
                 session,
-                "ALTER VIEW `ddl_account_view` AS "
+                "ALTER ALGORITHM=TEMPTABLE VIEW `ddl_account_view` AS "
                         + "SELECT `id`,`name`,`age` FROM `ddl_account` "
                         + "WHERE `age`>=18"
         );
@@ -157,7 +174,8 @@ class DdlContainerIntegrationTest {
         );
         execute(
                 session,
-                "CREATE TABLE `ddl_active` AS "
+                "CREATE TABLE `ddl_active` ("
+                        + "`id` BIGINT,`name` VARCHAR(64)) AS "
                         + "SELECT `id`,`name` FROM `ddl_account` "
                         + "WHERE `age`>=18"
         );
@@ -185,7 +203,37 @@ class DdlContainerIntegrationTest {
                         Long.class
                 )
         );
-
+        execute(
+                session,
+                "CREATE TABLE `ddl_range_events`("
+                        + "`id` BIGINT,`created_at` DATE) "
+                        + "PARTITION BY RANGE (YEAR(`created_at`)) ("
+                        + "PARTITION `p2024` VALUES LESS THAN (2025),"
+                        + "PARTITION `p2025` VALUES LESS THAN (2026))"
+        );
+        execute(
+                session,
+                "ALTER TABLE `ddl_range_events` ADD PARTITION ("
+                        + "PARTITION `p2026` VALUES LESS THAN (2027))"
+        );
+        execute(
+                session,
+                "ALTER TABLE `ddl_range_events` "
+                        + "TRUNCATE PARTITION `p2024`"
+        );
+        execute(
+                session,
+                "ALTER TABLE `ddl_range_events` "
+                        + "DROP PARTITION `p2024`"
+        );
+        execute(
+                session,
+                "ALTER TABLE `ddl_range_events` "
+                        + "REORGANIZE PARTITION `p2026` INTO ("
+                        + "PARTITION `p2026_a` VALUES LESS THAN (2027),"
+                        + "PARTITION `pmax` VALUES LESS THAN MAXVALUE)"
+        );
+        session.execute("DROP TABLE `ddl_range_events`", null);
         session.execute("DROP TABLE `ddl_events`", null);
         session.execute("DROP TABLE `ddl_active`", null);
         session.execute("DROP TABLE `ddl_account_archive`", null);
