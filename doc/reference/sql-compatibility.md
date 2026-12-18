@@ -273,6 +273,42 @@ JOIN `profile` `p` ON `p`.`account_id`=`a`.`id`
 WHERE `a`.`id`=@?(id);
 ```
 
+## DDL
+
+支持 MySQL 风格的关系型 DDL，并经过统一 AST、方言渲染、Command 扫描和 JDBC 执行链路：
+
+- `CREATE [TEMPORARY] TABLE [IF NOT EXISTS]`，包含列类型、列修饰、主键、唯一约束、普通/全文/空间索引、外键、`CHECK [NOT] ENFORCED`、生成列、分区和常见表选项。
+- `CREATE TABLE ... LIKE` 与 `CREATE TABLE ... AS SELECT`，CTAS 复用完整查询 AST。
+- `ALTER TABLE`，包含 `ADD` / `DROP` / `MODIFY` / `CHANGE` / `RENAME COLUMN`、`RENAME INDEX`、`ALTER COLUMN SET/DROP DEFAULT`、新增/删除约束、删除索引、主键、外键及 `ALGORITHM/LOCK`。
+- `RENAME TABLE`，MySQL 支持多表原子重命名；其他关系方言转换为单表重命名。
+- `CREATE [OR REPLACE] VIEW`、`ALTER VIEW`、`DROP VIEW`，支持视图列清单和 `WITH [CASCADED|LOCAL] CHECK OPTION`。
+- `DROP [TEMPORARY] TABLE [IF EXISTS]`，支持多表列表和 `CASCADE` / `RESTRICT`。
+- `TRUNCATE [TABLE]`。
+- `CREATE [UNIQUE | FULLTEXT | SPATIAL] INDEX`、函数索引、索引选项、`DROP INDEX ... ON table`、`USING BTREE/HASH`；`IF [NOT] EXISTS` 只在支持该语法的目标方言中输出。
+- `CREATE / ALTER / DROP DATABASE`，`SCHEMA` 会规范化为 `DATABASE`。
+
+```sql
+CREATE TABLE IF NOT EXISTS `account`(
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '主键',
+  `name` VARCHAR(64) NOT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_name` (`name`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+ALTER TABLE `account`
+  ADD COLUMN `email` VARCHAR(128) NULL AFTER `name`,
+  ADD CONSTRAINT `uk_email` UNIQUE (`email`);
+
+CREATE INDEX `idx_account_name` ON `account`(`name`);
+TRUNCATE TABLE `account`;
+DROP TABLE IF EXISTS `account`;
+```
+
+DDL 可以通过 `Session.execute` 或 `@Mapper` 执行。扫描阶段会生成 `CREATE`、`ALTER`、`RENAME`、`DROP`、`TRUNCATE` 命令，并登记目标表以支持缓存清理。跨方言时，类型、自增、重命名、生成列、外键动作以及 `DEFAULT` / `CHECK` 表达式都会按目标数据库转换；MySQL 专属表选项、列修饰和索引形式不能无损表达时会抛出 `AntlrException`。
+
+完整语法、类型映射和各数据库能力矩阵见 [DDL 语句](/reference/ddl)。
+
 ## LOAD DATA 与 SELECT INTO
 
 ### LOAD DATA
@@ -450,16 +486,18 @@ FROM (VALUES ROW(@?(id))) AS `t`(`id`)
 
 以下 MySQL 语句目前还没有专门的顶层 AST：
 
-- `CREATE` / `ALTER` / `DROP` / `TRUNCATE TABLE`
 - `EXPLAIN` / `DESCRIBE` / `SHOW`
 - `SET`、`USE`、`CALL`、`DO`
 - `START TRANSACTION`、`SAVEPOINT`、`LOCK TABLES`
+- 触发器、存储过程、函数和事件
+- `SUBPARTITION`、分区表选项及 `ALTER TABLE ... ADD/DROP/REORGANIZE/TRUNCATE PARTITION`
 
 未知函数调用会按 `MyFunctionStatement` 原样保留函数名和参数，例如 `JSON_MERGE_PATCH(...)`。这保证 MySQL 方言可以继续使用数据库函数，但其他方言不会自动推断等价函数；需要跨库时，应优先使用 [SQL 函数参考](/reference/sql-functions) 中已有专门映射的函数。
 
 ## 相关
 
 - [方言兼容矩阵](/reference/dialect-matrix)
+- [DDL 语句](/reference/ddl)
 - [方言与 SQL 翻译](/core/dialect)
 - [SQL 函数参考](/reference/sql-functions)
 - [组合场景](/guide/scenarios)

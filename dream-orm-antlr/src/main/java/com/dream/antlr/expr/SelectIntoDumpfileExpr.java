@@ -9,8 +9,6 @@ import com.dream.antlr.smt.SelectIntoStatement;
 import com.dream.antlr.smt.Statement;
 import com.dream.antlr.smt.SymbolStatement;
 
-import java.util.Locale;
-
 /**
  * SELECT ... INTO DUMPFILE 'path'。
  */
@@ -23,14 +21,11 @@ public class SelectIntoDumpfileExpr extends SqlExpr {
             MyFunctionFactory myFunctionFactory
     ) {
         super(exprReader, myFunctionFactory);
-        setExprTypes(ExprType.LETTER);
+        setExprTypes(ExprType.DUMPFILE);
     }
 
     @Override
-    protected Statement exprLetter(ExprInfo exprInfo) throws AntlrException {
-        if (!isWord(exprInfo, "DUMPFILE")) {
-            throw syntaxError(exprInfo, "此处需要DUMPFILE");
-        }
+    protected Statement exprDumpfile(ExprInfo exprInfo) throws AntlrException {
         selectIntoStatement.setMode(SelectIntoStatement.Mode.DUMPFILE);
         push();
         ExprInfo target = exprReader.getLastInfo();
@@ -42,11 +37,6 @@ public class SelectIntoDumpfileExpr extends SqlExpr {
         );
         push();
         return selectIntoStatement;
-    }
-
-    private boolean isWord(ExprInfo exprInfo, String word) {
-        return exprInfo != null
-                && word.equals(exprInfo.getInfo().toUpperCase(Locale.ROOT));
     }
 
     private AntlrException syntaxError(ExprInfo exprInfo, String message) {

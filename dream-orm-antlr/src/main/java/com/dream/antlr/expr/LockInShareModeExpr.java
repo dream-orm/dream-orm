@@ -8,8 +8,6 @@ import com.dream.antlr.read.ExprReader;
 import com.dream.antlr.smt.ForUpdateStatement;
 import com.dream.antlr.smt.Statement;
 
-import java.util.Locale;
-
 /**
  * MySQL 旧式 LOCK IN SHARE MODE，统一归一化为 FOR SHARE。
  */
@@ -29,12 +27,13 @@ public class LockInShareModeExpr extends SqlExpr {
         push();
         expect(ExprType.IN, "LOCK之后需要IN");
         push();
-        expectWord("SHARE");
+        expect(ExprType.SHARE, "IN之后需要SHARE");
         push();
-        expectWord("MODE");
+        expect(ExprType.MODE, "SHARE之后需要MODE");
         push();
         lockStatement.setShare(true);
-        return lockStatement;
+        setExprTypes(ExprType.NIL);
+        return expr();
     }
 
     private void expect(ExprType expected, String message)
@@ -42,14 +41,6 @@ public class LockInShareModeExpr extends SqlExpr {
         ExprInfo current = exprReader.getLastInfo();
         if (current == null || current.getExprType() != expected) {
             throw error(current, message);
-        }
-    }
-
-    private void expectWord(String expected) throws AntlrException {
-        ExprInfo current = exprReader.getLastInfo();
-        if (current == null
-                || !expected.equals(current.getInfo().toUpperCase(Locale.ROOT))) {
-            throw error(current, "此处需要" + expected);
         }
     }
 

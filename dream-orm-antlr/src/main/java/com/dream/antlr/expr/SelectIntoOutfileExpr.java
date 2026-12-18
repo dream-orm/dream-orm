@@ -23,14 +23,11 @@ public class SelectIntoOutfileExpr extends SqlExpr {
             MyFunctionFactory myFunctionFactory
     ) {
         super(exprReader, myFunctionFactory);
-        setExprTypes(ExprType.LETTER);
+        setExprTypes(ExprType.OUTFILE);
     }
 
     @Override
-    protected Statement exprLetter(ExprInfo exprInfo) throws AntlrException {
-        if (!isWord(exprInfo, "OUTFILE")) {
-            throw syntaxError(exprInfo, "此处需要OUTFILE");
-        }
+    protected Statement exprOutfile(ExprInfo exprInfo) throws AntlrException {
         selectIntoStatement.setMode(SelectIntoStatement.Mode.OUTFILE);
         push();
         ExprInfo target = exprReader.getLastInfo();
@@ -48,7 +45,8 @@ public class SelectIntoOutfileExpr extends SqlExpr {
 
     private void parseCharacterSet() throws AntlrException {
         ExprInfo current = exprReader.getLastInfo();
-        if (!isWord(current, "CHARACTER")) {
+        if (current == null
+                || current.getExprType() != ExprType.CHARACTER) {
             return;
         }
         push();
@@ -71,7 +69,8 @@ public class SelectIntoOutfileExpr extends SqlExpr {
             ExprInfo current = exprReader.getLastInfo();
             if (isWord(current, "FIELDS")) {
                 parseFields();
-            } else if (isWord(current, "LINES")) {
+            } else if (current != null
+                    && current.getExprType() == ExprType.LINES) {
                 parseLines();
             } else {
                 return;
@@ -84,27 +83,27 @@ public class SelectIntoOutfileExpr extends SqlExpr {
         boolean parsed = false;
         while (true) {
             ExprInfo current = exprReader.getLastInfo();
-            if (isWord(current, "TERMINATED")) {
+            if (isType(current, ExprType.TERMINATED)) {
                 parseByValue();
                 selectIntoStatement.setFieldsTerminated(consumeValue());
                 parsed = true;
-            } else if (isWord(current, "OPTIONALLY")) {
+            } else if (isType(current, ExprType.OPTIONALLY)) {
                 push();
-                expectWord("ENCLOSED");
+                expectType(current(), ExprType.ENCLOSED, "ENCLOSED");
                 parseByValue();
                 selectIntoStatement.setFieldsOptionallyEnclosed(
                         consumeValue()
                 );
                 selectIntoStatement.setOptionallyKeyword(true);
                 parsed = true;
-            } else if (isWord(current, "ENCLOSED")) {
+            } else if (isType(current, ExprType.ENCLOSED)) {
                 parseByValue();
                 selectIntoStatement.setFieldsOptionallyEnclosed(
                         consumeValue()
                 );
                 selectIntoStatement.setOptionallyKeyword(false);
                 parsed = true;
-            } else if (isWord(current, "ESCAPED")) {
+            } else if (isType(current, ExprType.ESCAPED)) {
                 parseByValue();
                 selectIntoStatement.setFieldsEscaped(consumeValue());
                 parsed = true;
@@ -125,11 +124,11 @@ public class SelectIntoOutfileExpr extends SqlExpr {
         boolean parsed = false;
         while (true) {
             ExprInfo current = exprReader.getLastInfo();
-            if (isWord(current, "STARTING")) {
+            if (isType(current, ExprType.STARTING)) {
                 parseByValue();
                 selectIntoStatement.setLinesStarting(consumeValue());
                 parsed = true;
-            } else if (isWord(current, "TERMINATED")) {
+            } else if (isType(current, ExprType.TERMINATED)) {
                 parseByValue();
                 selectIntoStatement.setLinesTerminated(consumeValue());
                 parsed = true;
@@ -163,11 +162,22 @@ public class SelectIntoOutfileExpr extends SqlExpr {
         return new SymbolStatement.StrStatement(value.getInfo());
     }
 
-    private void expectWord(String expected) throws AntlrException {
-        ExprInfo current = exprReader.getLastInfo();
-        if (!isWord(current, expected)) {
-            throw syntaxError(current, "此处需要" + expected);
+    private void expectType(
+            ExprInfo current,
+            ExprType expected,
+            String message
+    ) throws AntlrException {
+        if (current == null || current.getExprType() != expected) {
+            throw syntaxError(current, "此处需要" + message);
         }
+    }
+
+    private ExprInfo current() {
+        return exprReader.getLastInfo();
+    }
+
+    private boolean isType(ExprInfo exprInfo, ExprType expected) {
+        return exprInfo != null && exprInfo.getExprType() == expected;
     }
 
     private boolean isWord(ExprInfo exprInfo, String word) {

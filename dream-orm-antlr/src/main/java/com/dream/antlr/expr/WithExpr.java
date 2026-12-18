@@ -9,8 +9,6 @@ import com.dream.antlr.smt.Statement;
 import com.dream.antlr.smt.SymbolStatement;
 import com.dream.antlr.smt.WithStatement;
 
-import java.util.Locale;
-
 /**
  * WITH CTE 语法解析器。
  * 解析可选 RECURSIVE 标志、一个或多个 CTE 定义及其后的查询或 DML 主体。
@@ -23,16 +21,12 @@ public class WithExpr extends SqlExpr {
         setExprTypes(ExprType.WITH);
     }
 
-    static boolean isWord(ExprInfo exprInfo, String word) {
-        return exprInfo != null
-                && word.equals(exprInfo.getInfo().toUpperCase(Locale.ROOT));
-    }
-
     @Override
     protected Statement exprWith(ExprInfo exprInfo) throws AntlrException {
         push();
         ExprInfo current = exprReader.getLastInfo();
-        if (isWord(current, "RECURSIVE")) {
+        if (current != null
+                && current.getExprType() == ExprType.RECURSIVE) {
             withStatement.setRecursive(true);
             push();
         }

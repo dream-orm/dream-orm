@@ -215,6 +215,40 @@ public class ToClickHouse extends ToPubSQL {
         return "positionUTF8(" + toStr(statement.getParamsStatement(), assist, invokerList) + ")";
     }
 
+    /*
+     * ClickHouse 建表必须显式声明 MergeTree 等表引擎和排序键，无法从普通
+     * MySQL 建表语义无损推导。因此只放行数据库、单表删除和截断语句。
+     */
+    @Override
+    protected boolean ddlSupportsDatabaseDdl() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlSupportsIfNotExists() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlSupportsCreateDatabaseIfNotExists() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlSupportsIfExists() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlSupportsDropTable() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlSupportsTruncate() {
+        return true;
+    }
+
     @Override
     protected String toString(FunctionStatement.FindInSetStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
         Statement[] columnList =

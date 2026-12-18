@@ -9,6 +9,11 @@ public enum Command {
     UPDATE,
     INSERT,
     DELETE,
+    CREATE,
+    ALTER,
+    RENAME,
+    TRUNCATE,
+    DROP,
     BATCH,
     NONE;
 }

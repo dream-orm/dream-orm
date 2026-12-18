@@ -8,6 +8,7 @@ import com.dream.antlr.util.AntlrUtil;
 
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -931,5 +932,389 @@ public class ToPostgreSQL extends ToPubSQL {
     @Override
     protected String toString(ValuesRowStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
         return toStr(statement.getValues(), assist, invokerList);
+    }
+
+    /*
+     * DDL 支持范围以 PostgreSQL 10+ 为基线：标准建表/删表、索引、重命名和
+     * 列类型修改中无法通过一条等价语句表达的部分会明确拒绝。
+     */
+    @Override
+    protected boolean ddlStandardSupported() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlSupportsIfNotExists() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlSupportsCreateDatabaseIfNotExists() {
+        return false;
+    }
+
+    @Override
+    protected boolean ddlSupportsIfExists() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlSupportsDropIndexIfExists() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlSupportsCascade() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlSupportsCreateIndexIfNotExists() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlSupportsCreateView() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlSupportsAlterView() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlSupportsReplaceView() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlSupportsViewCheckOption() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlSupportsDropView() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlSupportsMultipleDropViews() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlSupportsDropViewCascade() {
+        return true;
+    }
+
+    @Override
+    protected String ddlViewAlterPrefix() {
+        return "CREATE OR REPLACE VIEW ";
+    }
+
+    @Override
+    protected boolean ddlSupportsCreateTableLike() {
+        return true;
+    }
+
+    @Override
+    protected String ddlCreateTableLikeSuffix(
+            Statement sourceTable,
+            Assist assist,
+            List<Invoker> invokerList
+    ) throws AntlrException {
+        return " (LIKE "
+                + toStr(sourceTable, assist, invokerList)
+                + " INCLUDING ALL)";
+    }
+
+    @Override
+    protected boolean ddlDropIndexUsesOnTable() {
+        return false;
+    }
+
+    @Override
+    protected boolean ddlSupportsIndexExpression() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlSupportsTemporaryCreateTable() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlSupportsTemporaryDropTable() {
+        return false;
+    }
+
+    @Override
+    protected boolean ddlSupportsRenameColumn() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlSupportsRenameTable() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlSupportsMultipleDropTables() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlSupportsDatabaseDdl() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlSupportsTruncate() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlSupportsModifyColumn() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlSupportsChangeColumn() {
+        return false;
+    }
+
+    @Override
+    protected boolean ddlSupportsAlterColumnDefault() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlSupportsRenameIndex() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlSupportsAlterDropIndex() {
+        return false;
+    }
+
+    @Override
+    protected boolean ddlSupportsDropPrimaryKey() {
+        return false;
+    }
+
+    @Override
+    protected boolean ddlSupportsDropForeignKey() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlDropForeignKeyAsConstraint() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlSupportsMultipleAlterActions() {
+        return true;
+    }
+
+    @Override
+    protected String ddlAlterActionSeparator() {
+        return ",";
+    }
+
+    @Override
+    protected String renderAlterTable(
+            DdlStatement statement,
+            Assist assist,
+            List<Invoker> invokerList
+    ) throws AntlrException {
+        boolean hasRenameIndex = containsAlterAction(
+                statement,
+                DdlStatement.AlterAction.Type.RENAME_INDEX
+        );
+        if (hasRenameIndex) {
+            if (statement.getAlterActions().size() != 1) {
+                throw ddlUnsupported("ALTER INDEX与其它ALTER TABLE动作混用");
+            }
+            DdlStatement.AlterAction action =
+                    statement.getAlterActions().get(0);
+            if (!(action.getNewName() instanceof SymbolStatement)) {
+                throw ddlUnsupported("带模式的索引新名称");
+            }
+            return "ALTER INDEX "
+                    + toStr(action.getName(), assist, invokerList)
+                    + " RENAME TO "
+                    + toStr(action.getNewName(), assist, invokerList);
+        }
+        return super.renderAlterTable(statement, assist, invokerList);
+    }
+
+    private boolean containsAlterAction(
+            DdlStatement statement,
+            DdlStatement.AlterAction.Type type
+    ) {
+        for (DdlStatement.AlterAction action
+                : statement.getAlterActions()) {
+            if (action.getType() == type) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    @Override
+    protected String renderModifyColumn(
+            DdlStatement.AlterAction action,
+            Assist assist,
+            List<Invoker> invokerList
+    ) throws AntlrException {
+        if (action.getPosition() != null) {
+            throw ddlUnsupported("ALTER TABLE列位置");
+        }
+        return renderPostgresColumnAlter(
+                action.getColumn(),
+                toStr(action.getColumn().getName(), assist, invokerList),
+                assist,
+                invokerList
+        );
+    }
+
+    /**
+     * 将 MySQL 的整体列定义改写为 PostgreSQL 的 ALTER COLUMN 动作。
+     */
+    private String renderPostgresColumnAlter(
+            DdlStatement.ColumnDefinition column,
+            String columnName,
+            Assist assist,
+            List<Invoker> invokerList
+    ) throws AntlrException {
+        boolean notNull = false;
+        DdlStatement.ColumnModifier defaultValue = null;
+        for (DdlStatement.ColumnModifier modifier : column.getModifiers()) {
+            switch (modifier.getType()) {
+                case NOT_NULL:
+                    notNull = true;
+                    break;
+                case NULL:
+                    notNull = false;
+                    break;
+                case DEFAULT:
+                    defaultValue = modifier;
+                    break;
+                default:
+                    throw ddlUnsupported(
+                            "PostgreSQL MODIFY/CHANGE列修饰"
+                                    + modifier.getType()
+                    );
+            }
+        }
+        StringBuilder builder = new StringBuilder(
+                "ALTER COLUMN " + columnName + " TYPE "
+        ).append(renderDdlType(column.getTypeDefinition()));
+        builder.append(",ALTER COLUMN ")
+                .append(columnName)
+                .append(notNull ? " SET NOT NULL" : " DROP NOT NULL");
+        builder.append(",ALTER COLUMN ").append(columnName);
+        if (defaultValue == null) {
+            builder.append(" DROP DEFAULT");
+        } else {
+            builder.append(" SET DEFAULT ")
+                    .append(toStr(
+                            defaultValue.getExpression(),
+                            assist,
+                            invokerList
+                    ));
+        }
+        return builder.toString();
+    }
+
+    @Override
+    protected String ddlTypeName(String typeName) throws AntlrException {
+        switch (typeName.toUpperCase(Locale.ROOT)) {
+            case "TINYINT":
+                return "SMALLINT";
+            case "MEDIUMINT":
+                return "INTEGER";
+            case "INT":
+            case "INTEGER":
+                return "INTEGER";
+            case "DOUBLE":
+                return "DOUBLE PRECISION";
+            case "DATETIME":
+                return "TIMESTAMP";
+            case "YEAR":
+                return "SMALLINT";
+            case "BINARY":
+            case "VARBINARY":
+            case "TINYBLOB":
+            case "BLOB":
+            case "MEDIUMBLOB":
+            case "LONGBLOB":
+                return "BYTEA";
+            case "TINYTEXT":
+            case "MEDIUMTEXT":
+            case "LONGTEXT":
+                return "TEXT";
+            case "ENUM":
+            case "SET":
+                throw ddlUnsupported("列类型" + typeName);
+            default:
+                return typeName;
+        }
+    }
+
+    @Override
+    protected String ddlTypeSuffix(String typeName, String suffix) {
+        switch (typeName.toUpperCase(Locale.ROOT)) {
+            case "TINYINT":
+            case "MEDIUMINT":
+            case "INT":
+            case "INTEGER":
+            case "SMALLINT":
+            case "BIGINT":
+            case "DOUBLE":
+            case "YEAR":
+            case "BINARY":
+            case "VARBINARY":
+            case "TINYBLOB":
+            case "BLOB":
+            case "MEDIUMBLOB":
+            case "LONGBLOB":
+            case "TINYTEXT":
+            case "TEXT":
+            case "MEDIUMTEXT":
+            case "LONGTEXT":
+                return "";
+            default:
+                return suffix;
+        }
+    }
+
+    @Override
+    protected String ddlAutoIncrementClause() {
+        return " GENERATED BY DEFAULT AS IDENTITY";
+    }
+
+    @Override
+    protected String renderDdlGeneratedColumnModifier(
+            DdlStatement.ColumnModifier modifier,
+            Assist assist,
+            List<Invoker> invokerList
+    ) throws AntlrException {
+        if (!"STORED".equals(modifier.getStorage())) {
+            throw ddlUnsupported(
+                    "PostgreSQL 10-17基线中的非STORED生成列"
+            );
+        }
+        return " GENERATED ALWAYS AS "
+                + toStr(modifier.getExpression(), assist, invokerList)
+                + " STORED";
+    }
+
+    @Override
+    protected boolean ddlAutoIncrementBeforeModifiers() {
+        return true;
     }
 }

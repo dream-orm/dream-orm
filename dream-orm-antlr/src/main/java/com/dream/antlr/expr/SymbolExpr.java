@@ -25,7 +25,8 @@ public class SymbolExpr extends SqlExpr {
                 ExprType.LETTER,
                 ExprType.NUMBER,
                 ExprType.STAR,
-                ExprType.NULL);
+                ExprType.NULL,
+                ExprType.DEFAULT);
     }
 
     @Override
@@ -45,6 +46,16 @@ public class SymbolExpr extends SqlExpr {
     protected Statement exprNull(ExprInfo exprInfo) throws AntlrException {
         push();
         statement = new SymbolStatement.LetterStatement("NULL");
+        setExprTypes(ExprType.NIL);
+        return expr();
+    }
+
+    @Override
+    protected Statement exprDefault(ExprInfo exprInfo) throws AntlrException {
+        push();
+        statement = new SymbolStatement.LetterStatement(
+                exprInfo.getInfo()
+        );
         setExprTypes(ExprType.NIL);
         return expr();
     }

@@ -718,6 +718,9 @@ public abstract class ToSQL {
             case -1652936693://MyFunctionStatement
                 sql = toString((MyFunctionStatement) statement, assist, invokerList);
                 break;
+            case 1051378435://DdlStatement
+                sql = toString((DdlStatement) statement, assist, invokerList);
+                break;
             case 639930334://ToCharStatement
                 sql = toString((FunctionStatement.ToCharStatement) statement, assist, invokerList);
                 break;
@@ -1241,4 +1244,6 @@ public abstract class ToSQL {
     protected abstract String toString(MyFunctionStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException;
 
     protected abstract String toString(FunctionStatement.ReturnParameterStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException;
+
+    protected abstract String toString(DdlStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException;
 }

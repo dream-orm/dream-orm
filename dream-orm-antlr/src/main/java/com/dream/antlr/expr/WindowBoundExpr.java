@@ -1,101 +1,108 @@
 package com.dream.antlr.expr;
 
 import com.dream.antlr.config.ExprInfo;
+import com.dream.antlr.config.ExprType;
 import com.dream.antlr.exception.AntlrException;
 import com.dream.antlr.factory.MyFunctionFactory;
 import com.dream.antlr.read.ExprReader;
 import com.dream.antlr.smt.Statement;
 import com.dream.antlr.smt.WindowBoundStatement;
 
-import java.util.Locale;
-
 /**
  * 窗口帧边界解析器。起点和终点允许的方向不同，分别由独立解析器处理。
  */
-public abstract class WindowBoundExpr {
-    protected final ExprReader exprReader;
-    protected final MyFunctionFactory myFunctionFactory;
+public abstract class WindowBoundExpr extends SqlExpr {
+    private WindowBoundStatement boundStatement;
+    private Statement offset;
+    private boolean unbounded;
 
     protected WindowBoundExpr(
             ExprReader exprReader,
             MyFunctionFactory myFunctionFactory
     ) {
-        this.exprReader = exprReader;
-        this.myFunctionFactory = myFunctionFactory;
+        super(exprReader, myFunctionFactory);
+        setExprTypes(ExprType.CURRENT, ExprType.UNBOUNDED, ExprType.NIL);
     }
 
-    public final WindowBoundStatement parse() throws AntlrException {
-        ExprInfo current = exprReader.getLastInfo();
-        if (isWord(current, "CURRENT")) {
-            exprReader.push();
-            ExprInfo row = exprReader.getLastInfo();
-            if (!isWord(row, "ROW")) {
-                throw WindowFrameExpr.syntaxError(
-                        exprReader,
-                        row,
-                        "CURRENT之后需要ROW"
-                );
-            }
-            exprReader.push();
-            WindowBoundStatement bound = new WindowBoundStatement();
-            bound.setType(WindowBoundStatement.BoundType.CURRENT_ROW);
-            return bound;
-        }
-        if (isWord(current, "UNBOUNDED")) {
-            exprReader.push();
-            ExprInfo direction = exprReader.getLastInfo();
-            WindowBoundStatement.BoundType type;
-            if (isWord(direction, "PRECEDING")) {
-                type = WindowBoundStatement.BoundType.UNBOUNDED_PRECEDING;
-            } else if (allowsFollowing()
-                    && isWord(direction, "FOLLOWING")) {
-                type = WindowBoundStatement.BoundType.UNBOUNDED_FOLLOWING;
-            } else {
-                throw WindowFrameExpr.syntaxError(
-                        exprReader,
-                        direction,
-                        allowsFollowing()
-                                ? "UNBOUNDED之后需要PRECEDING或FOLLOWING"
-                                : "frame起点仅支持UNBOUNDED PRECEDING"
-                );
-            }
-            exprReader.push();
-            WindowBoundStatement bound = new WindowBoundStatement();
-            bound.setType(type);
-            return bound;
-        }
+    @Override
+    protected Statement exprCurrent(ExprInfo exprInfo) throws AntlrException {
+        push();
+        setExprTypes(ExprType.ROW);
+        return expr();
+    }
 
-        Statement offset =
-                new CompareExpr(exprReader, myFunctionFactory).expr();
-        ExprInfo direction = exprReader.getLastInfo();
-        WindowBoundStatement.BoundType type;
-        if (isWord(direction, "PRECEDING")) {
-            type = WindowBoundStatement.BoundType.PRECEDING;
-        } else if (allowsFollowing()
-                && isWord(direction, "FOLLOWING")) {
-            type = WindowBoundStatement.BoundType.FOLLOWING;
-        } else {
-            throw WindowFrameExpr.syntaxError(
-                    exprReader,
-                    direction,
-                    allowsFollowing()
-                            ? "frame边界之后需要PRECEDING或FOLLOWING"
-                            : "frame起点仅支持PRECEDING"
-            );
+    @Override
+    protected Statement exprRow(ExprInfo exprInfo) throws AntlrException {
+        boundStatement = new WindowBoundStatement();
+        boundStatement.setType(WindowBoundStatement.BoundType.CURRENT_ROW);
+        push();
+        setExprTypes(ExprType.NIL);
+        return expr();
+    }
+
+    @Override
+    protected Statement exprUnbounded(ExprInfo exprInfo) throws AntlrException {
+        unbounded = true;
+        push();
+        setDirectionTypes();
+        return expr();
+    }
+
+    @Override
+    protected Statement exprPreceding(ExprInfo exprInfo) throws AntlrException {
+        finishBound(
+                unbounded
+                        ? WindowBoundStatement.BoundType.UNBOUNDED_PRECEDING
+                        : WindowBoundStatement.BoundType.PRECEDING
+        );
+        return expr();
+    }
+
+    @Override
+    protected Statement exprFollowing(ExprInfo exprInfo) throws AntlrException {
+        finishBound(
+                unbounded
+                        ? WindowBoundStatement.BoundType.UNBOUNDED_FOLLOWING
+                        : WindowBoundStatement.BoundType.FOLLOWING
+        );
+        return expr();
+    }
+
+    private void finishBound(WindowBoundStatement.BoundType type)
+            throws AntlrException {
+        boundStatement = new WindowBoundStatement();
+        boundStatement.setType(type);
+        if (!unbounded) {
+            boundStatement.setOffset(offset);
         }
-        exprReader.push();
-        WindowBoundStatement bound = new WindowBoundStatement();
-        bound.setType(type);
-        bound.setOffset(offset);
-        return bound;
+        push();
+        setExprTypes(ExprType.NIL);
+    }
+
+    @Override
+    protected Statement exprNil(ExprInfo exprInfo) throws AntlrException {
+        if (boundStatement == null && acceptList.contains(ExprType.NIL)) {
+            offset = new CompareExpr(exprReader, myFunctionFactory).expr();
+            setDirectionTypes();
+            return expr();
+        }
+        return super.exprNil(exprInfo);
+    }
+
+    private void setDirectionTypes() {
+        if (allowsFollowing()) {
+            setExprTypes(ExprType.PRECEDING, ExprType.FOLLOWING);
+        } else {
+            setExprTypes(ExprType.PRECEDING);
+        }
+    }
+
+    @Override
+    public Statement nil() {
+        return boundStatement;
     }
 
     protected abstract boolean allowsFollowing();
-
-    private boolean isWord(ExprInfo exprInfo, String word) {
-        return exprInfo != null
-                && word.equals(exprInfo.getInfo().toUpperCase(Locale.ROOT));
-    }
 
     /**
      * 单个窗口帧边界，或者 BETWEEN 的第一边界。

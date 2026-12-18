@@ -21,16 +21,17 @@ public class LoadDataExpr extends SqlExpr {
             MyFunctionFactory myFunctionFactory
     ) {
         super(exprReader, myFunctionFactory);
-        setExprTypes(ExprType.LETTER);
+        setExprTypes(ExprType.LOAD);
     }
 
     @Override
-    protected Statement exprLetter(ExprInfo exprInfo) throws AntlrException {
-        consumeWord("LOAD");
+    protected Statement exprLoad(ExprInfo exprInfo) throws AntlrException {
+        push();
         consumeWord("DATA");
 
         ExprInfo priority = current();
-        if (acceptWord("LOW_PRIORITY") || acceptWord("CONCURRENT")) {
+        if (acceptType(ExprType.LOW_PRIORITY)
+                || acceptWord("CONCURRENT")) {
             loadDataStatement.setPriority(
                     priority.getInfo().toUpperCase(Locale.ROOT)
             );
@@ -39,7 +40,7 @@ public class LoadDataExpr extends SqlExpr {
             loadDataStatement.setLocal(true);
         }
 
-        consumeWord("INFILE");
+        consumeType(ExprType.INFILE, "LOAD DATA之后需要INFILE");
         loadDataStatement.setInfile(parseString("INFILE之后需要文件路径"));
 
         if (acceptType(ExprType.REPLACE)) {
@@ -49,7 +50,7 @@ public class LoadDataExpr extends SqlExpr {
         }
 
         consumeType(ExprType.INTO, "INFILE之后需要INTO TABLE");
-        consumeWord("TABLE");
+        consumeType(ExprType.TABLE, "INTO之后需要TABLE");
         Statement table = parseSymbol("INTO TABLE之后需要表名");
         if (acceptType(ExprType.PARTITION)) {
             TablePartitionStatement partition =
@@ -60,7 +61,7 @@ public class LoadDataExpr extends SqlExpr {
         }
         loadDataStatement.setTable(table);
 
-        if (isWord(current(), "CHARACTER")) {
+        if (isType(ExprType.CHARACTER)) {
             push();
             consumeType(ExprType.SET, "CHARACTER之后需要SET");
             loadDataStatement.setCharacterSet(
@@ -96,12 +97,11 @@ public class LoadDataExpr extends SqlExpr {
             loadDataStatement.setSetStatement(assignments);
             current = current();
         }
-        if (current != null
-                && current.getExprType() != ExprType.SEMICOLON
-                && current.getExprType() != ExprType.ACC) {
+        if (!isEnd()) {
             throw syntaxError(current, "LOAD DATA存在无法解析的选项");
         }
-        return loadDataStatement;
+        setExprTypes(ExprType.NIL);
+        return expr();
     }
 
     private void parseFieldsOptions() throws AntlrException {
@@ -114,41 +114,41 @@ public class LoadDataExpr extends SqlExpr {
         push();
         while (true) {
             current = current();
-            if (isWord(current, "TERMINATED")) {
+            if (isType(current, ExprType.TERMINATED)) {
                 if (loadDataStatement.getFieldsTerminatedBy() != null) {
                     throw syntaxError(current, "FIELDS TERMINATED BY重复定义");
                 }
                 push();
-                consumeWord("BY");
+                consumeType(ExprType.BY, "TERMINATED之后需要BY");
                 loadDataStatement.setFieldsTerminatedBy(
                         parseString("TERMINATED BY之后需要字符串")
                 );
-            } else if (isWord(current, "OPTIONALLY")) {
+            } else if (isType(current, ExprType.OPTIONALLY)) {
                 if (loadDataStatement.getEnclosedBy() != null) {
                     throw syntaxError(current, "ENCLOSED BY重复定义");
                 }
                 push();
-                consumeWord("ENCLOSED");
-                consumeWord("BY");
+                consumeType(ExprType.ENCLOSED, "OPTIONALLY之后需要ENCLOSED");
+                consumeType(ExprType.BY, "ENCLOSED之后需要BY");
                 loadDataStatement.setOptionallyEnclosed(true);
                 loadDataStatement.setEnclosedBy(
                         parseString("ENCLOSED BY之后需要字符")
                 );
-            } else if (isWord(current, "ENCLOSED")) {
+            } else if (isType(current, ExprType.ENCLOSED)) {
                 if (loadDataStatement.getEnclosedBy() != null) {
                     throw syntaxError(current, "ENCLOSED BY重复定义");
                 }
                 push();
-                consumeWord("BY");
+                consumeType(ExprType.BY, "ENCLOSED之后需要BY");
                 loadDataStatement.setEnclosedBy(
                         parseString("ENCLOSED BY之后需要字符")
                 );
-            } else if (isWord(current, "ESCAPED")) {
+            } else if (isType(current, ExprType.ESCAPED)) {
                 if (loadDataStatement.getEscapedBy() != null) {
                     throw syntaxError(current, "ESCAPED BY重复定义");
                 }
                 push();
-                consumeWord("BY");
+                consumeType(ExprType.BY, "ESCAPED之后需要BY");
                 loadDataStatement.setEscapedBy(
                         parseString("ESCAPED BY之后需要字符")
                 );
@@ -160,28 +160,28 @@ public class LoadDataExpr extends SqlExpr {
 
     private void parseLinesOptions() throws AntlrException {
         ExprInfo current = current();
-        if (!isWord(current, "LINES")) {
+        if (!isType(current, ExprType.LINES)) {
             return;
         }
         loadDataStatement.setLinesSpecified(true);
         push();
         while (true) {
             current = current();
-            if (isWord(current, "STARTING")) {
+            if (isType(current, ExprType.STARTING)) {
                 if (loadDataStatement.getLinesStartingBy() != null) {
                     throw syntaxError(current, "LINES STARTING BY重复定义");
                 }
                 push();
-                consumeWord("BY");
+                consumeType(ExprType.BY, "STARTING之后需要BY");
                 loadDataStatement.setLinesStartingBy(
                         parseString("LINES STARTING BY之后需要字符串")
                 );
-            } else if (isWord(current, "TERMINATED")) {
+            } else if (isType(current, ExprType.TERMINATED)) {
                 if (loadDataStatement.getLinesTerminatedBy() != null) {
                     throw syntaxError(current, "LINES TERMINATED BY重复定义");
                 }
                 push();
-                consumeWord("BY");
+                consumeType(ExprType.BY, "TERMINATED之后需要BY");
                 loadDataStatement.setLinesTerminatedBy(
                         parseString("LINES TERMINATED BY之后需要字符串")
                 );
@@ -207,7 +207,9 @@ public class LoadDataExpr extends SqlExpr {
         );
         push();
         current = current();
-        if (!isWord(current, "LINES") && !isWord(current, "ROWS")) {
+        if (current == null
+                || (current.getExprType() != ExprType.LINES
+                && current.getExprType() != ExprType.ROWS)) {
             throw syntaxError(current, "跳过的行数之后需要LINES或ROWS");
         }
         push();
@@ -283,6 +285,21 @@ public class LoadDataExpr extends SqlExpr {
 
     private ExprInfo current() {
         return exprReader.getLastInfo();
+    }
+
+    private boolean isType(ExprType expected) {
+        return isType(current(), expected);
+    }
+
+    private boolean isType(ExprInfo exprInfo, ExprType expected) {
+        return exprInfo != null && exprInfo.getExprType() == expected;
+    }
+
+    private boolean isEnd() {
+        ExprInfo current = current();
+        return current == null
+                || current.getExprType() == ExprType.SEMICOLON
+                || current.getExprType() == ExprType.ACC;
     }
 
     private boolean isWord(ExprInfo exprInfo, String word) {

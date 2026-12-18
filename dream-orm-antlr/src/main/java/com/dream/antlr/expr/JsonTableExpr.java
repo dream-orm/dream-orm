@@ -194,7 +194,8 @@ public class JsonTableExpr extends SqlExpr {
     ) throws AntlrException {
         while (true) {
             ExprInfo current = exprReader.getLastInfo();
-            if (isWord(current, "CHARACTER")) {
+            if (current != null
+                    && current.getExprType() == ExprType.CHARACTER) {
                 if (column.getCharacterSet() != null) {
                     throw syntaxError(current, "JSON_TABLE CHARACTER SET重复定义");
                 }
@@ -237,7 +238,8 @@ public class JsonTableExpr extends SqlExpr {
             } else if (isWord(current, "ERROR")) {
                 clause.setMode(JsonTableStatement.OnClauseStatement.Mode.ERROR);
                 push();
-            } else if (isWord(current, "DEFAULT")) {
+            } else if (current != null
+                    && current.getExprType() == ExprType.DEFAULT) {
                 clause.setMode(JsonTableStatement.OnClauseStatement.Mode.DEFAULT);
                 push();
                 clause.setValue(
@@ -252,7 +254,8 @@ public class JsonTableExpr extends SqlExpr {
             expect(ExprType.ON, "JSON_TABLE值之后需要ON");
             push();
             current = exprReader.getLastInfo();
-            if (isWord(current, "EMPTY")) {
+            if (current != null
+                    && current.getExprType() == ExprType.EMPTY) {
                 clause.setEvent(
                         JsonTableStatement.OnClauseStatement.Event.EMPTY
                 );

@@ -43,10 +43,48 @@ dream-orm 的基本策略是：**能无损改写就改写，不能保证语义�
 | `LOAD DATA INFILE` | 支持 | 拒绝 | 拒绝 | 拒绝 | 拒绝 | 拒绝 | 拒绝 | 拒绝 |
 | MySQL optimizer hint / 版本化注释 | 支持 | 拒绝 | 拒绝 | 拒绝 | 拒绝 | 拒绝 | 拒绝 | 拒绝 |
 | MySQL SELECT 修饰符 / `STRAIGHT_JOIN` | 支持 | 拒绝 | 拒绝 | 拒绝 | 拒绝 | 拒绝 | 拒绝 | 拒绝 |
+| 关系型 DDL（表、索引、数据库） | 支持 | 转换/部分 | 转换/部分 | 转换/部分 | 转换/部分 | 转换/部分 | 部分 | 拒绝 |
 
 `TABLE` 简写本身会被解析成普通 `SELECT * FROM` 查询，因此只要目标方言支持基础查询和分页，就可以继续输出。
 
 SQLite 支持 `OVER w`、`WINDOW w AS (...)` 和 `GROUPS` 窗口帧，但不支持在 `OVER (...)` 内继续继承基础命名窗口；`INSERT IGNORE` 会转换为 `INSERT OR IGNORE`，其他 MySQL 插入修饰符、行别名和 `ON DUPLICATE KEY UPDATE` 仍会明确拒绝。
+
+## DDL 兼容
+
+DDL 同样遵循“能无损转换就转换，否则明确拒绝”的策略。完整语法、类型映射和示例见 [DDL 语句](/reference/ddl)。
+
+| 能力 | MySQL | SQLite | PostgreSQL | Oracle | SQL Server | 达梦 | ClickHouse | 时序方言 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `CREATE TABLE` 与常见列/约束 | 支持 | 转换 | 转换 | 转换 | 转换 | 转换 | 拒绝 | 拒绝 |
+| 类型、自增与标识符转换 | 支持 | 转换 | 转换 | 转换 | 转换 | 转换 | 拒绝 | 拒绝 |
+| `ALTER TABLE` | 支持 | 单动作/部分 | 转换/部分拒绝 | 转换/部分拒绝 | 单动作/部分拒绝 | 单动作/部分拒绝 | 拒绝 | 拒绝 |
+| `CREATE / DROP INDEX` | 支持 | 转换 | 转换 | 转换 | 转换 | 转换 | 拒绝 | 拒绝 |
+| `DROP TABLE` | 支持 | 单表 | 支持 | 单表 | 单表 | 单表 | 单表 | 拒绝 |
+| `TRUNCATE TABLE` | 支持 | 拒绝，改用 `DELETE` | 支持 | 支持 | 支持 | 支持 | 支持 | 拒绝 |
+| `CREATE / DROP DATABASE` | 支持 | 拒绝 | 支持 | 拒绝 | 支持 | 拒绝 | 支持 | 拒绝 |
+| `CREATE TABLE ... LIKE` | 支持 | 拒绝 | 转换 `INCLUDING ALL` | 拒绝 | 拒绝 | 拒绝 | 拒绝 | 拒绝 |
+| `CREATE TABLE ... AS SELECT` | 支持 | 支持 | 支持 | 支持 | 拒绝 | 支持 | 拒绝（建表被禁用） | 拒绝 |
+| 表分区 `RANGE/LIST/HASH/KEY` | 支持 | 拒绝 | 拒绝 | 拒绝 | 拒绝 | 拒绝 | 拒绝 | 拒绝 |
+| `CREATE/ALTER/DROP VIEW` | 支持 | 部分 | 转换 | 转换 | 转换 | 转换 | 拒绝 | 拒绝 |
+| 函数/表达式索引 | 支持 | 支持 | 支持 | 支持 | 拒绝 | 拒绝 | 拒绝 | 拒绝 |
+| 生成列 | 支持 | 转换 | 仅 `STORED` | 仅虚拟列 | 转换 `PERSISTED` | 拒绝 | 拒绝 | 拒绝 |
+| `RENAME TABLE` / `RENAME INDEX` | 支持多表/原生 | 单表，索引拒绝 | `ALTER TABLE` / `ALTER INDEX` | 单表，`ALTER INDEX` | `sp_rename` 单动作 | 单表，`ALTER INDEX` | 拒绝 | 拒绝 |
+| MySQL 表选项、全文/空间索引、列位置 | 支持 | 拒绝 | 拒绝 | 拒绝 | 拒绝 | 拒绝 | 拒绝 | 拒绝 |
+
+补充说明：
+
+- PostgreSQL、Oracle、SQL Server 和达梦会转换常见列类型与自增语法；`COMMENT`、`UNSIGNED`、`ZEROFILL`、`CHARACTER SET`、`COLLATE` 等 MySQL 列修饰不会静默丢弃。
+- `DEFAULT`、`CHECK`、`ON UPDATE` 和生成列表达式使用 AST，会按目标方言转换函数和标识符。
+- MySQL/Native 保留函数索引表达式、索引选项、`CHECK ENFORCED`、视图 CHECK OPTION 和分区定义；其他关系方言拒绝不能等价映射的 MySQL 专属部分。
+- PostgreSQL 支持把 `MODIFY COLUMN` 拆分为 `ALTER COLUMN` 动作；PostgreSQL 的 `RENAME COLUMN` 不能与其它列动作合并，因此 `CHANGE COLUMN` 仍拒绝。
+- SQL Server 的列、表、索引重命名通过 `EXEC sp_rename` 输出。
+- PostgreSQL、Oracle 和达梦把 `ALTER VIEW` 转换为 `CREATE OR REPLACE VIEW`；SQL Server 保留 `ALTER VIEW`；SQLite 只支持普通创建和删除视图。
+- SQLite 会把 `AUTO_INCREMENT` 改写为 `INTEGER PRIMARY KEY AUTOINCREMENT`，只支持单列整数主键自增。
+- Oracle 11g 拒绝 `AUTO_INCREMENT`；Oracle、达梦拒绝外键 `ON UPDATE`。
+- SQL Server `ToSQLServer08` 会关闭 2016 才引入的 `DROP ... IF EXISTS`。
+- ClickHouse 建表必须显式声明 MergeTree 等引擎和排序键，因此只开放数据库 DDL、单表删除和截断，MySQL 式建表/改表/索引明确拒绝。
+- DDL 的目标表和重命名涉及的旧/新表会进入扫描结果，执行后按表清理查询缓存。
+- MySQL 8.4 与 PostgreSQL 16 的真实 DDL 行为由可选的 Testcontainers 集成测试验证。
 
 ## 表达式兼容矩阵
 
@@ -148,6 +186,8 @@ ToMySQL
 | `LATERAL`、`JSON_TABLE` / `JSON_VALUE`、`VALUES ROW` | 拒绝 | 拒绝 |
 | `SELECT ... INTO`、`LOAD DATA INFILE`、MySQL `PARTITION` 表选择 | 拒绝 | 拒绝 |
 | `XOR`、`BINARY`、`COLLATE`、JSON 路径运算符、`CAST AS JSON`、特殊 MySQL 字面量 | 拒绝 | 拒绝 |
+| `CREATE TABLE`、`ALTER TABLE`、`CREATE/DROP INDEX` | 拒绝，需使用分析库原生 DDL | 拒绝，需使用分析库原生 DDL |
+| `CREATE/DROP DATABASE`、单表 `DROP TABLE`、`TRUNCATE TABLE` | 支持 | 支持 |
 
 基础 `UPDATE` 和 `DELETE` 的 SQL 结构可以翻译，但是否可执行取决于模型表、Primary Key / Unique Key / Aggregate Key 等表设计。Doris、StarRocks 不应被当作具备完整 OLTP 事务语义的 MySQL 替代品。
 
@@ -157,7 +197,7 @@ ToMySQL
 
 ### TDengine
 
-`ToTdEngine` 在通用查询渲染上增加 TDengine 分区、窗口、`SLIMIT`、`USING ... TAGS(...)` 等输出。详见 [TDengine 时序库](/expand/tdengine)。
+`ToTdEngine` 在通用查询渲染上增加 TDengine 分区、窗口、`SLIMIT`、`USING ... TAGS(...)` 等输出，但不翻译 MySQL 关系型 DDL。详见 [TDengine 时序库](/expand/tdengine)。
 
 ### Apache IoTDB
 

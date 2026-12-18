@@ -45,8 +45,14 @@ public class SelectExpr extends HelperExpr {
                 push();
             } else if (current.getExprType() == ExprType.ALL) {
                 push();
-            } else if (isWord(current, "DISTINCTROW")) {
+            } else if (current.getExprType() == ExprType.DISTINCTROW) {
                 selectStatement.setDistinct(true);
+                push();
+            } else if (current.getExprType() == ExprType.HIGH_PRIORITY
+                    || current.getExprType() == ExprType.STRAIGHT_JOIN) {
+                selectStatement.addModifier(
+                        current.getInfo().toUpperCase(Locale.ROOT)
+                );
                 push();
             } else if (isSelectModifier(current)) {
                 selectStatement.addModifier(
@@ -80,11 +86,6 @@ public class SelectExpr extends HelperExpr {
             default:
                 return false;
         }
-    }
-
-    private boolean isWord(ExprInfo exprInfo, String word) {
-        return exprInfo != null
-                && word.equalsIgnoreCase(exprInfo.getInfo());
     }
 
     @Override

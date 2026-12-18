@@ -8,6 +8,7 @@ import com.dream.antlr.util.AntlrUtil;
 
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -1025,5 +1026,312 @@ public class ToOracle extends ToPubSQL {
                 + (statement.getColumns() != null
                 ? toStr(statement.getColumns(), assist, invokerList)
                 : "");
+    }
+
+    /*
+     * DDL 以 Oracle 12c 为基线。Oracle 11g 会继续继承这里的常见语法，
+     * 并在 ToOracle11 中关闭 12c 才支持的 IDENTITY 能力。
+     */
+    @Override
+    protected boolean ddlStandardSupported() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlSupportsRenameColumn() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlSupportsRenameTable() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlSupportsTruncate() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlSupportsModifyColumn() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlSupportsDropPrimaryKey() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlSupportsCreateView() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlSupportsAlterView() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlSupportsReplaceView() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlSupportsViewCheckOption() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlSupportsDropView() {
+        return true;
+    }
+
+    @Override
+    protected String ddlViewAlterPrefix() {
+        return "CREATE OR REPLACE VIEW ";
+    }
+
+    @Override
+    protected String ddlViewCheckOptionSuffix(String checkOption)
+            throws AntlrException {
+        if ("LOCAL".equals(checkOption)) {
+            throw ddlUnsupported("VIEW LOCAL CHECK OPTION");
+        }
+        return " WITH CHECK OPTION";
+    }
+
+    @Override
+    protected boolean ddlSupportsRenameIndex() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlSupportsIndexExpression() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlSupportsDropForeignKey() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlDropForeignKeyAsConstraint() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlSupportsMultipleAlterActions() {
+        return true;
+    }
+
+    @Override
+    protected String ddlAlterActionSeparator() {
+        return " ";
+    }
+
+    @Override
+    protected String ddlAddColumnKeyword() {
+        return "ADD";
+    }
+
+    @Override
+    protected String renderAlterTable(
+            DdlStatement statement,
+            Assist assist,
+            List<Invoker> invokerList
+    ) throws AntlrException {
+        boolean hasRenameIndex = containsAlterAction(
+                statement,
+                DdlStatement.AlterAction.Type.RENAME_INDEX
+        );
+        if (hasRenameIndex) {
+            if (statement.getAlterActions().size() != 1) {
+                throw ddlUnsupported("ALTER INDEX与其它ALTER TABLE动作混用");
+            }
+            DdlStatement.AlterAction action =
+                    statement.getAlterActions().get(0);
+            if (!(action.getNewName() instanceof SymbolStatement)) {
+                throw ddlUnsupported("带模式的索引新名称");
+            }
+            return "ALTER INDEX "
+                    + toStr(action.getName(), assist, invokerList)
+                    + " RENAME TO "
+                    + toStr(action.getNewName(), assist, invokerList);
+        }
+        return super.renderAlterTable(statement, assist, invokerList);
+    }
+
+    private boolean containsAlterAction(
+            DdlStatement statement,
+            DdlStatement.AlterAction.Type type
+    ) {
+        for (DdlStatement.AlterAction action
+                : statement.getAlterActions()) {
+            if (action.getType() == type) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    @Override
+    protected String renderModifyColumn(
+            DdlStatement.AlterAction action,
+            Assist assist,
+            List<Invoker> invokerList
+    ) throws AntlrException {
+        if (action.getPosition() != null) {
+            throw ddlUnsupported("ALTER TABLE列位置");
+        }
+        for (DdlStatement.ColumnModifier modifier
+                : action.getColumn().getModifiers()) {
+            if (modifier.getType()
+                    == DdlStatement.ColumnModifier.Type.AUTO_INCREMENT
+                    || modifier.getType()
+                    == DdlStatement.ColumnModifier.Type.PRIMARY_KEY
+                    || modifier.getType()
+                    == DdlStatement.ColumnModifier.Type.UNIQUE
+                    || modifier.getType()
+                    == DdlStatement.ColumnModifier.Type.CHECK
+                    || modifier.getType()
+                    == DdlStatement.ColumnModifier.Type.REFERENCES) {
+                throw ddlUnsupported(
+                        "ALTER TABLE MODIFY列修饰" + modifier.getType()
+                );
+            }
+        }
+        return "MODIFY (" + renderColumn(action.getColumn(), assist, invokerList) + ")";
+    }
+
+    @Override
+    protected String ddlTypeName(String typeName) throws AntlrException {
+        String upper = typeName.toUpperCase(Locale.ROOT);
+        switch (upper) {
+            case "VARCHAR":
+            case "CHARACTER VARYING":
+                return "VARCHAR2";
+            case "NVARCHAR":
+            case "NATIONAL VARCHAR":
+                return "NVARCHAR2";
+            case "CHARACTER":
+                return "CHAR";
+            case "BOOLEAN":
+            case "BOOL":
+                return "NUMBER(1)";
+            case "TINYINT":
+                return "NUMBER(3)";
+            case "SMALLINT":
+                return "NUMBER(5)";
+            case "MEDIUMINT":
+                return "NUMBER(8)";
+            case "INT":
+            case "INTEGER":
+                return "NUMBER(10)";
+            case "BIGINT":
+                return "NUMBER(19)";
+            case "YEAR":
+                return "NUMBER(4)";
+            case "DECIMAL":
+            case "DEC":
+            case "NUMERIC":
+                return "NUMBER";
+            case "DOUBLE":
+            case "DOUBLE PRECISION":
+            case "REAL":
+                return "BINARY_DOUBLE";
+            case "DATETIME":
+                return "TIMESTAMP";
+            case "TINYTEXT":
+            case "TEXT":
+            case "MEDIUMTEXT":
+            case "LONGTEXT":
+                return "CLOB";
+            case "TINYBLOB":
+            case "BLOB":
+            case "MEDIUMBLOB":
+            case "LONGBLOB":
+                return "BLOB";
+            case "BINARY":
+            case "VARBINARY":
+                return "RAW";
+            case "TIME":
+            case "JSON":
+            case "BIT":
+            case "ENUM":
+            case "SET":
+                throw ddlUnsupported("列类型" + typeName);
+            default:
+                return typeName;
+        }
+    }
+
+    @Override
+    protected String ddlTypeSuffix(String typeName, String suffix) {
+        switch (typeName.toUpperCase(Locale.ROOT)) {
+            case "BOOLEAN":
+            case "BOOL":
+            case "TINYINT":
+            case "SMALLINT":
+            case "MEDIUMINT":
+            case "INT":
+            case "INTEGER":
+            case "BIGINT":
+            case "YEAR":
+            case "DOUBLE":
+            case "DOUBLE PRECISION":
+            case "REAL":
+            case "TINYTEXT":
+            case "TEXT":
+            case "MEDIUMTEXT":
+            case "LONGTEXT":
+            case "TINYBLOB":
+            case "BLOB":
+            case "MEDIUMBLOB":
+            case "LONGBLOB":
+                return "";
+            default:
+                return suffix;
+        }
+    }
+
+    @Override
+    protected String ddlAutoIncrementClause() throws AntlrException {
+        return " GENERATED BY DEFAULT ON NULL AS IDENTITY";
+    }
+
+    @Override
+    protected String renderDdlGeneratedColumnModifier(
+            DdlStatement.ColumnModifier modifier,
+            Assist assist,
+            List<Invoker> invokerList
+    ) throws AntlrException {
+        if ("STORED".equals(modifier.getStorage())) {
+            throw ddlUnsupported("生成列STORED");
+        }
+        return " GENERATED ALWAYS AS "
+                + toStr(modifier.getExpression(), assist, invokerList);
+    }
+
+    @Override
+    protected boolean ddlAutoIncrementBeforeModifiers() {
+        return true;
+    }
+
+    @Override
+    protected String ddlForeignKeyAction(String event, String action)
+            throws AntlrException {
+        if ("UPDATE".equals(event)) {
+            throw ddlUnsupported("外键ON UPDATE");
+        }
+        if ("RESTRICT".equals(action) || "NO ACTION".equals(action)) {
+            // Oracle 默认即 NO ACTION，不输出该动作即可保持语义。
+            return null;
+        }
+        if ("CASCADE".equals(action) || "SET NULL".equals(action)) {
+            return action;
+        }
+        throw ddlUnsupported("外键动作" + action);
     }
 }

@@ -188,6 +188,25 @@ AccountView selectWithTimeout(@Param("id") long id);
 
 属性名是 `timeOut`，不是 `timeout`。
 
+### 5.1 执行 DDL
+
+`@Sql` 也可以声明 DDL。返回值使用 `int`，并继续走方言翻译、Command 扫描和缓存清理：
+
+```java
+@Sql("CREATE TABLE `account`("
+        + "`id` BIGINT AUTO_INCREMENT PRIMARY KEY,"
+        + "`name` VARCHAR(64) NOT NULL)")
+int createAccountTable();
+
+@Sql("ALTER TABLE `account` ADD COLUMN `email` VARCHAR(128)")
+int addEmailColumn();
+
+@Sql("CREATE INDEX `idx_account_name` ON `account`(`name`)")
+int createNameIndex();
+```
+
+完整语法和各方言边界见 [DDL 语句](/reference/ddl)。
+
 ## 6. @* 列推导
 
 ### 6.1 单表

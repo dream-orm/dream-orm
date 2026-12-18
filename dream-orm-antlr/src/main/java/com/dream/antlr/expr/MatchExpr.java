@@ -8,8 +8,6 @@ import com.dream.antlr.read.ExprReader;
 import com.dream.antlr.smt.MatchStatement;
 import com.dream.antlr.smt.Statement;
 
-import java.util.Locale;
-
 /**
  * MySQL MATCH(columns) AGAINST(expr [modifier]) 解析器。
  */
@@ -51,17 +49,19 @@ public class MatchExpr extends SqlExpr {
             modifier.append("IN ");
             push();
             current = exprReader.getLastInfo();
-            if (isWord(current, "NATURAL")) {
+            if (current != null
+                    && current.getExprType() == ExprType.NATURAL) {
                 modifier.append("NATURAL ");
-                consumeKeyword(current, "NATURAL");
-                consumeKeyword(exprReader.getLastInfo(), "LANGUAGE");
+                consumeType(ExprType.NATURAL);
+                consumeType(ExprType.LANGUAGE);
                 modifier.append("LANGUAGE ");
-                consumeKeyword(exprReader.getLastInfo(), "MODE");
+                consumeType(ExprType.MODE);
                 modifier.append("MODE");
-            } else if (isWord(current, "BOOLEAN")) {
+            } else if (current != null
+                    && current.getExprType() == ExprType.BOOLEAN) {
                 modifier.append("BOOLEAN ");
-                consumeKeyword(current, "BOOLEAN");
-                consumeKeyword(exprReader.getLastInfo(), "MODE");
+                consumeType(ExprType.BOOLEAN);
+                consumeType(ExprType.MODE);
                 modifier.append("MODE");
             } else {
                 throw syntaxError(current, "IN之后需要NATURAL LANGUAGE或BOOLEAN");
@@ -74,9 +74,9 @@ public class MatchExpr extends SqlExpr {
             }
             modifier.append("WITH ");
             push();
-            consumeKeyword(exprReader.getLastInfo(), "QUERY");
+            consumeType(ExprType.QUERY);
             modifier.append("QUERY ");
-            consumeKeyword(exprReader.getLastInfo(), "EXPANSION");
+            consumeType(ExprType.EXPANSION);
             modifier.append("EXPANSION");
             current = exprReader.getLastInfo();
         }
@@ -87,17 +87,12 @@ public class MatchExpr extends SqlExpr {
         return modifier.length() == 0 ? null : modifier.toString();
     }
 
-    private void consumeKeyword(ExprInfo current, String keyword)
-            throws AntlrException {
-        if (!isWord(current, keyword)) {
-            throw syntaxError(current, "此处需要" + keyword);
+    private void consumeType(ExprType type) throws AntlrException {
+        ExprInfo current = exprReader.getLastInfo();
+        if (current == null || current.getExprType() != type) {
+            throw syntaxError(current, "此处需要" + type.name());
         }
         push();
-    }
-
-    private boolean isWord(ExprInfo exprInfo, String word) {
-        return exprInfo != null
-                && word.equals(exprInfo.getInfo().toUpperCase(Locale.ROOT));
     }
 
     private AntlrException syntaxError(ExprInfo exprInfo, String message) {

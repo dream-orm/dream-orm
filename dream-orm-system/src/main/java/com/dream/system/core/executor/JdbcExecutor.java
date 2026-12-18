@@ -39,6 +39,11 @@ public class JdbcExecutor implements Executor {
                     return query(statement, mappedStatement, session);
                 case UPDATE:
                 case DELETE:
+                case CREATE:
+                case ALTER:
+                case RENAME:
+                case TRUNCATE:
+                case DROP:
                     return update(statement, mappedStatement, session);
                 case INSERT:
                     return insert(statement, mappedStatement, session);

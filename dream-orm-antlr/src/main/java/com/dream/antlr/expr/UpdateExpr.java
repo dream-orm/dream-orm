@@ -7,8 +7,6 @@ import com.dream.antlr.factory.MyFunctionFactory;
 import com.dream.antlr.read.ExprReader;
 import com.dream.antlr.smt.*;
 
-import java.util.Locale;
-
 /**
  * UPDATE 语句解析器。
  * 覆盖 MySQL 修饰符、多表 JOIN、SET 赋值、WHERE、ORDER BY 和 LIMIT。
@@ -35,7 +33,7 @@ public class UpdateExpr extends HelperExpr {
             current = exprReader.getLastInfo();
         }
         while (current != null) {
-            if (isWord(current, "LOW_PRIORITY")) {
+            if (current.getExprType() == ExprType.LOW_PRIORITY) {
                 updateStatement.setLowPriority(true);
                 push();
                 current = exprReader.getLastInfo();
@@ -56,12 +54,6 @@ public class UpdateExpr extends HelperExpr {
         setExprTypes(ExprType.SET);
         return expr();
     }
-
-    private boolean isWord(ExprInfo exprInfo, String word) {
-        return exprInfo != null
-                && word.equals(exprInfo.getInfo().toUpperCase(Locale.ROOT));
-    }
-
 
     @Override
     protected Statement exprSet(ExprInfo exprInfo) throws AntlrException {

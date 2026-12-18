@@ -13,6 +13,14 @@ import java.util.List;
  * 在 Oracle 公共转换规则上改用 ROWNUM 分页，并拒绝其不支持的命名窗口和 SKIP LOCKED。
  */
 public class ToOracle11 extends ToOracle {
+    /**
+     * Oracle 11g 没有原生 IDENTITY 列，不能把 MySQL AUTO_INCREMENT 静默转换为 12c 语法。
+     */
+    @Override
+    protected String ddlAutoIncrementClause() throws AntlrException {
+        throw ddlUnsupported("AUTO_INCREMENT");
+    }
+
     @Override
     protected void checkNamedWindows() throws AntlrException {
         throw new AntlrException(getName() + "方言不支持命名窗口");

@@ -75,6 +75,7 @@ const sidebar: DefaultTheme.Sidebar = {
     '/reference/': [
         group('SQL 参考', [
             ['MySQL 风格 SQL', '/reference/sql-compatibility'],
+            ['DDL 语句', '/reference/ddl'],
             ['方言兼容矩阵', '/reference/dialect-matrix'],
             ['SQL 函数参考', '/reference/sql-functions'],
             ['类型处理器', '/reference/type-handler']

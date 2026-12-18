@@ -26,6 +26,7 @@
 ## 核心能力
 
 - **SQL 方言翻译**：以 MySQL 语法描述查询，统一转换为 SQLite、PostgreSQL、Oracle、SQL Server、达梦、ClickHouse、Doris、StarRocks、IoTDB 或 TDengine 方言。
+- **DDL 支持**：支持 MySQL 风格的建表、改表、重命名、删表、截断、索引、视图、分区和数据库 DDL；`DEFAULT`、`CHECK`、生成列、索引表达式、视图查询与 CTAS 复用 SQL AST，可经 `Session`、`@Mapper` 及缓存治理链路执行，并按目标数据库能力转换或明确拒绝。
 - **统一 SQL 执行链路**：Mapper、模板、Flex 链式 API 与原生 JDBC 共用 SQL 解析、参数绑定、执行、映射和事务能力。
 - **轻量内核**：核心解析、模板和系统模块不依赖 Spring、MyBatis 等第三方运行时库，容器能力由独立 starter 提供。
 - **多种开发方式**：支持 `@Mapper` 接口、`TemplateMapper`、编译期生成的链式字段 API，以及 `JdbcMapper` 原生 SQL。
@@ -241,6 +242,7 @@ List<String> selectNames(@Param("age") int age);
 - **表达式与提示**：支持 MySQL 十六进制/位/字符集引导字面量、`LIKE ... ESCAPE`、`NOT BETWEEN`、`NOT REGEXP`、`SOUNDS LIKE`、`MEMBER OF`、行值比较、量词比较 `ANY` / `SOME` / `ALL`、组合 `INTERVAL` 单位、`BINARY expr`、`expr COLLATE collation`、MySQL optimizer hints `/*+ ... */` 与版本化注释 `/*! ... */`；普通 `/* ... */` 块注释会在解析时安全忽略。
 - **窗口函数**：支持 `PARTITION BY`、`ORDER BY` 以及完整的 `ROWS` / `RANGE` / `GROUPS` 帧、`BETWEEN ... AND ...`、`UNBOUNDED`、`CURRENT ROW` 和绑定参数偏移量。
 - **更新与删除**：支持 `LOW_PRIORITY` / `IGNORE` / `QUICK`、表分区选择、多表 `UPDATE ... JOIN ... SET`、`UPDATE ... ORDER BY ... LIMIT`、单表 `DELETE ... ORDER BY ... LIMIT`，以及 `DELETE targets FROM ...`、`DELETE FROM targets USING ...`。
+- **DDL**：支持 `CREATE` / `ALTER` / `RENAME` / `DROP` / `TRUNCATE TABLE`、`CREATE TABLE ... LIKE/AS SELECT`、分区、视图、函数索引、索引选项、数据库语句和 `ALTER TABLE ALGORITHM/LOCK`，覆盖约束、CHECK ENFORCED、自增、生成列与表达式 AST；跨方言时转换可等价语法，MySQL 专属能力在不适用的方言中明确拒绝。
 - **批量导入与查询导出**：支持 `LOAD DATA [LOW_PRIORITY | CONCURRENT] [LOCAL] INFILE`、`REPLACE` / `IGNORE`、导入分区、`CHARACTER SET`、`FIELDS` / `LINES` 格式、`IGNORE ... LINES/ROWS`、列清单和 `SET`；`SELECT ... INTO` 支持用户变量、`OUTFILE`、`DUMPFILE` 及导出格式选项。
 - **MySQL 运算符**：支持 `DIV`、`<=>`、`REGEXP` / `RLIKE`、`XOR`、`&&`、`||`、一元 `!`，以及 JSON 路径运算符 `->`、`->>` 和 `CAST(... AS JSON)`。
 - **查询锁**：支持 `FOR SHARE`、旧式 `LOCK IN SHARE MODE`、`FOR UPDATE OF table`、`NOWAIT` 和 `SKIP LOCKED`。
@@ -366,6 +368,7 @@ mvn -Pspring-boot-4 -pl dream-orm-tests -am \
 - [测试指南](doc/guide/testing.md)
 - [组合场景](doc/guide/scenarios.md)
 - [MySQL 风格 SQL 兼容](doc/reference/sql-compatibility.md)
+- [DDL 语句](doc/reference/ddl.md)
 - [方言兼容矩阵](doc/reference/dialect-matrix.md)
 - [SQL 函数参考](doc/reference/sql-functions.md)
 - [全量注解索引](doc/reference/annotations-index.md)

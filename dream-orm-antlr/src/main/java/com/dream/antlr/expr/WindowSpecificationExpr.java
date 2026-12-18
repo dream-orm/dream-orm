@@ -71,10 +71,10 @@ public class WindowSpecificationExpr extends SqlExpr {
         if (exprInfo == null) {
             return false;
         }
-        String word = exprInfo.getInfo();
-        return "ROWS".equalsIgnoreCase(word)
-                || "RANGE".equalsIgnoreCase(word)
-                || "GROUPS".equalsIgnoreCase(word);
+        ExprType type = exprInfo.getExprType();
+        return type == ExprType.ROWS
+                || type == ExprType.RANGE
+                || type == ExprType.GROUPS;
     }
 
     private Statement toSymbol(ExprInfo exprInfo) {

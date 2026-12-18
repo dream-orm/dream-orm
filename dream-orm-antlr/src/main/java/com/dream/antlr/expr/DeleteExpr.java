@@ -7,8 +7,6 @@ import com.dream.antlr.factory.MyFunctionFactory;
 import com.dream.antlr.read.ExprReader;
 import com.dream.antlr.smt.*;
 
-import java.util.Locale;
-
 /**
  * DELETE 语句解析器。
  * 覆盖 MySQL 单表、多表、FROM/USING、分区表、修饰符、排序和 LIMIT 删除形式。
@@ -35,11 +33,11 @@ public class DeleteExpr extends HelperExpr {
             current = exprReader.getLastInfo();
         }
         while (current != null) {
-            if (isWord(current, "LOW_PRIORITY")) {
+            if (current.getExprType() == ExprType.LOW_PRIORITY) {
                 deleteStatement.setLowPriority(true);
                 push();
                 current = exprReader.getLastInfo();
-            } else if (isWord(current, "QUICK")) {
+            } else if (current.getExprType() == ExprType.QUICK) {
                 deleteStatement.setQuick(true);
                 push();
                 current = exprReader.getLastInfo();
@@ -115,11 +113,6 @@ public class DeleteExpr extends HelperExpr {
                 new BraceExpr(exprReader, myFunctionFactory).expr()
         );
         return tablePartitionStatement;
-    }
-
-    private boolean isWord(ExprInfo exprInfo, String word) {
-        return exprInfo != null
-                && word.equals(exprInfo.getInfo().toUpperCase(Locale.ROOT));
     }
 
     private void setMultiTableDelete(

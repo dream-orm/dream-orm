@@ -1926,4 +1926,1427 @@ public class ToNativeSQL extends ToSQL {
     public String toString(FunctionStatement.ReturnParameterStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
         return toStr(statement.getParamsStatement(), assist, invokerList);
     }
+
+    @Override
+    protected String toString(
+            DdlStatement statement,
+            Assist assist,
+            List<Invoker> invokerList
+    ) throws AntlrException {
+        switch (statement.getKind()) {
+            case CREATE_DATABASE:
+                return renderCreateDatabase(statement, assist, invokerList);
+            case DROP_DATABASE:
+                return renderDropDatabase(statement, assist, invokerList);
+            case CREATE_TABLE:
+                return renderCreateTable(statement, assist, invokerList);
+            case ALTER_TABLE:
+                return renderAlterTable(statement, assist, invokerList);
+            case DROP_TABLE:
+                return renderDropTable(statement, assist, invokerList);
+            case TRUNCATE_TABLE:
+                return renderTruncateTable(statement, assist, invokerList);
+            case CREATE_INDEX:
+                return renderCreateIndex(statement, assist, invokerList);
+            case DROP_INDEX:
+                return renderDropIndex(statement, assist, invokerList);
+            case RENAME_TABLE:
+                return renderRenameTable(statement, assist, invokerList);
+            case CREATE_VIEW:
+                return renderCreateView(statement, assist, invokerList);
+            case ALTER_VIEW:
+                return renderAlterView(statement, assist, invokerList);
+            case DROP_VIEW:
+                return renderDropView(statement, assist, invokerList);
+            case ALTER_DATABASE:
+                return renderAlterDatabase(statement, assist, invokerList);
+            default:
+                throw new AntlrException("不支持的DDL语句：" + statement.getKind());
+        }
+    }
+
+    protected String renderCreateDatabase(
+            DdlStatement statement,
+            Assist assist,
+            List<Invoker> invokerList
+    ) throws AntlrException {
+        if (!ddlSupportsDatabaseDdl()) {
+            throw ddlUnsupported("CREATE DATABASE");
+        }
+        StringBuilder builder = new StringBuilder("CREATE DATABASE ");
+        if (statement.isIfNotExists()) {
+            if (!ddlSupportsCreateDatabaseIfNotExists()) {
+                throw ddlUnsupported("CREATE DATABASE IF NOT EXISTS");
+            }
+            builder.append("IF NOT EXISTS ");
+        }
+        builder.append(toStr(statement.getName(), assist, invokerList));
+        appendTableOptions(builder, statement, assist, invokerList);
+        return builder.toString();
+    }
+
+    protected String renderDropDatabase(
+            DdlStatement statement,
+            Assist assist,
+            List<Invoker> invokerList
+    ) throws AntlrException {
+        if (!ddlSupportsDatabaseDdl()) {
+            throw ddlUnsupported("DROP DATABASE");
+        }
+        StringBuilder builder = new StringBuilder("DROP DATABASE ");
+        if (statement.isIfExists()) {
+            if (!ddlSupportsIfExists()) {
+                throw ddlUnsupported("DROP DATABASE IF EXISTS");
+            }
+            builder.append("IF EXISTS ");
+        }
+        builder.append(toStr(statement.getName(), assist, invokerList));
+        return builder.toString();
+    }
+
+    protected String renderCreateTable(
+            DdlStatement statement,
+            Assist assist,
+            List<Invoker> invokerList
+    ) throws AntlrException {
+        if (!ddlSupportsCreateTable()) {
+            throw ddlUnsupported("CREATE TABLE");
+        }
+        StringBuilder builder = new StringBuilder("CREATE ");
+        if (statement.isTemporary()) {
+            if (!ddlSupportsTemporaryCreateTable()) {
+                throw ddlUnsupported("CREATE TEMPORARY TABLE");
+            }
+            builder.append("TEMPORARY ");
+        }
+        builder.append("TABLE ");
+        if (statement.isIfNotExists()) {
+            if (!ddlSupportsIfNotExists()) {
+                throw ddlUnsupported("CREATE TABLE IF NOT EXISTS");
+            }
+            builder.append("IF NOT EXISTS ");
+        }
+        builder.append(toStr(statement.getName(), assist, invokerList));
+        if (statement.getSourceTable() != null) {
+            if (!ddlSupportsCreateTableLike()) {
+                throw ddlUnsupported("CREATE TABLE LIKE");
+            }
+            builder.append(
+                    ddlCreateTableLikeSuffix(
+                            statement.getSourceTable(),
+                            assist,
+                            invokerList
+                    )
+            );
+            return builder.toString();
+        }
+        if (statement.getQuery() != null) {
+            if (!ddlSupportsCreateTableAsSelect()) {
+                throw ddlUnsupported("CREATE TABLE AS SELECT");
+            }
+            appendTableOptions(builder, statement, assist, invokerList);
+            appendPartitioning(builder, statement, assist, invokerList);
+            builder.append(" AS ")
+                    .append(toStr(statement.getQuery(), assist, invokerList));
+            return builder.toString();
+        }
+        builder.append('(');
+        boolean first = true;
+        for (DdlStatement.ColumnDefinition column : statement.getColumns()) {
+            if (!first) {
+                builder.append(',');
+            }
+            first = false;
+            builder.append(renderColumn(
+                    statement,
+                    column,
+                    assist,
+                    invokerList
+            ));
+        }
+        for (DdlStatement.TableConstraint constraint : statement.getConstraints()) {
+            if (ddlSkipConstraint(statement, constraint)) {
+                continue;
+            }
+            if (!first) {
+                builder.append(',');
+            }
+            first = false;
+            builder.append(renderConstraint(constraint, assist, invokerList));
+        }
+        builder.append(')');
+        appendTableOptions(builder, statement, assist, invokerList);
+        appendPartitioning(builder, statement, assist, invokerList);
+        return builder.toString();
+    }
+
+    protected void appendPartitioning(
+            StringBuilder builder,
+            DdlStatement statement,
+            Assist assist,
+            List<Invoker> invokerList
+    ) throws AntlrException {
+        DdlStatement.Partitioning partitioning =
+                statement.getPartitioning();
+        if (partitioning == null) {
+            return;
+        }
+        if (!ddlSupportsPartitioning()) {
+            throw ddlUnsupported("CREATE TABLE分区定义");
+        }
+        builder.append(" PARTITION BY ").append(partitioning.getType());
+        if (partitioning.getExpression() == null) {
+            builder.append("()");
+        } else {
+            builder.append(' ')
+                    .append(toStr(
+                            partitioning.getExpression(),
+                            assist,
+                            invokerList
+                    ));
+        }
+        if (partitioning.getPartitions() != null) {
+            builder.append(" PARTITIONS ")
+                    .append(partitioning.getPartitions());
+        }
+        if (partitioning.getDefinitions().isEmpty()) {
+            return;
+        }
+        builder.append(" (");
+        for (int i = 0; i < partitioning.getDefinitions().size(); i++) {
+            if (i > 0) {
+                builder.append(',');
+            }
+            DdlStatement.PartitionDefinition definition =
+                    partitioning.getDefinitions().get(i);
+            builder.append("PARTITION ")
+                    .append(toStr(
+                            definition.getName(),
+                            assist,
+                            invokerList
+                    ))
+                    .append(" VALUES ");
+            if ("LESS_THAN".equals(definition.getClauseType())) {
+                builder.append("LESS THAN ");
+                if (definition.isMaxValue()) {
+                    builder.append("MAXVALUE");
+                } else {
+                    appendPartitionValues(
+                            builder,
+                            definition.getValues(),
+                            assist,
+                            invokerList
+                    );
+                }
+            } else {
+                builder.append("IN ");
+                appendPartitionValues(
+                        builder,
+                        definition.getValues(),
+                        assist,
+                        invokerList
+                );
+            }
+        }
+        builder.append(')');
+    }
+
+    protected void appendPartitionValues(
+            StringBuilder builder,
+            List<Statement> values,
+            Assist assist,
+            List<Invoker> invokerList
+    ) throws AntlrException {
+        builder.append('(');
+        for (int i = 0; i < values.size(); i++) {
+            if (i > 0) {
+                builder.append(',');
+            }
+            builder.append(toStr(values.get(i), assist, invokerList));
+        }
+        builder.append(')');
+    }
+
+    protected String renderColumn(
+            DdlStatement statement,
+            DdlStatement.ColumnDefinition column,
+            Assist assist,
+            List<Invoker> invokerList
+    ) throws AntlrException {
+        return renderColumn(column, assist, invokerList);
+    }
+
+    protected boolean ddlSkipConstraint(
+            DdlStatement statement,
+            DdlStatement.TableConstraint constraint
+    ) {
+        return false;
+    }
+
+    protected String renderColumn(
+            DdlStatement.ColumnDefinition column,
+            Assist assist,
+            List<Invoker> invokerList
+    ) throws AntlrException {
+        StringBuilder builder = new StringBuilder();
+        builder.append(toStr(column.getName(), assist, invokerList))
+                .append(' ')
+                .append(renderDdlType(column.getTypeDefinition()));
+        boolean autoIncrementBeforeModifiers = ddlAutoIncrementBeforeModifiers()
+                && hasColumnModifier(
+                        column,
+                        DdlStatement.ColumnModifier.Type.AUTO_INCREMENT
+                );
+        if (autoIncrementBeforeModifiers) {
+            builder.append(ddlAutoIncrementClause());
+        }
+        for (DdlStatement.ColumnModifier modifier : column.getModifiers()) {
+            if (autoIncrementBeforeModifiers
+                    && modifier.getType()
+                    == DdlStatement.ColumnModifier.Type.AUTO_INCREMENT) {
+                continue;
+            }
+            builder.append(renderDdlColumnModifier(
+                    modifier,
+                    column,
+                    assist,
+                    invokerList
+            ));
+        }
+        return builder.toString();
+    }
+
+    protected String renderDdlType(String typeDefinition) throws AntlrException {
+        int leftBrace = typeDefinition.indexOf('(');
+        String typeName;
+        String suffix;
+        if (leftBrace >= 0) {
+            typeName = typeDefinition.substring(0, leftBrace).trim();
+            suffix = typeDefinition.substring(leftBrace);
+        } else {
+            typeName = typeDefinition.trim();
+            suffix = "";
+        }
+        return ddlTypeName(typeName) + ddlTypeSuffix(typeName, suffix);
+    }
+
+    protected String renderDdlType(DdlStatement.TypeDefinition typeDefinition)
+            throws AntlrException {
+        String typeName = typeDefinition.getName();
+        return ddlTypeName(typeName)
+                + ddlTypeSuffix(typeName, typeDefinition.getArguments());
+    }
+
+    protected String renderDdlColumnModifier(
+            DdlStatement.ColumnModifier modifier,
+            DdlStatement.ColumnDefinition column,
+            Assist assist,
+            List<Invoker> invokerList
+    ) throws AntlrException {
+        switch (modifier.getType()) {
+            case NULL:
+                return " NULL";
+            case NOT_NULL:
+                return " NOT NULL";
+            case DEFAULT:
+                return " DEFAULT " + toStr(
+                        modifier.getExpression(),
+                        assist,
+                        invokerList
+                );
+            case AUTO_INCREMENT:
+                return ddlAutoIncrementClause();
+            case PRIMARY_KEY:
+                return " PRIMARY KEY";
+            case UNIQUE:
+                return " UNIQUE";
+            case COMMENT:
+                requireMysqlDdlModifier(modifier);
+                return " COMMENT " + modifier.getValue();
+            case COLLATE:
+                requireMysqlDdlModifier(modifier);
+                return " COLLATE " + modifier.getValue();
+            case CHARACTER_SET:
+                requireMysqlDdlModifier(modifier);
+                return " CHARACTER SET " + modifier.getValue();
+            case ON_UPDATE:
+                requireMysqlDdlModifier(modifier);
+                return " ON UPDATE " + toStr(
+                        modifier.getExpression(),
+                        assist,
+                        invokerList
+                );
+            case CHECK:
+                return " CHECK " + toStr(
+                        modifier.getExpression(),
+                        assist,
+                        invokerList
+                ) + renderCheckEnforced(modifier.getCheckEnforced());
+            case REFERENCES:
+                return renderColumnReference(
+                        modifier.getReference(),
+                        assist,
+                        invokerList
+                );
+            case UNSIGNED:
+                requireMysqlDdlModifier(modifier);
+                return " UNSIGNED";
+            case ZEROFILL:
+                requireMysqlDdlModifier(modifier);
+                return " ZEROFILL";
+            case BINARY:
+                requireMysqlDdlModifier(modifier);
+                return " BINARY";
+            case GENERATED:
+                return renderDdlGeneratedColumnModifier(
+                        modifier,
+                        assist,
+                        invokerList
+                );
+            default:
+                throw ddlUnsupported("列修饰" + modifier.getType());
+        }
+    }
+
+    protected String renderColumnReference(
+            DdlStatement.ColumnReference reference,
+            Assist assist,
+            List<Invoker> invokerList
+    ) throws AntlrException {
+        StringBuilder builder = new StringBuilder(" REFERENCES ")
+                .append(toStr(reference.getTable(), assist, invokerList))
+                .append('(')
+                .append(renderIndexColumns(
+                        reference.getColumns(),
+                        assist,
+                        invokerList
+                ))
+                .append(')');
+        if (reference.getOnDelete() != null) {
+            String action = ddlForeignKeyAction(
+                    "DELETE",
+                    reference.getOnDelete()
+            );
+            if (action != null) {
+                builder.append(" ON DELETE ").append(action);
+            }
+        }
+        if (reference.getOnUpdate() != null) {
+            String action = ddlForeignKeyAction(
+                    "UPDATE",
+                    reference.getOnUpdate()
+            );
+            if (action != null) {
+                builder.append(" ON UPDATE ").append(action);
+            }
+        }
+        return builder.toString();
+    }
+
+    protected String renderCheckEnforced(Boolean enforced)
+            throws AntlrException {
+        if (enforced == null) {
+            return "";
+        }
+        if (!ddlMysqlExtensions()) {
+            throw ddlUnsupported("CHECK约束的ENFORCED状态");
+        }
+        return enforced ? " ENFORCED" : " NOT ENFORCED";
+    }
+
+    protected void appendIndexOptions(
+            StringBuilder builder,
+            List<DdlStatement.TableOption> options
+    ) throws AntlrException {
+        appendIndexOptions(builder, options, true);
+    }
+
+    protected void appendIndexOptions(
+            StringBuilder builder,
+            List<DdlStatement.TableOption> options,
+            boolean includeUsing
+    ) throws AntlrException {
+        for (DdlStatement.TableOption option : options) {
+            if (!includeUsing && "USING".equals(option.getName())) {
+                continue;
+            }
+            if (!ddlMysqlExtensions()) {
+                throw ddlUnsupported("索引选项" + option.getName());
+            }
+            if ("USING".equals(option.getName())) {
+                builder.append(" USING ").append(option.getValue());
+            } else if ("VISIBLE".equals(option.getName())
+                    || "INVISIBLE".equals(option.getName())) {
+                builder.append(' ').append(option.getName());
+            } else if ("WITH PARSER".equals(option.getName())) {
+                builder.append(" WITH PARSER ").append(option.getValue());
+            } else if ("COMMENT".equals(option.getName())) {
+                builder.append(" COMMENT ").append(option.getValue());
+            } else {
+                builder.append(' ')
+                        .append(option.getName())
+                        .append('=')
+                        .append(option.getValue());
+            }
+        }
+    }
+
+    /**
+     * 渲染生成列。
+     *
+     * <p>默认实现保留 MySQL 语法；其他关系方言通过覆盖此方法转换。</p>
+     */
+    protected String renderDdlGeneratedColumnModifier(
+            DdlStatement.ColumnModifier modifier,
+            Assist assist,
+            List<Invoker> invokerList
+    ) throws AntlrException {
+        requireMysqlDdlModifier(modifier);
+        return " GENERATED ALWAYS AS "
+                + toStr(modifier.getExpression(), assist, invokerList)
+                + (modifier.getStorage() == null
+                ? ""
+                : " " + modifier.getStorage());
+    }
+
+    protected void requireMysqlDdlModifier(
+            DdlStatement.ColumnModifier modifier
+    ) throws AntlrException {
+        if (!ddlMysqlExtensions()) {
+            throw ddlUnsupported("列修饰" + modifier.getType());
+        }
+    }
+
+    protected boolean hasColumnModifier(
+            DdlStatement.ColumnDefinition column,
+            DdlStatement.ColumnModifier.Type type
+    ) {
+        for (DdlStatement.ColumnModifier modifier : column.getModifiers()) {
+            if (modifier.getType() == type) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    protected String renderConstraint(
+            DdlStatement.TableConstraint constraint,
+            Assist assist,
+            List<Invoker> invokerList
+    ) throws AntlrException {
+        StringBuilder builder = new StringBuilder();
+        if (constraint.getName() != null
+                && constraint.getType() != DdlStatement.TableConstraint.Type.INDEX) {
+            builder.append("CONSTRAINT ")
+                    .append(toStr(constraint.getName(), assist, invokerList))
+                    .append(' ');
+        }
+        switch (constraint.getType()) {
+            case PRIMARY_KEY:
+                builder.append("PRIMARY KEY (")
+                        .append(renderIndexColumns(constraint.getColumns(), assist, invokerList))
+                        .append(')');
+                appendIndexOptions(builder, constraint.getOptions());
+                break;
+            case UNIQUE:
+                builder.append("UNIQUE (")
+                        .append(renderIndexColumns(constraint.getColumns(), assist, invokerList))
+                        .append(')');
+                appendIndexOptions(builder, constraint.getOptions());
+                break;
+            case INDEX:
+                if (!ddlMysqlExtensions()) {
+                    throw ddlUnsupported("CREATE TABLE内嵌INDEX");
+                }
+                String name = constraint.getName() == null
+                        ? ""
+                        : toStr(constraint.getName(), assist, invokerList) + " ";
+                builder.append(constraint.getIndexType() == null
+                                ? "KEY"
+                                : constraint.getIndexType() + " KEY")
+                        .append(' ')
+                        .append(name)
+                        .append('(')
+                        .append(renderIndexColumns(constraint.getColumns(), assist, invokerList))
+                        .append(')');
+                appendIndexOptions(builder, constraint.getOptions());
+                break;
+            case FOREIGN_KEY:
+                builder.append("FOREIGN KEY (")
+                        .append(renderIndexColumns(constraint.getColumns(), assist, invokerList))
+                        .append(") REFERENCES ")
+                        .append(toStr(constraint.getReferenceTable(), assist, invokerList))
+                        .append('(')
+                        .append(renderIndexColumns(constraint.getReferenceColumns(), assist, invokerList))
+                        .append(')');
+                if (constraint.getOnDelete() != null) {
+                    String action = ddlForeignKeyAction(
+                            "DELETE",
+                            constraint.getOnDelete()
+                    );
+                    if (action != null) {
+                        builder.append(" ON DELETE ").append(action);
+                    }
+                }
+                if (constraint.getOnUpdate() != null) {
+                    String action = ddlForeignKeyAction(
+                            "UPDATE",
+                            constraint.getOnUpdate()
+                    );
+                    if (action != null) {
+                        builder.append(" ON UPDATE ").append(action);
+                    }
+                }
+                break;
+            case CHECK:
+                builder.append("CHECK ")
+                        .append(toStr(
+                                constraint.getCheckExpression(),
+                                assist,
+                                invokerList
+                        ))
+                        .append(renderCheckEnforced(
+                                constraint.getCheckEnforced()
+                        ));
+                break;
+            default:
+                throw new AntlrException("未知表约束：" + constraint.getType());
+        }
+        return builder.toString();
+    }
+
+    protected String renderIndexColumns(
+            List<DdlStatement.IndexColumn> columns,
+            Assist assist,
+            List<Invoker> invokerList
+    ) throws AntlrException {
+        StringBuilder builder = new StringBuilder();
+        for (int i = 0; i < columns.size(); i++) {
+            if (i > 0) {
+                builder.append(',');
+            }
+            DdlStatement.IndexColumn column = columns.get(i);
+            if (column.getExpression() != null) {
+                if (!ddlSupportsIndexExpression()) {
+                    throw ddlUnsupported("函数索引表达式");
+                }
+                if (column.getLength() != null) {
+                    throw ddlUnsupported("函数索引前缀长度");
+                }
+                builder.append(toStr(
+                        column.getExpression(),
+                        assist,
+                        invokerList
+                ));
+            } else {
+                builder.append(toStr(
+                        column.getName(),
+                        assist,
+                        invokerList
+                ));
+            }
+            if (column.getLength() != null) {
+                if (!ddlSupportsIndexPrefixLength()) {
+                    throw ddlUnsupported("索引前缀长度");
+                }
+                builder.append(column.getLength());
+            }
+            if (column.getDirection() != null) {
+                builder.append(' ').append(column.getDirection());
+            }
+        }
+        return builder.toString();
+    }
+
+    protected void appendTableOptions(
+            StringBuilder builder,
+            DdlStatement statement,
+            Assist assist,
+            List<Invoker> invokerList
+    ) throws AntlrException {
+        appendTableOptions(builder, statement, assist, invokerList, true);
+    }
+
+    protected void appendTableOptions(
+            StringBuilder builder,
+            DdlStatement statement,
+            Assist assist,
+            List<Invoker> invokerList,
+            boolean includeUsing
+    ) throws AntlrException {
+        for (DdlStatement.TableOption option : statement.getTableOptions()) {
+            if (!includeUsing && "USING".equals(option.getName())) {
+                continue;
+            }
+            if (!ddlMysqlExtensions()) {
+                throw ddlUnsupported("DDL表选项" + option.getName());
+            }
+            if ("USING".equals(option.getName())) {
+                builder.append(" USING ").append(option.getValue());
+            } else {
+                builder.append(' ')
+                        .append(option.getName().replace('_', ' '))
+                        .append('=')
+                        .append(option.getValue());
+            }
+        }
+    }
+
+    protected String renderCreateIndex(
+            DdlStatement statement,
+            Assist assist,
+            List<Invoker> invokerList
+    ) throws AntlrException {
+        if (!ddlSupportsCreateIndex()) {
+            throw ddlUnsupported("CREATE INDEX");
+        }
+        StringBuilder builder = new StringBuilder("CREATE ");
+        if (statement.isUnique()) {
+            builder.append("UNIQUE ");
+        }
+        if (statement.getIndexType() != null) {
+            if (!ddlMysqlExtensions()) {
+                throw ddlUnsupported("CREATE " + statement.getIndexType() + " INDEX");
+            }
+            builder.append(statement.getIndexType()).append(' ');
+        }
+        builder.append("INDEX ");
+        if (statement.isIfNotExists()) {
+            if (!ddlSupportsCreateIndexIfNotExists()) {
+                throw ddlUnsupported("CREATE INDEX IF NOT EXISTS");
+            }
+            builder.append("IF NOT EXISTS ");
+        }
+        builder.append(toStr(statement.getName(), assist, invokerList));
+        for (DdlStatement.TableOption option : statement.getTableOptions()) {
+            if ("USING".equals(option.getName())) {
+                if (!ddlMysqlExtensions()) {
+                    throw ddlUnsupported("CREATE INDEX USING");
+                }
+                builder.append(" USING ").append(option.getValue());
+            }
+        }
+        builder.append(" ON ")
+                .append(toStr(statement.getTargetTable(), assist, invokerList))
+                .append('(')
+                .append(renderIndexColumns(statement.getIndexColumns(), assist, invokerList))
+                .append(')');
+        appendIndexOptions(builder, statement.getTableOptions(), false);
+        return builder.toString();
+    }
+
+    protected String renderDropIndex(
+            DdlStatement statement,
+            Assist assist,
+            List<Invoker> invokerList
+    ) throws AntlrException {
+        if (!ddlSupportsDropIndex()) {
+            throw ddlUnsupported("DROP INDEX");
+        }
+        StringBuilder builder = new StringBuilder("DROP INDEX ");
+        if (statement.isIfExists()) {
+            if (!ddlSupportsDropIndexIfExists()) {
+                throw ddlUnsupported("DROP INDEX IF EXISTS");
+            }
+            builder.append("IF EXISTS ");
+        }
+        builder.append(toStr(statement.getName(), assist, invokerList));
+        if (statement.getTargetTable() != null
+                && ddlDropIndexUsesOnTable()) {
+            builder.append(" ON ")
+                    .append(toStr(statement.getTargetTable(), assist, invokerList));
+        }
+        return builder.toString();
+    }
+
+    protected String renderRenameTable(
+            DdlStatement statement,
+            Assist assist,
+            List<Invoker> invokerList
+    ) throws AntlrException {
+        if (!ddlSupportsRenameTable()) {
+            throw ddlUnsupported("RENAME TABLE");
+        }
+        List<DdlStatement.RenameTable> renameTables =
+                statement.getRenameTables();
+        if (renameTables.isEmpty()) {
+            throw new AntlrException("RENAME TABLE至少需要一组表名");
+        }
+        if (!ddlRenameTableUsesAlterTable()) {
+            StringBuilder builder = new StringBuilder("RENAME TABLE ");
+            for (int i = 0; i < renameTables.size(); i++) {
+                if (i > 0) {
+                    builder.append(',');
+                }
+                DdlStatement.RenameTable renameTable =
+                        renameTables.get(i);
+                builder.append(toStr(
+                                renameTable.getOldName(),
+                                assist,
+                                invokerList
+                        ))
+                        .append(" TO ")
+                        .append(toStr(
+                                renameTable.getNewName(),
+                                assist,
+                                invokerList
+                        ));
+            }
+            return builder.toString();
+        }
+        if (renameTables.size() > 1) {
+            throw ddlUnsupported("RENAME TABLE多表列表");
+        }
+        DdlStatement.RenameTable renameTable = renameTables.get(0);
+        if (!(renameTable.getNewName() instanceof SymbolStatement)) {
+            throw ddlUnsupported("带模式的RENAME TABLE新表名");
+        }
+        return "ALTER TABLE "
+                + toStr(renameTable.getOldName(), assist, invokerList)
+                + " RENAME TO "
+                + toStr(renameTable.getNewName(), assist, invokerList);
+    }
+
+    protected String renderCreateView(
+            DdlStatement statement,
+            Assist assist,
+            List<Invoker> invokerList
+    ) throws AntlrException {
+        if (!ddlSupportsCreateView()) {
+            throw ddlUnsupported("CREATE VIEW");
+        }
+        if (statement.isReplace() && !ddlSupportsReplaceView()) {
+            throw ddlUnsupported("CREATE OR REPLACE VIEW");
+        }
+        StringBuilder builder = new StringBuilder(
+                ddlViewCreatePrefix(statement.isReplace())
+        );
+        appendViewBody(builder, statement, assist, invokerList);
+        return builder.toString();
+    }
+
+    protected String renderAlterView(
+            DdlStatement statement,
+            Assist assist,
+            List<Invoker> invokerList
+    ) throws AntlrException {
+        if (!ddlSupportsAlterView()) {
+            throw ddlUnsupported("ALTER VIEW");
+        }
+        StringBuilder builder = new StringBuilder(ddlViewAlterPrefix());
+        appendViewBody(builder, statement, assist, invokerList);
+        return builder.toString();
+    }
+
+    protected void appendViewBody(
+            StringBuilder builder,
+            DdlStatement statement,
+            Assist assist,
+            List<Invoker> invokerList
+    ) throws AntlrException {
+        builder.append(toStr(statement.getName(), assist, invokerList));
+        if (!statement.getViewColumns().isEmpty()) {
+            builder.append('(');
+            for (int i = 0; i < statement.getViewColumns().size(); i++) {
+                if (i > 0) {
+                    builder.append(',');
+                }
+                builder.append(toStr(
+                        statement.getViewColumns().get(i),
+                        assist,
+                        invokerList
+                ));
+            }
+            builder.append(')');
+        }
+        builder.append(" AS ")
+                .append(toStr(statement.getQuery(), assist, invokerList));
+        if (statement.getCheckOption() != null) {
+            if (!ddlSupportsViewCheckOption()) {
+                throw ddlUnsupported("VIEW WITH CHECK OPTION");
+            }
+            builder.append(
+                    ddlViewCheckOptionSuffix(statement.getCheckOption())
+            );
+        }
+    }
+
+    protected String ddlViewCreatePrefix(boolean replace) {
+        return replace
+                ? "CREATE OR REPLACE VIEW "
+                : "CREATE VIEW ";
+    }
+
+    protected String ddlViewAlterPrefix() {
+        return "ALTER VIEW ";
+    }
+
+    protected String ddlViewCheckOptionSuffix(String checkOption)
+            throws AntlrException {
+        return " WITH " + checkOption + " CHECK OPTION";
+    }
+
+    protected String renderDropView(
+            DdlStatement statement,
+            Assist assist,
+            List<Invoker> invokerList
+    ) throws AntlrException {
+        if (!ddlSupportsDropView()) {
+            throw ddlUnsupported("DROP VIEW");
+        }
+        StringBuilder builder = new StringBuilder("DROP VIEW ");
+        if (statement.isIfExists()) {
+            if (!ddlSupportsIfExists()) {
+                throw ddlUnsupported("DROP VIEW IF EXISTS");
+            }
+            builder.append("IF EXISTS ");
+        }
+        List<Statement> names = statement.getNames();
+        if (names.size() > 1 && !ddlSupportsMultipleDropViews()) {
+            throw ddlUnsupported("DROP VIEW多表列表");
+        }
+        for (int i = 0; i < names.size(); i++) {
+            if (i > 0) {
+                builder.append(',');
+            }
+            builder.append(toStr(names.get(i), assist, invokerList));
+        }
+        if (statement.getBehavior() != null) {
+            if (!ddlSupportsDropViewCascade()) {
+                throw ddlUnsupported("DROP VIEW " + statement.getBehavior());
+            }
+            builder.append(' ').append(statement.getBehavior());
+        }
+        return builder.toString();
+    }
+
+    protected String renderAlterDatabase(
+            DdlStatement statement,
+            Assist assist,
+            List<Invoker> invokerList
+    ) throws AntlrException {
+        if (!ddlSupportsAlterDatabase()) {
+            throw ddlUnsupported("ALTER DATABASE");
+        }
+        StringBuilder builder = new StringBuilder("ALTER DATABASE");
+        if (statement.getName() != null) {
+            builder.append(' ')
+                    .append(toStr(
+                            statement.getName(),
+                            assist,
+                            invokerList
+                    ));
+        }
+        appendTableOptions(builder, statement, assist, invokerList);
+        return builder.toString();
+    }
+
+    protected String renderDropTable(
+            DdlStatement statement,
+            Assist assist,
+            List<Invoker> invokerList
+    ) throws AntlrException {
+        if (!ddlSupportsDropTable()) {
+            throw ddlUnsupported("DROP TABLE");
+        }
+        StringBuilder builder = new StringBuilder("DROP ");
+        if (statement.isTemporary()) {
+            if (!ddlSupportsTemporaryDropTable()) {
+                throw ddlUnsupported("DROP TEMPORARY TABLE");
+            }
+            builder.append("TEMPORARY ");
+        }
+        builder.append("TABLE ");
+        if (statement.isIfExists()) {
+            if (!ddlSupportsIfExists()) {
+                throw ddlUnsupported("DROP TABLE IF EXISTS");
+            }
+            builder.append("IF EXISTS ");
+        }
+        List<Statement> names = statement.getNames();
+        if (names.size() > 1 && !ddlSupportsMultipleDropTables()) {
+            throw ddlUnsupported("DROP TABLE多表列表");
+        }
+        if (statement.getBehavior() != null && !ddlSupportsCascade()) {
+            throw ddlUnsupported("DROP TABLE " + statement.getBehavior());
+        }
+        for (int i = 0; i < names.size(); i++) {
+            if (i > 0) {
+                builder.append(',');
+            }
+            builder.append(toStr(names.get(i), assist, invokerList));
+        }
+        if (statement.getBehavior() != null) {
+            builder.append(' ').append(statement.getBehavior());
+        }
+        return builder.toString();
+    }
+
+    protected String renderTruncateTable(
+            DdlStatement statement,
+            Assist assist,
+            List<Invoker> invokerList
+    ) throws AntlrException {
+        if (!ddlSupportsTruncate()) {
+            throw ddlUnsupported("TRUNCATE TABLE");
+        }
+        return "TRUNCATE TABLE " + toStr(statement.getName(), assist, invokerList);
+    }
+
+    protected String renderAlterTable(
+            DdlStatement statement,
+            Assist assist,
+            List<Invoker> invokerList
+    ) throws AntlrException {
+        if (!ddlSupportsAlterTable()) {
+            throw ddlUnsupported("ALTER TABLE");
+        }
+        if (statement.getAlterActions().size() > 1
+                && !ddlSupportsMultipleAlterActions()) {
+            throw ddlUnsupported("ALTER TABLE多操作");
+        }
+        if (statement.getAlterActions().isEmpty()
+                && !ddlKeepAlterExecutionOptions()) {
+            throw ddlUnsupported("仅包含ALGORITHM/LOCK的ALTER TABLE");
+        }
+        StringBuilder builder = new StringBuilder("ALTER TABLE ")
+                .append(toStr(statement.getName(), assist, invokerList))
+                .append(' ');
+        String separator = ddlAlterActionSeparator();
+        for (int i = 0; i < statement.getAlterActions().size(); i++) {
+            if (i > 0) {
+                builder.append(separator);
+            }
+            builder.append(renderAlterAction(
+                    statement.getAlterActions().get(i),
+                    assist,
+                    invokerList
+            ));
+        }
+        if (ddlKeepAlterExecutionOptions()) {
+            boolean hasPart = !statement.getAlterActions().isEmpty();
+            for (DdlStatement.TableOption option
+                    : statement.getTableOptions()) {
+                if (hasPart) {
+                    builder.append(separator);
+                }
+                builder.append(option.getName())
+                        .append('=')
+                        .append(option.getValue());
+                hasPart = true;
+            }
+        }
+        return builder.toString();
+    }
+
+    protected String renderAlterAction(
+            DdlStatement.AlterAction action,
+            Assist assist,
+            List<Invoker> invokerList
+    ) throws AntlrException {
+        switch (action.getType()) {
+            case ADD_COLUMN:
+                StringBuilder add = new StringBuilder(ddlAddColumnKeyword())
+                        .append(' ')
+                        .append(renderColumn(action.getColumn(), assist, invokerList));
+                if (action.getPosition() != null) {
+                    if (!ddlSupportsColumnPosition()) {
+                        throw ddlUnsupported("ALTER TABLE列位置");
+                    }
+                    add.append(renderColumnPosition(
+                            action.getPosition(),
+                            assist,
+                            invokerList
+                    ));
+                }
+                return add.toString();
+            case DROP_COLUMN:
+                return "DROP COLUMN " + toStr(action.getName(), assist, invokerList);
+            case MODIFY_COLUMN:
+                if (!ddlSupportsModifyColumn()) {
+                    throw ddlUnsupported("ALTER TABLE MODIFY COLUMN");
+                }
+                if (action.getPosition() != null
+                        && !ddlSupportsColumnPosition()) {
+                    throw ddlUnsupported("ALTER TABLE列位置");
+                }
+                return renderModifyColumn(action, assist, invokerList);
+            case CHANGE_COLUMN:
+                if (!ddlSupportsChangeColumn()) {
+                    throw ddlUnsupported("ALTER TABLE CHANGE COLUMN");
+                }
+                if (action.getPosition() != null
+                        && !ddlSupportsColumnPosition()) {
+                    throw ddlUnsupported("ALTER TABLE列位置");
+                }
+                return renderChangeColumn(action, assist, invokerList);
+            case RENAME_COLUMN:
+                if (!ddlSupportsRenameColumn()) {
+                    throw ddlUnsupported("ALTER TABLE RENAME COLUMN");
+                }
+                return "RENAME COLUMN "
+                        + toStr(action.getName(), assist, invokerList)
+                        + " TO "
+                        + toStr(action.getNewName(), assist, invokerList);
+            case RENAME_TABLE:
+                if (!ddlSupportsRenameTable()) {
+                    throw ddlUnsupported("ALTER TABLE RENAME");
+                }
+                return "RENAME TO " + toStr(action.getNewName(), assist, invokerList);
+            case RENAME_INDEX:
+                if (!ddlSupportsAlterRenameIndex()) {
+                    throw ddlUnsupported("ALTER TABLE RENAME INDEX");
+                }
+                return "RENAME INDEX "
+                        + toStr(action.getName(), assist, invokerList)
+                        + " TO "
+                        + toStr(action.getNewName(), assist, invokerList);
+            case ADD_CONSTRAINT:
+                if (!ddlSupportsAddConstraint()) {
+                    throw ddlUnsupported("ALTER TABLE ADD CONSTRAINT");
+                }
+                return "ADD " + renderConstraint(
+                        action.getConstraint(),
+                        assist,
+                        invokerList
+                );
+            case DROP_CONSTRAINT:
+                if (!ddlSupportsDropConstraint()) {
+                    throw ddlUnsupported("ALTER TABLE DROP CONSTRAINT");
+                }
+                return "DROP CONSTRAINT " + toStr(action.getName(), assist, invokerList);
+            case DROP_INDEX:
+                if (!ddlSupportsAlterDropIndex()) {
+                    throw ddlUnsupported("ALTER TABLE DROP INDEX");
+                }
+                return "DROP INDEX " + toStr(action.getName(), assist, invokerList);
+            case DROP_PRIMARY_KEY:
+                if (!ddlSupportsDropPrimaryKey()) {
+                    throw ddlUnsupported("ALTER TABLE DROP PRIMARY KEY");
+                }
+                return "DROP PRIMARY KEY";
+            case DROP_FOREIGN_KEY:
+                if (!ddlSupportsDropForeignKey()) {
+                    throw ddlUnsupported("ALTER TABLE DROP FOREIGN KEY");
+                }
+                String constraintName = toStr(action.getName(), assist, invokerList);
+                return ddlDropForeignKeyAsConstraint()
+                        ? "DROP CONSTRAINT " + constraintName
+                        : "DROP FOREIGN KEY " + constraintName;
+            case ALTER_SET_DEFAULT:
+                if (!ddlSupportsAlterColumnDefault()) {
+                    throw ddlUnsupported("ALTER COLUMN SET DEFAULT");
+                }
+                return "ALTER COLUMN "
+                        + toStr(action.getName(), assist, invokerList)
+                        + " SET DEFAULT "
+                        + toStr(
+                                action.getDefaultValue(),
+                                assist,
+                                invokerList
+                        );
+            case ALTER_DROP_DEFAULT:
+                if (!ddlSupportsAlterColumnDefault()) {
+                    throw ddlUnsupported("ALTER COLUMN DROP DEFAULT");
+                }
+                return "ALTER COLUMN "
+                        + toStr(action.getName(), assist, invokerList)
+                        + " DROP DEFAULT";
+            default:
+                throw new AntlrException("不支持的ALTER TABLE动作：" + action.getType());
+        }
+    }
+
+    protected String renderModifyColumn(
+            DdlStatement.AlterAction action,
+            Assist assist,
+            List<Invoker> invokerList
+    ) throws AntlrException {
+        String modify = ddlModifyColumnKeyword()
+                + " "
+                + renderColumn(action.getColumn(), assist, invokerList);
+        if (action.getPosition() != null) {
+            modify += renderColumnPosition(
+                    action.getPosition(),
+                    assist,
+                    invokerList
+            );
+        }
+        return modify;
+    }
+
+    protected String renderChangeColumn(
+            DdlStatement.AlterAction action,
+            Assist assist,
+            List<Invoker> invokerList
+    ) throws AntlrException {
+        String change = "CHANGE COLUMN "
+                + toStr(action.getName(), assist, invokerList)
+                + " "
+                + renderColumn(action.getColumn(), assist, invokerList);
+        if (action.getPosition() != null) {
+            change += renderColumnPosition(
+                    action.getPosition(),
+                    assist,
+                    invokerList
+            );
+        }
+        return change;
+    }
+
+    protected String renderColumnPosition(
+            DdlStatement.ColumnPosition position,
+            Assist assist,
+            List<Invoker> invokerList
+    ) throws AntlrException {
+        return position.isFirst()
+                ? " FIRST"
+                : " AFTER " + toStr(
+                        position.getColumn(),
+                        assist,
+                        invokerList
+                );
+    }
+
+    protected boolean ddlStandardSupported() {
+        return true;
+    }
+
+    protected boolean ddlSupportsCreateTable() {
+        return ddlStandardSupported();
+    }
+
+    protected boolean ddlSupportsAlterTable() {
+        return ddlStandardSupported();
+    }
+
+    protected boolean ddlSupportsDropTable() {
+        return ddlStandardSupported();
+    }
+
+    protected boolean ddlSupportsCreateIndex() {
+        return ddlStandardSupported();
+    }
+
+    protected boolean ddlSupportsCreateView() {
+        return ddlMysqlExtensions();
+    }
+
+    protected boolean ddlSupportsAlterView() {
+        return ddlMysqlExtensions();
+    }
+
+    protected boolean ddlSupportsReplaceView() {
+        return ddlMysqlExtensions();
+    }
+
+    protected boolean ddlSupportsViewCheckOption() {
+        return ddlMysqlExtensions();
+    }
+
+    protected boolean ddlSupportsDropView() {
+        return ddlMysqlExtensions();
+    }
+
+    protected boolean ddlSupportsMultipleDropViews() {
+        return ddlMysqlExtensions();
+    }
+
+    protected boolean ddlSupportsDropViewCascade() {
+        return ddlMysqlExtensions();
+    }
+
+    protected boolean ddlSupportsAlterDatabase() {
+        return ddlMysqlExtensions();
+    }
+
+    protected boolean ddlSupportsCreateTableLike() {
+        return ddlMysqlExtensions();
+    }
+
+    protected boolean ddlSupportsPartitioning() {
+        return ddlMysqlExtensions();
+    }
+
+    protected String ddlCreateTableLikeSuffix(
+            Statement sourceTable,
+            Assist assist,
+            List<Invoker> invokerList
+    ) throws AntlrException {
+        return " LIKE " + toStr(sourceTable, assist, invokerList);
+    }
+
+    protected boolean ddlSupportsCreateTableAsSelect() {
+        return ddlStandardSupported();
+    }
+
+    protected boolean ddlSupportsDropIndex() {
+        return ddlStandardSupported();
+    }
+
+    protected boolean ddlMysqlExtensions() {
+        return true;
+    }
+
+    protected boolean ddlSupportsIfNotExists() {
+        return true;
+    }
+
+    protected boolean ddlSupportsCreateDatabaseIfNotExists() {
+        return ddlSupportsIfNotExists();
+    }
+
+    protected boolean ddlSupportsIfExists() {
+        return true;
+    }
+
+    protected boolean ddlSupportsDropIndexIfExists() {
+        return true;
+    }
+
+    protected boolean ddlSupportsCascade() {
+        return true;
+    }
+
+    protected boolean ddlSupportsCreateIndexIfNotExists() {
+        return false;
+    }
+
+    protected boolean ddlDropIndexUsesOnTable() {
+        return ddlMysqlExtensions();
+    }
+
+    protected boolean ddlSupportsTemporaryCreateTable() {
+        return ddlMysqlExtensions();
+    }
+
+    protected boolean ddlSupportsTemporaryDropTable() {
+        return ddlMysqlExtensions();
+    }
+
+    protected boolean ddlSupportsColumnPosition() {
+        return ddlMysqlExtensions();
+    }
+
+    protected boolean ddlSupportsIndexPrefixLength() {
+        return ddlMysqlExtensions();
+    }
+
+    protected boolean ddlSupportsIndexExpression() {
+        return ddlMysqlExtensions();
+    }
+
+    protected boolean ddlSupportsRenameColumn() {
+        return true;
+    }
+
+    protected boolean ddlSupportsRenameTable() {
+        return true;
+    }
+
+    protected boolean ddlRenameTableUsesAlterTable() {
+        return !ddlMysqlExtensions();
+    }
+
+    protected boolean ddlSupportsRenameIndex() {
+        return ddlMysqlExtensions();
+    }
+
+    protected boolean ddlSupportsAlterRenameIndex() {
+        return ddlMysqlExtensions();
+    }
+
+    protected boolean ddlSupportsMultipleDropTables() {
+        return true;
+    }
+
+    protected boolean ddlSupportsDatabaseDdl() {
+        return true;
+    }
+
+    protected boolean ddlSupportsTruncate() {
+        return ddlStandardSupported();
+    }
+
+    protected boolean ddlSupportsModifyColumn() {
+        return ddlStandardSupported();
+    }
+
+    protected boolean ddlSupportsChangeColumn() {
+        return true;
+    }
+
+    protected boolean ddlSupportsAlterDropIndex() {
+        return true;
+    }
+
+    protected boolean ddlSupportsDropPrimaryKey() {
+        return true;
+    }
+
+    protected boolean ddlSupportsDropForeignKey() {
+        return true;
+    }
+
+    protected boolean ddlSupportsAlterColumnDefault() {
+        return ddlMysqlExtensions();
+    }
+
+    protected boolean ddlDropForeignKeyAsConstraint() {
+        return !ddlMysqlExtensions();
+    }
+
+    protected boolean ddlSupportsAddConstraint() {
+        return ddlStandardSupported();
+    }
+
+    protected boolean ddlSupportsDropConstraint() {
+        return ddlStandardSupported();
+    }
+
+    protected boolean ddlSupportsMultipleAlterActions() {
+        return ddlStandardSupported();
+    }
+
+    protected String ddlAlterActionSeparator() {
+        return ddlMysqlExtensions() ? "," : " ";
+    }
+
+    protected boolean ddlKeepAlterExecutionOptions() {
+        return ddlMysqlExtensions();
+    }
+
+    protected String ddlModifyColumnKeyword() {
+        return "MODIFY COLUMN";
+    }
+
+    protected String ddlTypeName(String typeName) throws AntlrException {
+        return typeName;
+    }
+
+    protected String ddlTypeSuffix(String typeName, String suffix)
+            throws AntlrException {
+        return suffix;
+    }
+
+    protected String ddlAutoIncrementClause() throws AntlrException {
+        return " AUTO_INCREMENT";
+    }
+
+    protected boolean ddlAutoIncrementBeforeModifiers() {
+        return false;
+    }
+
+    protected String ddlForeignKeyAction(String event, String action)
+            throws AntlrException {
+        return action;
+    }
+
+    protected String ddlAddColumnKeyword() {
+        return "ADD COLUMN";
+    }
+
+    protected AntlrException ddlUnsupported(String feature) {
+        return new AntlrException(getName() + "方言不支持" + feature);
+    }
 }

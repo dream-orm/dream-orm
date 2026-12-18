@@ -35,8 +35,8 @@ public class ReplaceIntoExpr extends HelperExpr {
             current = exprReader.getLastInfo();
         }
         if (current != null
-                && ("LOW_PRIORITY".equals(current.getInfo().toUpperCase(Locale.ROOT))
-                || "DELAYED".equals(current.getInfo().toUpperCase(Locale.ROOT)))) {
+                && (current.getExprType() == ExprType.LOW_PRIORITY
+                || current.getExprType() == ExprType.DELAYED)) {
             replaceIntoStatement.setPriority(
                     current.getInfo().toUpperCase(Locale.ROOT)
             );

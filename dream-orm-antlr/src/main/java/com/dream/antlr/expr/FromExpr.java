@@ -85,23 +85,23 @@ public class FromExpr extends HelperExpr {
     @Override
     protected Statement exprHelp(Statement statement) throws AntlrException {
         fromStatement.setMainTable(statement);
-        setExprTypes(ExprType.NATURAL, ExprType.LEFT, ExprType.RIGHT, ExprType.CROSS, ExprType.INNER, ExprType.JOIN, ExprType.COMMA, ExprType.LETTER, ExprType.NIL);
+        setExprTypes(
+                ExprType.NATURAL,
+                ExprType.LEFT,
+                ExprType.RIGHT,
+                ExprType.CROSS,
+                ExprType.INNER,
+                ExprType.JOIN,
+                ExprType.STRAIGHT_JOIN,
+                ExprType.COMMA,
+                ExprType.NIL
+        );
         return expr();
     }
 
     @Override
-    protected Statement exprLetter(ExprInfo exprInfo) throws AntlrException {
-        if (!"STRAIGHT_JOIN".equalsIgnoreCase(exprInfo.getInfo())) {
-            throw new AntlrException(
-                    AntlrException.format(
-                            "SQL语法错误：FROM之后需要JOIN或STRAIGHT_JOIN",
-                            exprReader.getSource(),
-                            exprInfo.getStart()
-                    ),
-                    exprReader.getSource(),
-                    exprInfo.getStart()
-            );
-        }
+    protected Statement exprStraightJoin(ExprInfo exprInfo)
+            throws AntlrException {
         return exprJoin(exprInfo);
     }
 }

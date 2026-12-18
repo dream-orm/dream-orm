@@ -18,7 +18,25 @@ public class PackageExpr extends SqlExpr {
 
     public PackageExpr(ExprReader exprReader, MyFunctionFactory myFunctionFactory) {
         super(exprReader, myFunctionFactory);
-        setExprTypes(ExprType.LBRACE, ExprType.INVOKER, ExprType.SELECT, ExprType.INSERT, ExprType.UPDATE, ExprType.DELETE, ExprType.WITH, ExprType.REPLACE, ExprType.VALUES, ExprType.LETTER, ExprType.ACC);
+        setExprTypes(
+                ExprType.LBRACE,
+                ExprType.INVOKER,
+                ExprType.SELECT,
+                ExprType.INSERT,
+                ExprType.UPDATE,
+                ExprType.DELETE,
+                ExprType.CREATE,
+                ExprType.ALTER,
+                ExprType.DROP,
+                ExprType.RENAME,
+                ExprType.TRUNCATE,
+                ExprType.LOAD,
+                ExprType.TABLE,
+                ExprType.WITH,
+                ExprType.REPLACE,
+                ExprType.VALUES,
+                ExprType.ACC
+        );
     }
 
     @Override
@@ -67,6 +85,41 @@ public class PackageExpr extends SqlExpr {
     }
 
     @Override
+    protected Statement exprCreate(ExprInfo exprInfo) throws AntlrException {
+        return exprDML(exprInfo);
+    }
+
+    @Override
+    protected Statement exprAlter(ExprInfo exprInfo) throws AntlrException {
+        return exprDML(exprInfo);
+    }
+
+    @Override
+    protected Statement exprDrop(ExprInfo exprInfo) throws AntlrException {
+        return exprDML(exprInfo);
+    }
+
+    @Override
+    protected Statement exprRename(ExprInfo exprInfo) throws AntlrException {
+        return exprDML(exprInfo);
+    }
+
+    @Override
+    protected Statement exprTruncate(ExprInfo exprInfo) throws AntlrException {
+        return exprDML(exprInfo);
+    }
+
+    @Override
+    protected Statement exprLoad(ExprInfo exprInfo) throws AntlrException {
+        return exprDML(exprInfo);
+    }
+
+    @Override
+    protected Statement exprTable(ExprInfo exprInfo) throws AntlrException {
+        return exprDML(exprInfo);
+    }
+
+    @Override
     protected Statement exprWith(ExprInfo exprInfo) throws AntlrException {
         WithExpr withExpr = new WithExpr(exprReader, myFunctionFactory);
         statement.setStatement(withExpr.expr());
@@ -86,11 +139,6 @@ public class PackageExpr extends SqlExpr {
         );
         setExprTypes(ExprType.SEMICOLON, ExprType.ACC);
         return expr();
-    }
-
-    @Override
-    protected Statement exprLetter(ExprInfo exprInfo) throws AntlrException {
-        return exprDML(exprInfo);
     }
 
     protected Statement exprDML(ExprInfo exprInfo) throws AntlrException {

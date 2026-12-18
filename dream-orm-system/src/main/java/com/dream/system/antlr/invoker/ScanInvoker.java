@@ -18,7 +18,7 @@ import java.util.Map;
 
 /**
  * SQL 表扫描调用器。
- * 聚合查询、插入、更新、删除和 LOAD DATA 的扫描结果，形成统一命令类型与表访问信息。
+ * 聚合查询、插入、更新、删除、LOAD DATA 和 DDL 的扫描结果，形成统一命令类型与表访问信息。
  */
 public class ScanInvoker extends AbstractInvoker {
 
@@ -34,6 +34,8 @@ public class ScanInvoker extends AbstractInvoker {
 
     private final LoadDataScanHandler loadDataScanHandler;
 
+    private final DdlScanHandler ddlScanHandler;
+
     private final InvokerScanHandler invokerScanHandler;
 
     private final ScanInfo scanInfo = new ScanInfo();
@@ -44,6 +46,7 @@ public class ScanInvoker extends AbstractInvoker {
         updateScanHandler = new UpdateScanHandler(scanInfo);
         deleteScanHandler = new DeleteScanHandler(scanInfo);
         loadDataScanHandler = new LoadDataScanHandler(scanInfo);
+        ddlScanHandler = new DdlScanHandler(scanInfo);
         invokerScanHandler = new InvokerScanHandler(scanInfo);
     }
 
@@ -83,7 +86,15 @@ public class ScanInvoker extends AbstractInvoker {
 
     @Override
     public Handler[] handler() {
-        return new Handler[]{queryScanHandler, insertScanHandler, updateScanHandler, deleteScanHandler, loadDataScanHandler, invokerScanHandler};
+        return new Handler[]{
+                queryScanHandler,
+                insertScanHandler,
+                updateScanHandler,
+                deleteScanHandler,
+                loadDataScanHandler,
+                ddlScanHandler,
+                invokerScanHandler
+        };
     }
 
     public ScanInfo getScanInfo() {

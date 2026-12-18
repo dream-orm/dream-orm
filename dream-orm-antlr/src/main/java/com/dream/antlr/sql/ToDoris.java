@@ -13,6 +13,75 @@ import java.util.List;
  * StarRocks 与 Doris 是不同产品，二者同级继承 {@link ToMySQL}，不互相继承。
  */
 public class ToDoris extends ToMySQL {
+    /*
+     * Doris 的分析表建表依赖数据模型、KEY 和 DISTRIBUTED BY 等专属子句，
+     * 不能从 MySQL 建表语句安全推导；仅保留语义明确的库级操作、删表和截断。
+     */
+    @Override
+    protected boolean ddlMysqlExtensions() {
+        return false;
+    }
+
+    @Override
+    protected boolean ddlSupportsIfNotExists() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlSupportsIfExists() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlSupportsCreateTable() {
+        return false;
+    }
+
+    @Override
+    protected boolean ddlSupportsDatabaseDdl() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlSupportsTruncate() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlSupportsAlterTable() {
+        return false;
+    }
+
+    @Override
+    protected boolean ddlSupportsCreateIndex() {
+        return false;
+    }
+
+    @Override
+    protected boolean ddlSupportsDropIndex() {
+        return false;
+    }
+
+    @Override
+    protected boolean ddlSupportsMultipleDropTables() {
+        return false;
+    }
+
+    @Override
+    protected boolean ddlSupportsCascade() {
+        return false;
+    }
+
+    @Override
+    protected boolean ddlSupportsTemporaryCreateTable() {
+        return false;
+    }
+
+    @Override
+    protected boolean ddlSupportsTemporaryDropTable() {
+        return false;
+    }
+
     @Override
     protected boolean supportsNaturalJoin() {
         return false;

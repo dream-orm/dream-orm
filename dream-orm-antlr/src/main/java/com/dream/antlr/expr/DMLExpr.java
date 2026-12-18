@@ -8,15 +8,29 @@ import com.dream.antlr.read.ExprReader;
 import com.dream.antlr.smt.Statement;
 
 /**
- * 顶层数据操作语句分发器。
- * 根据起始 token 解析 SELECT、INSERT、UPDATE、DELETE、REPLACE、LOAD DATA 或 TABLE 简写查询。
+ * 顶层 SQL 语句分发器。
+ * 根据起始 token 解析 SELECT、INSERT、UPDATE、DELETE、REPLACE、LOAD DATA、
+ * TABLE 简写查询以及 CREATE、ALTER、RENAME、DROP、TRUNCATE DDL 语句。
  */
 public class DMLExpr extends SqlExpr {
     private Statement statement;
 
     public DMLExpr(ExprReader exprReader, MyFunctionFactory myFunctionFactory) {
         super(exprReader, myFunctionFactory);
-        setExprTypes(ExprType.SELECT, ExprType.INSERT, ExprType.UPDATE, ExprType.DELETE, ExprType.REPLACE, ExprType.LETTER);
+        setExprTypes(
+                ExprType.SELECT,
+                ExprType.INSERT,
+                ExprType.UPDATE,
+                ExprType.DELETE,
+                ExprType.REPLACE,
+                ExprType.CREATE,
+                ExprType.ALTER,
+                ExprType.DROP,
+                ExprType.RENAME,
+                ExprType.TRUNCATE,
+                ExprType.LOAD,
+                ExprType.TABLE
+        );
     }
 
     @Override
@@ -52,6 +66,51 @@ public class DMLExpr extends SqlExpr {
     }
 
     @Override
+    protected Statement exprCreate(ExprInfo exprInfo) throws AntlrException {
+        return exprDdl();
+    }
+
+    @Override
+    protected Statement exprAlter(ExprInfo exprInfo) throws AntlrException {
+        return exprDdl();
+    }
+
+    @Override
+    protected Statement exprDrop(ExprInfo exprInfo) throws AntlrException {
+        return exprDdl();
+    }
+
+    @Override
+    protected Statement exprRename(ExprInfo exprInfo) throws AntlrException {
+        return exprDdl();
+    }
+
+    @Override
+    protected Statement exprTruncate(ExprInfo exprInfo) throws AntlrException {
+        return exprDdl();
+    }
+
+    @Override
+    protected Statement exprLoad(ExprInfo exprInfo) throws AntlrException {
+        statement = new LoadDataExpr(
+                exprReader,
+                myFunctionFactory
+        ).expr();
+        setExprTypes(ExprType.NIL);
+        return expr();
+    }
+
+    @Override
+    protected Statement exprTable(ExprInfo exprInfo) throws AntlrException {
+        statement = new TableQueryExpr(
+                exprReader,
+                myFunctionFactory
+        ).expr();
+        setExprTypes(ExprType.NIL);
+        return expr();
+    }
+
+    @Override
     protected Statement exprReplace(ExprInfo exprInfo) throws AntlrException {
         ReplaceIntoExpr replaceIntoExpr = new ReplaceIntoExpr(exprReader, myFunctionFactory);
         statement = replaceIntoExpr.expr();
@@ -59,22 +118,8 @@ public class DMLExpr extends SqlExpr {
         return expr();
     }
 
-    @Override
-    protected Statement exprLetter(ExprInfo exprInfo) throws AntlrException {
-        if ("LOAD".equalsIgnoreCase(exprInfo.getInfo())) {
-            LoadDataExpr loadDataExpr =
-                    new LoadDataExpr(exprReader, myFunctionFactory);
-            statement = loadDataExpr.expr();
-        } else if ("TABLE".equalsIgnoreCase(exprInfo.getInfo())) {
-            TableQueryExpr tableQueryExpr =
-                    new TableQueryExpr(exprReader, myFunctionFactory);
-            statement = tableQueryExpr.expr();
-        } else {
-            throw new AntlrException(
-                    "SQL语法错误：不支持的SQL语句"
-                            + exprInfo.getInfo()
-            );
-        }
+    private Statement exprDdl() throws AntlrException {
+        statement = new DdlExpr(exprReader, myFunctionFactory).expr();
         setExprTypes(ExprType.NIL);
         return expr();
     }

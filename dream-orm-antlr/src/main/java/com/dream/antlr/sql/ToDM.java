@@ -8,6 +8,7 @@ import com.dream.antlr.util.AntlrUtil;
 
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -587,5 +588,238 @@ public class ToDM extends ToPubSQL {
         return operator
                 + (statement.isAll() ? " ALL " : " ")
                 + toStr(statement.getStatement(), assist, invokerList);
+    }
+
+    /*
+     * 达梦 DDL 只启用与关系模型一致的建表、索引、修改列和重命名能力；
+     * 数据库级语句、IF EXISTS、批量删表等语法差异会明确拒绝。
+     */
+    @Override
+    protected boolean ddlStandardSupported() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlDropIndexUsesOnTable() {
+        return false;
+    }
+
+    @Override
+    protected boolean ddlSupportsRenameColumn() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlSupportsRenameTable() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlSupportsTruncate() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlSupportsModifyColumn() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlSupportsMultipleAlterActions() {
+        return false;
+    }
+
+    @Override
+    protected boolean ddlSupportsDropForeignKey() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlSupportsCreateView() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlSupportsAlterView() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlSupportsReplaceView() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlSupportsViewCheckOption() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlSupportsDropView() {
+        return true;
+    }
+
+    @Override
+    protected String ddlViewAlterPrefix() {
+        return "CREATE OR REPLACE VIEW ";
+    }
+
+    @Override
+    protected String ddlViewCheckOptionSuffix(String checkOption)
+            throws AntlrException {
+        if ("LOCAL".equals(checkOption)) {
+            throw ddlUnsupported("VIEW LOCAL CHECK OPTION");
+        }
+        return " WITH CHECK OPTION";
+    }
+
+    @Override
+    protected boolean ddlSupportsRenameIndex() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlDropForeignKeyAsConstraint() {
+        return true;
+    }
+
+    @Override
+    protected String renderModifyColumn(
+            DdlStatement.AlterAction action,
+            Assist assist,
+            List<Invoker> invokerList
+    ) throws AntlrException {
+        if (action.getPosition() != null) {
+            throw ddlUnsupported("ALTER TABLE列位置");
+        }
+        for (DdlStatement.ColumnModifier modifier
+                : action.getColumn().getModifiers()) {
+            if (modifier.getType()
+                    == DdlStatement.ColumnModifier.Type.AUTO_INCREMENT
+                    || modifier.getType()
+                    == DdlStatement.ColumnModifier.Type.PRIMARY_KEY
+                    || modifier.getType()
+                    == DdlStatement.ColumnModifier.Type.UNIQUE
+                    || modifier.getType()
+                    == DdlStatement.ColumnModifier.Type.CHECK
+                    || modifier.getType()
+                    == DdlStatement.ColumnModifier.Type.REFERENCES) {
+                throw ddlUnsupported(
+                        "ALTER TABLE MODIFY列修饰" + modifier.getType()
+                );
+            }
+        }
+        return "MODIFY " + renderColumn(action.getColumn(), assist, invokerList);
+    }
+
+    @Override
+    protected String renderAlterTable(
+            DdlStatement statement,
+            Assist assist,
+            List<Invoker> invokerList
+    ) throws AntlrException {
+        boolean hasRenameIndex = containsAlterAction(
+                statement,
+                DdlStatement.AlterAction.Type.RENAME_INDEX
+        );
+        if (hasRenameIndex) {
+            if (statement.getAlterActions().size() != 1) {
+                throw ddlUnsupported("ALTER INDEX与其它ALTER TABLE动作混用");
+            }
+            DdlStatement.AlterAction action =
+                    statement.getAlterActions().get(0);
+            if (!(action.getNewName() instanceof SymbolStatement)) {
+                throw ddlUnsupported("带模式的索引新名称");
+            }
+            return "ALTER INDEX "
+                    + toStr(action.getName(), assist, invokerList)
+                    + " RENAME TO "
+                    + toStr(action.getNewName(), assist, invokerList);
+        }
+        return super.renderAlterTable(statement, assist, invokerList);
+    }
+
+    private boolean containsAlterAction(
+            DdlStatement statement,
+            DdlStatement.AlterAction.Type type
+    ) {
+        for (DdlStatement.AlterAction action
+                : statement.getAlterActions()) {
+            if (action.getType() == type) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    @Override
+    protected String ddlTypeName(String typeName) throws AntlrException {
+        switch (typeName.toUpperCase(Locale.ROOT)) {
+            case "BOOLEAN":
+            case "BOOL":
+                return "BIT";
+            case "DATETIME":
+                return "TIMESTAMP";
+            case "TINYTEXT":
+            case "TEXT":
+            case "MEDIUMTEXT":
+            case "LONGTEXT":
+                return "CLOB";
+            case "TINYBLOB":
+            case "BLOB":
+            case "MEDIUMBLOB":
+            case "LONGBLOB":
+                return "BLOB";
+            case "JSON":
+            case "ENUM":
+            case "SET":
+                throw ddlUnsupported("列类型" + typeName);
+            default:
+                return typeName;
+        }
+    }
+
+    @Override
+    protected String ddlTypeSuffix(String typeName, String suffix) {
+        switch (typeName.toUpperCase(Locale.ROOT)) {
+            case "BOOLEAN":
+            case "BOOL":
+            case "TINYTEXT":
+            case "TEXT":
+            case "MEDIUMTEXT":
+            case "LONGTEXT":
+            case "TINYBLOB":
+            case "BLOB":
+            case "MEDIUMBLOB":
+            case "LONGBLOB":
+                return "";
+            default:
+                return suffix;
+        }
+    }
+
+    @Override
+    protected String ddlAutoIncrementClause() {
+        return " IDENTITY(1,1)";
+    }
+
+    @Override
+    protected boolean ddlAutoIncrementBeforeModifiers() {
+        return true;
+    }
+
+    @Override
+    protected String ddlForeignKeyAction(String event, String action)
+            throws AntlrException {
+        if ("UPDATE".equals(event)) {
+            throw ddlUnsupported("外键ON UPDATE");
+        }
+        if ("RESTRICT".equals(action) || "NO ACTION".equals(action)) {
+            return null;
+        }
+        if ("CASCADE".equals(action) || "SET NULL".equals(action)) {
+            return action;
+        }
+        throw ddlUnsupported("外键动作" + action);
     }
 }

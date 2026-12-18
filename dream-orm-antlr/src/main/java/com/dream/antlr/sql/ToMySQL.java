@@ -187,4 +187,29 @@ public class ToMySQL extends ToPubSQL {
     protected String toString(FunctionStatement.JsonArrayAggStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
         return "JSON_ARRAYAGG(" + toStr(statement.getParamsStatement(), assist, invokerList) + ")";
     }
+
+    @Override
+    protected boolean ddlStandardSupported() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlDropIndexUsesOnTable() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlSupportsDropIndexIfExists() {
+        return false;
+    }
+
+    @Override
+    protected boolean ddlSupportsCreateDatabaseIfNotExists() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlMysqlExtensions() {
+        return true;
+    }
 }

@@ -11,7 +11,7 @@ description: "dream-orm-tests 测试结构、SQL 语法契约测试方法、Spri
 | 目录 | 覆盖内容 |
 | --- | --- |
 | `antlr` | SQL 解析、AST、MySQL 扩展语法、方言翻译矩阵和契约测试 |
-| `integration` | H2 上的完整 Session / Mapper / 模板 / 事务链路 |
+| `integration` | H2/SQLite 上的完整 Session / Mapper / 模板 / 事务链路，以及可选的 MySQL/PostgreSQL 容器 DDL 测试 |
 | `system` | 类型转换、映射模型、缓存、Session、方言编译、Invoker 和表元数据 |
 | `template` | 条件、校验、Wrapper、Sequence 和模板元数据 |
 | `flex` | 链式定义、函数矩阵和变更语句 |
@@ -72,6 +72,22 @@ mvn -Pspring-boot-4 -pl dream-orm-tests -am \
 ```
 
 冒烟测试覆盖 `DreamConfig`、自动配置、包扫描、Mapper 注册、Template/Flex/JdbcMapper 共用 Session、H2 读写和 Spring 事务提交/回滚。
+
+### MySQL / PostgreSQL DDL 容器测试
+
+DDL 方言的容器测试默认关闭。安装 Docker 后使用：
+
+```bash
+mvn -Pddl-integration -pl dream-orm-tests -am \
+  -Dtest=DdlContainerIntegrationTest \
+  -Dsurefire.failIfNoSpecifiedTests=false test
+```
+
+测试会启动 MySQL 8.4 与 PostgreSQL 16，验证生成列、表达式默认值、IDENTITY、`MODIFY COLUMN`、视图、函数索引、索引选项、`CHECK ENFORCED`、分区、`CREATE TABLE ... LIKE`、CTAS 和 `RENAME TABLE`。macOS Docker Desktop 若未被自动识别，可设置：
+
+```bash
+export DOCKER_HOST=unix://$HOME/.docker/run/docker.sock
+```
 
 ## SQL 语法测试规范
 

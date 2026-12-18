@@ -41,7 +41,16 @@ public class TableReferenceExpr extends HelperExpr {
     @Override
     protected Statement exprHelp(Statement statement) throws AntlrException {
         tableReference.setMainTable(statement);
-        setExprTypes(ExprType.NATURAL, ExprType.LEFT, ExprType.RIGHT, ExprType.CROSS, ExprType.INNER, ExprType.FULL, ExprType.JOIN, ExprType.LETTER);
+        setExprTypes(
+                ExprType.NATURAL,
+                ExprType.LEFT,
+                ExprType.RIGHT,
+                ExprType.CROSS,
+                ExprType.INNER,
+                ExprType.FULL,
+                ExprType.JOIN,
+                ExprType.STRAIGHT_JOIN
+        );
         if (allowCommaJoin) {
             addExprTypes(ExprType.COMMA);
         }
@@ -85,18 +94,8 @@ public class TableReferenceExpr extends HelperExpr {
     }
 
     @Override
-    protected Statement exprLetter(ExprInfo exprInfo) throws AntlrException {
-        if (!"STRAIGHT_JOIN".equalsIgnoreCase(exprInfo.getInfo())) {
-            throw new AntlrException(
-                    AntlrException.format(
-                            "SQL语法错误：表引用之后需要JOIN或STRAIGHT_JOIN",
-                            exprReader.getSource(),
-                            exprInfo.getStart()
-                    ),
-                    exprReader.getSource(),
-                    exprInfo.getStart()
-            );
-        }
+    protected Statement exprStraightJoin(ExprInfo exprInfo)
+            throws AntlrException {
         return exprJoinStart(exprInfo);
     }
 

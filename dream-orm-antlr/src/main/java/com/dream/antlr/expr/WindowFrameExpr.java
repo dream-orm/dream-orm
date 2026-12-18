@@ -9,8 +9,6 @@ import com.dream.antlr.smt.Statement;
 import com.dream.antlr.smt.WindowBoundStatement;
 import com.dream.antlr.smt.WindowFrameStatement;
 
-import java.util.Locale;
-
 /**
  * 窗口函数 frame 语法：ROWS/RANGE/GROUPS [BETWEEN ... AND ...]。
  */
@@ -19,7 +17,11 @@ public class WindowFrameExpr extends SqlExpr {
 
     public WindowFrameExpr(ExprReader exprReader, MyFunctionFactory myFunctionFactory) {
         super(exprReader, myFunctionFactory);
-        setExprTypes(ExprType.LETTER);
+        setExprTypes(
+                ExprType.ROWS,
+                ExprType.RANGE,
+                ExprType.GROUPS
+        );
     }
 
     static AntlrException syntaxError(ExprReader exprReader, ExprInfo exprInfo, String message) {
@@ -36,43 +38,50 @@ public class WindowFrameExpr extends SqlExpr {
     }
 
     @Override
-    protected Statement exprLetter(ExprInfo exprInfo) throws AntlrException {
-        WindowFrameStatement.Unit unit;
-        try {
-            unit = WindowFrameStatement.Unit.valueOf(
-                    exprInfo.getInfo().toUpperCase(Locale.ROOT)
-            );
-        } catch (IllegalArgumentException e) {
-            throw error(exprInfo, "窗口函数仅支持ROWS、RANGE或GROUPS");
-        }
+    protected Statement exprRows(ExprInfo exprInfo) throws AntlrException {
+        return parseFrame(WindowFrameStatement.Unit.ROWS);
+    }
+
+    @Override
+    protected Statement exprRange(ExprInfo exprInfo) throws AntlrException {
+        return parseFrame(WindowFrameStatement.Unit.RANGE);
+    }
+
+    @Override
+    protected Statement exprGroups(ExprInfo exprInfo) throws AntlrException {
+        return parseFrame(WindowFrameStatement.Unit.GROUPS);
+    }
+
+    private Statement parseFrame(WindowFrameStatement.Unit unit)
+            throws AntlrException {
         frameStatement.setUnit(unit);
         push();
         ExprInfo current = exprReader.getLastInfo();
         if (current != null && current.getExprType() == ExprType.BETWEEN) {
             push();
             WindowBoundStatement start =
-                    new WindowBoundExpr.StartExpr(
+                    (WindowBoundStatement) new WindowBoundExpr.StartExpr(
                             exprReader,
                             myFunctionFactory
-                    ).parse();
+                    ).expr();
             current = exprReader.getLastInfo();
             if (current == null || current.getExprType() != ExprType.AND) {
                 throw error(current, "窗口frame的BETWEEN之后需要AND");
             }
             push();
             WindowBoundStatement end =
-                    new WindowBoundExpr.EndExpr(
+                    (WindowBoundStatement) new WindowBoundExpr.EndExpr(
                             exprReader,
                             myFunctionFactory
-                    ).parse();
+                    ).expr();
             frameStatement.setStart(start);
             frameStatement.setEnd(end);
         } else {
             frameStatement.setStart(
-                    new WindowBoundExpr.StartExpr(
+                    (WindowBoundStatement) new WindowBoundExpr.StartExpr(
                             exprReader,
                             myFunctionFactory
-                    ).parse()
+                    ).expr()
             );
         }
         return frameStatement;

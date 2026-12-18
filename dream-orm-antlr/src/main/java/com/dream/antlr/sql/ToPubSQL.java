@@ -492,4 +492,102 @@ public abstract class ToPubSQL extends ToNativeSQL {
     protected String toString(FunctionStatement.JsonArrayAggStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
         throw unsupportedJsonFunction("JSON_ARRAYAGG");
     }
+
+    @Override
+    protected boolean ddlStandardSupported() {
+        return false;
+    }
+
+    @Override
+    protected boolean ddlMysqlExtensions() {
+        return false;
+    }
+
+    @Override
+    protected boolean ddlSupportsIfNotExists() {
+        return ddlMysqlExtensions();
+    }
+
+    @Override
+    protected boolean ddlSupportsCreateDatabaseIfNotExists() {
+        return false;
+    }
+
+    @Override
+    protected boolean ddlSupportsIfExists() {
+        return ddlMysqlExtensions();
+    }
+
+    @Override
+    protected boolean ddlSupportsDropIndexIfExists() {
+        return false;
+    }
+
+    @Override
+    protected boolean ddlSupportsCascade() {
+        return ddlMysqlExtensions();
+    }
+
+    @Override
+    protected boolean ddlSupportsCreateIndexIfNotExists() {
+        return false;
+    }
+
+    @Override
+    protected boolean ddlDropIndexUsesOnTable() {
+        return false;
+    }
+
+    @Override
+    protected boolean ddlSupportsRenameColumn() {
+        return ddlMysqlExtensions();
+    }
+
+    @Override
+    protected boolean ddlSupportsRenameTable() {
+        return ddlMysqlExtensions();
+    }
+
+    @Override
+    protected boolean ddlSupportsMultipleDropTables() {
+        return ddlMysqlExtensions();
+    }
+
+    @Override
+    protected boolean ddlSupportsDatabaseDdl() {
+        return ddlMysqlExtensions();
+    }
+
+    @Override
+    protected boolean ddlSupportsModifyColumn() {
+        return ddlMysqlExtensions();
+    }
+
+    @Override
+    protected boolean ddlSupportsChangeColumn() {
+        return ddlMysqlExtensions();
+    }
+
+    @Override
+    protected boolean ddlSupportsAlterDropIndex() {
+        return ddlMysqlExtensions();
+    }
+
+    @Override
+    protected boolean ddlSupportsDropPrimaryKey() {
+        return ddlMysqlExtensions();
+    }
+
+    @Override
+    protected boolean ddlSupportsDropForeignKey() {
+        return ddlMysqlExtensions();
+    }
+
+    @Override
+    protected String ddlAutoIncrementClause() throws AntlrException {
+        if (ddlMysqlExtensions()) {
+            return " AUTO_INCREMENT";
+        }
+        throw ddlUnsupported("AUTO_INCREMENT");
+    }
 }

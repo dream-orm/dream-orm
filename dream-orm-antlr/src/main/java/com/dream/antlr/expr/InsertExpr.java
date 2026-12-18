@@ -48,10 +48,10 @@ public class InsertExpr extends HelperExpr {
         if (exprInfo == null) {
             return false;
         }
-        String word = exprInfo.getInfo().toUpperCase(Locale.ROOT);
-        return "LOW_PRIORITY".equals(word)
-                || "DELAYED".equals(word)
-                || "HIGH_PRIORITY".equals(word);
+        ExprType type = exprInfo.getExprType();
+        return type == ExprType.LOW_PRIORITY
+                || type == ExprType.DELAYED
+                || type == ExprType.HIGH_PRIORITY;
     }
 
     @Override
@@ -323,7 +323,7 @@ public class InsertExpr extends HelperExpr {
         @Override
         protected Statement exprOn(ExprInfo exprInfo) throws AntlrException {
             push();
-            expectWord("DUPLICATE");
+            expectType(ExprType.DUPLICATE);
             push();
             expectWord("KEY");
             push();
@@ -356,6 +356,16 @@ public class InsertExpr extends HelperExpr {
                 throw syntaxError(
                         current,
                         "ON DUPLICATE KEY UPDATE缺少" + expected
+                );
+            }
+        }
+
+        private void expectType(ExprType expected) throws AntlrException {
+            ExprInfo current = exprReader.getLastInfo();
+            if (current == null || current.getExprType() != expected) {
+                throw syntaxError(
+                        current,
+                        "ON DUPLICATE KEY UPDATE缺少" + expected.name()
                 );
             }
         }

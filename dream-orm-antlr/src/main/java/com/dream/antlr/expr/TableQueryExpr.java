@@ -18,14 +18,11 @@ public class TableQueryExpr extends SqlExpr {
             MyFunctionFactory myFunctionFactory
     ) {
         super(exprReader, myFunctionFactory);
-        setExprTypes(ExprType.LETTER);
+        setExprTypes(ExprType.TABLE);
     }
 
     @Override
-    protected Statement exprLetter(ExprInfo exprInfo) throws AntlrException {
-        if (!"TABLE".equalsIgnoreCase(exprInfo.getInfo())) {
-            throw syntaxError(exprInfo, "此处需要TABLE");
-        }
+    protected Statement exprTable(ExprInfo exprInfo) throws AntlrException {
         push();
         if (exprReader.getLastInfo() == null) {
             throw syntaxError(null, "TABLE之后需要表名");

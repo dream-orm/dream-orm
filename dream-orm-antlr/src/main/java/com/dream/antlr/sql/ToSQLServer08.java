@@ -13,6 +13,24 @@ import java.util.List;
  * 在 SQL Server 公共转换规则上使用 ROW_NUMBER 分页，并关闭 2008 不支持的聚合和日期函数。
  */
 public class ToSQLServer08 extends ToSQLServer {
+    /**
+     * SQL Server 2008 不支持 2016 才引入的 DROP ... IF EXISTS DDL 语法。
+     */
+    @Override
+    protected boolean ddlSupportsIfExists() {
+        return false;
+    }
+
+    @Override
+    protected boolean ddlSupportsDropIndexIfExists() {
+        return false;
+    }
+
+    @Override
+    protected boolean ddlSupportsReplaceView() {
+        return false;
+    }
+
     @Override
     protected boolean supportsStringAgg() {
         return false;

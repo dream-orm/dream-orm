@@ -1581,6 +1581,400 @@ public class ToSQLite extends ToPubSQL {
         return result.append("'").toString();
     }
 
+    /*
+     * SQLite 的 DDL 由动态类型系统与有限 ALTER TABLE 能力决定。类型统一映射到
+     * INTEGER/TEXT/NUMERIC/BLOB 亲和类型；MySQL 自增列会改写成 SQLite 要求的
+     * INTEGER PRIMARY KEY AUTOINCREMENT 形式。
+     */
+    @Override
+    protected boolean ddlStandardSupported() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlSupportsIfNotExists() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlSupportsIfExists() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlSupportsDropIndexIfExists() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlSupportsCreateIndexIfNotExists() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlSupportsCreateView() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlSupportsDropView() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlDropIndexUsesOnTable() {
+        return false;
+    }
+
+    @Override
+    protected boolean ddlSupportsIndexExpression() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlSupportsTemporaryCreateTable() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlSupportsRenameColumn() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlSupportsRenameTable() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlSupportsMultipleDropTables() {
+        return false;
+    }
+
+    @Override
+    protected boolean ddlSupportsTruncate() {
+        return false;
+    }
+
+    @Override
+    protected boolean ddlSupportsModifyColumn() {
+        return false;
+    }
+
+    @Override
+    protected boolean ddlSupportsChangeColumn() {
+        return false;
+    }
+
+    @Override
+    protected boolean ddlSupportsAlterDropIndex() {
+        return false;
+    }
+
+    @Override
+    protected boolean ddlSupportsDropPrimaryKey() {
+        return false;
+    }
+
+    @Override
+    protected boolean ddlSupportsDropForeignKey() {
+        return false;
+    }
+
+    @Override
+    protected boolean ddlSupportsAddConstraint() {
+        return false;
+    }
+
+    @Override
+    protected boolean ddlSupportsDropConstraint() {
+        return false;
+    }
+
+    @Override
+    protected boolean ddlSupportsMultipleAlterActions() {
+        return false;
+    }
+
+    @Override
+    protected String ddlTypeName(String typeName) throws AntlrException {
+        switch (typeName.toUpperCase(Locale.ROOT)) {
+            case "TINYINT":
+            case "SMALLINT":
+            case "MEDIUMINT":
+            case "INT":
+            case "INTEGER":
+            case "BIGINT":
+            case "BOOLEAN":
+            case "BOOL":
+            case "YEAR":
+                return "INTEGER";
+            case "FLOAT":
+            case "DOUBLE":
+            case "DOUBLE PRECISION":
+            case "REAL":
+            case "DECIMAL":
+            case "DEC":
+            case "NUMERIC":
+                return "NUMERIC";
+            case "VARCHAR":
+            case "CHAR":
+            case "NVARCHAR":
+            case "NCHAR":
+            case "CHARACTER VARYING":
+            case "TINYTEXT":
+            case "TEXT":
+            case "MEDIUMTEXT":
+            case "LONGTEXT":
+            case "DATE":
+            case "DATETIME":
+            case "TIMESTAMP":
+            case "TIME":
+            case "JSON":
+                return "TEXT";
+            case "BINARY":
+            case "VARBINARY":
+            case "TINYBLOB":
+            case "BLOB":
+            case "MEDIUMBLOB":
+            case "LONGBLOB":
+                return "BLOB";
+            case "ENUM":
+            case "SET":
+            case "BIT":
+                throw ddlUnsupported("列类型" + typeName);
+            default:
+                return typeName;
+        }
+    }
+
+    @Override
+    protected String ddlTypeSuffix(String typeName, String suffix) {
+        switch (typeName.toUpperCase(Locale.ROOT)) {
+            case "TINYINT":
+            case "SMALLINT":
+            case "MEDIUMINT":
+            case "INT":
+            case "INTEGER":
+            case "BIGINT":
+            case "BOOLEAN":
+            case "BOOL":
+            case "YEAR":
+            case "VARCHAR":
+            case "CHAR":
+            case "NVARCHAR":
+            case "NCHAR":
+            case "CHARACTER VARYING":
+            case "TINYTEXT":
+            case "TEXT":
+            case "MEDIUMTEXT":
+            case "LONGTEXT":
+            case "DATE":
+            case "DATETIME":
+            case "TIMESTAMP":
+            case "TIME":
+            case "JSON":
+            case "BINARY":
+            case "VARBINARY":
+            case "TINYBLOB":
+            case "BLOB":
+            case "MEDIUMBLOB":
+            case "LONGBLOB":
+                return "";
+            default:
+                return suffix;
+        }
+    }
+
+    @Override
+    protected String renderDdlGeneratedColumnModifier(
+            DdlStatement.ColumnModifier modifier,
+            Assist assist,
+            List<Invoker> invokerList
+    ) throws AntlrException {
+        return " GENERATED ALWAYS AS "
+                + toStr(modifier.getExpression(), assist, invokerList)
+                + (modifier.getStorage() == null
+                ? ""
+                : " " + modifier.getStorage());
+    }
+
+    @Override
+    protected String renderColumn(
+            DdlStatement statement,
+            DdlStatement.ColumnDefinition column,
+            Assist assist,
+            List<Invoker> invokerList
+    ) throws AntlrException {
+        if (!hasModifier(
+                column,
+                DdlStatement.ColumnModifier.Type.AUTO_INCREMENT
+        )) {
+            return super.renderColumn(statement, column, assist, invokerList);
+        }
+        int autoIncrementCount = 0;
+        for (DdlStatement.ColumnDefinition item : statement.getColumns()) {
+            if (hasModifier(
+                    item,
+                    DdlStatement.ColumnModifier.Type.AUTO_INCREMENT
+            )) {
+                autoIncrementCount++;
+            }
+        }
+        if (autoIncrementCount > 1) {
+            throw ddlUnsupported("多列AUTO_INCREMENT");
+        }
+        boolean inlinePrimaryKey = hasModifier(
+                column,
+                DdlStatement.ColumnModifier.Type.PRIMARY_KEY
+        );
+        if (!inlinePrimaryKey && !matchesTablePrimaryKey(statement, column)) {
+            if (isInCompositePrimaryKey(statement, column)) {
+                throw ddlUnsupported("包含AUTO_INCREMENT列的联合主键");
+            }
+            throw ddlUnsupported("未声明主键的AUTO_INCREMENT列");
+        }
+        String typeName = column.getTypeDefinition()
+                .getName()
+                .toUpperCase(Locale.ROOT);
+        switch (typeName) {
+            case "TINYINT":
+            case "SMALLINT":
+            case "MEDIUMINT":
+            case "INT":
+            case "INTEGER":
+            case "BIGINT":
+                break;
+            default:
+                throw ddlUnsupported("AUTO_INCREMENT列类型" + typeName);
+        }
+        StringBuilder builder = new StringBuilder();
+        builder.append(toStr(column.getName(), assist, invokerList))
+                .append(" INTEGER");
+        for (DdlStatement.ColumnModifier modifier : column.getModifiers()) {
+            if (modifier.getType()
+                    == DdlStatement.ColumnModifier.Type.AUTO_INCREMENT
+                    || modifier.getType()
+                    == DdlStatement.ColumnModifier.Type.PRIMARY_KEY) {
+                continue;
+            }
+            builder.append(renderDdlColumnModifier(
+                    modifier,
+                    column,
+                    assist,
+                    invokerList
+            ));
+        }
+        builder.append(" PRIMARY KEY AUTOINCREMENT");
+        return builder.toString();
+    }
+
+    @Override
+    protected boolean ddlSkipConstraint(
+            DdlStatement statement,
+            DdlStatement.TableConstraint constraint
+    ) {
+        if (constraint.getType() != DdlStatement.TableConstraint.Type.PRIMARY_KEY
+                || constraint.getColumns().size() != 1) {
+            return false;
+        }
+        DdlStatement.IndexColumn primaryKeyColumn = constraint.getColumns().get(0);
+        for (DdlStatement.ColumnDefinition column : statement.getColumns()) {
+            if (hasModifier(
+                    column,
+                    DdlStatement.ColumnModifier.Type.AUTO_INCREMENT
+            )
+                    && !hasModifier(
+                    column,
+                    DdlStatement.ColumnModifier.Type.PRIMARY_KEY
+            )
+                    && sameName(primaryKeyColumn.getName(), column.getName())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    @Override
+    protected String renderAlterAction(
+            DdlStatement.AlterAction action,
+            Assist assist,
+            List<Invoker> invokerList
+    ) throws AntlrException {
+        if (action.getType() == DdlStatement.AlterAction.Type.ADD_COLUMN) {
+            for (DdlStatement.ColumnModifier modifier
+                    : action.getColumn().getModifiers()) {
+                if (modifier.getType()
+                        == DdlStatement.ColumnModifier.Type.AUTO_INCREMENT
+                        || modifier.getType()
+                        == DdlStatement.ColumnModifier.Type.PRIMARY_KEY
+                        || modifier.getType()
+                        == DdlStatement.ColumnModifier.Type.UNIQUE) {
+                    throw ddlUnsupported(
+                            "ALTER TABLE ADD COLUMN " + modifier.getType()
+                    );
+                }
+            }
+        }
+        return super.renderAlterAction(action, assist, invokerList);
+    }
+
+    private boolean matchesTablePrimaryKey(
+            DdlStatement statement,
+            DdlStatement.ColumnDefinition column
+    ) {
+        for (DdlStatement.TableConstraint constraint : statement.getConstraints()) {
+            if (constraint.getType()
+                    == DdlStatement.TableConstraint.Type.PRIMARY_KEY
+                    && constraint.getColumns().size() == 1
+                    && sameName(
+                    constraint.getColumns().get(0).getName(),
+                    column.getName()
+            )) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean isInCompositePrimaryKey(
+            DdlStatement statement,
+            DdlStatement.ColumnDefinition column
+    ) {
+        for (DdlStatement.TableConstraint constraint : statement.getConstraints()) {
+            if (constraint.getType() != DdlStatement.TableConstraint.Type.PRIMARY_KEY) {
+                continue;
+            }
+            for (DdlStatement.IndexColumn indexColumn : constraint.getColumns()) {
+                if (sameName(indexColumn.getName(), column.getName())) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private boolean hasModifier(
+            DdlStatement.ColumnDefinition column,
+            DdlStatement.ColumnModifier.Type expected
+    ) {
+        for (DdlStatement.ColumnModifier modifier : column.getModifiers()) {
+            if (modifier.getType() == expected) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean sameName(Statement left, Statement right) {
+        if (!(left instanceof SymbolStatement)
+                || !(right instanceof SymbolStatement)) {
+            return false;
+        }
+        return ((SymbolStatement) left).getValue()
+                .equalsIgnoreCase(((SymbolStatement) right).getValue());
+    }
+
     private AntlrException invalidDateFormat(String pattern) {
         return new AntlrException(
                 "SQLite方言无法无损翻译日期格式：" + pattern

@@ -88,6 +88,66 @@ class DialectCompilationTest {
         assertEquals("SELECT 1", new ToMySQL().toStr(statement, null, null));
     }
 
+    @Test
+    void classifiesDdlCommandsAndRegistersAffectedTables() throws Exception {
+        MappedStatement copy = compileDdl(
+                "CREATE TABLE `account_copy` LIKE `account`"
+        );
+        assertEquals(Command.CREATE, copy.getCommand());
+        assertTrue(copy.getTableSet().contains("account_copy"));
+
+        MappedStatement createAsSelect = compileDdl(
+                "CREATE TABLE `active_account` AS "
+                        + "SELECT * FROM `account`"
+        );
+        assertEquals(Command.CREATE, createAsSelect.getCommand());
+        assertTrue(createAsSelect.getTableSet().contains("active_account"));
+        assertTrue(createAsSelect.getTableSet().contains("account"));
+
+        MappedStatement rename = compileDdl(
+                "RENAME TABLE `account` TO `account_v2`"
+        );
+        assertEquals(Command.RENAME, rename.getCommand());
+        assertTrue(rename.getTableSet().contains("account"));
+        assertTrue(rename.getTableSet().contains("account_v2"));
+
+        MappedStatement renameIndex = compileDdl(
+                "ALTER TABLE `account` RENAME INDEX `idx_old` TO `idx_new`"
+        );
+        assertEquals(Command.ALTER, renameIndex.getCommand());
+        assertTrue(renameIndex.getTableSet().contains("account"));
+
+        MappedStatement createView = compileDdl(
+                "CREATE VIEW `account_view` AS SELECT * FROM `account`"
+        );
+        assertEquals(Command.CREATE, createView.getCommand());
+        assertTrue(createView.getTableSet().contains("account_view"));
+        assertTrue(createView.getTableSet().contains("account"));
+
+        MappedStatement alterView = compileDdl(
+                "ALTER VIEW `account_view` AS SELECT * FROM `account`"
+        );
+        assertEquals(Command.ALTER, alterView.getCommand());
+        assertTrue(alterView.getTableSet().contains("account_view"));
+
+        MappedStatement dropViews = compileDdl(
+                "DROP VIEW `account_view`,`account_view2`"
+        );
+        assertEquals(Command.DROP, dropViews.getCommand());
+        assertTrue(dropViews.getTableSet().contains("account_view"));
+        assertTrue(dropViews.getTableSet().contains("account_view2"));
+
+        MappedStatement alterDatabase = compileDdl(
+                "ALTER DATABASE `demo` CHARACTER SET utf8mb4"
+        );
+        assertEquals(Command.ALTER, alterDatabase.getCommand());
+        assertTrue(alterDatabase.getTableSet().isEmpty());
+    }
+
+    private MappedStatement compileDdl(String sql) throws Exception {
+        return dialect.compile(methodInfo(sql), new HashMap<>());
+    }
+
     private DefaultDialectFactory dialect() {
         return dialect;
     }

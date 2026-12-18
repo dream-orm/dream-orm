@@ -23,13 +23,13 @@ description: "dream-orm 支持的数据库、方言类清单、方言配置优�
 | Apache IoTDB（表模型） | `com.dream.antlr.sql.ToIoTDB` | 内置于 `dream-orm-antlr`，见[使用说明](/expand/iotdb) |
 | 不翻译 | `com.dream.antlr.sql.ToNativeSQL` | SQL 原样输出 |
 
-方言类清单只说明“存在哪些实现”；目标库是否支持某类语句、哪些语法会被转换或拒绝，请查阅 [方言兼容矩阵](/reference/dialect-matrix)。
+方言类清单只说明“存在哪些实现”；目标库是否支持某类语句、哪些语法会被转换或拒绝，请查阅 [方言兼容矩阵](/reference/dialect-matrix) 和 [DDL 语句](/reference/ddl)。
 
-SQL Server 的 `ToSQLServer` 使用 2012+ 的 `OFFSET ... FETCH` 分页；`DATE_FORMAT` 等格式化函数依赖 SQL Server 2012+ 的 `FORMAT`，`GROUP_CONCAT` 和 `CONCAT_WS` 依赖 SQL Server 2017+ 的 `STRING_AGG` / `CONCAT_WS`。面向 SQL Server 2008 时使用 `ToSQLServer08`，该方言会拒绝这些更高版本函数。ClickHouse 的 `STR_TO_DATE` 依赖 23.3+ 的 `parseDateTime`。
+SQL Server 的 `ToSQLServer` 使用 2012+ 的 `OFFSET ... FETCH` 分页；`DATE_FORMAT` 等格式化函数依赖 SQL Server 2012+ 的 `FORMAT`，`GROUP_CONCAT` 和 `CONCAT_WS` 依赖 SQL Server 2017+ 的 `STRING_AGG` / `CONCAT_WS`，`DROP ... IF EXISTS` DDL 依赖 SQL Server 2016+。面向 SQL Server 2008 时使用 `ToSQLServer08`，该方言会关闭这些更高版本能力。ClickHouse 的 `STR_TO_DATE` 依赖 23.3+ 的 `parseDateTime`。
 
-`ToSQLite` 建议使用 SQLite 3.44+：JSON 路径运算符需要 3.38+，`RIGHT JOIN` / `FULL JOIN` 需要 3.39+，`GROUP_CONCAT(... ORDER BY ...)` 需要 3.44+。数学函数翻译依赖 SQLite 启用 `SQLITE_ENABLE_MATH_FUNCTIONS`，`org.xerial:sqlite-jdbc` 当前发行包已包含该能力。
+`ToSQLite` 建议使用 SQLite 3.44+：JSON 路径运算符需要 3.38+，`RIGHT JOIN` / `FULL JOIN` 需要 3.39+，`GROUP_CONCAT(... ORDER BY ...)` 需要 3.44+，DDL 的 `RENAME COLUMN` / `DROP COLUMN` 分别需要 3.25+ / 3.35+。数学函数翻译依赖 SQLite 启用 `SQLITE_ENABLE_MATH_FUNCTIONS`，`org.xerial:sqlite-jdbc` 当前发行包已包含该能力。
 
-`ToDoris` 和 `ToStarRocks` 建议分别面向 Doris 2.1+ 与 StarRocks 3.5+。它们默认支持查询、非递归 CTE、普通窗口、集合运算和基础 DML，但不会默认放开查询锁、MySQL UPSERT、`REPLACE`、`LOAD DATA`、MySQL hint 等分析库缺少事务或语法保证的能力。基础 `UPDATE` / `DELETE` 是否可执行仍取决于目标表模型和 Key 类型。
+`ToDoris` 和 `ToStarRocks` 建议分别面向 Doris 2.1+ 与 StarRocks 3.5+。它们默认支持查询、非递归 CTE、普通窗口、集合运算和基础 DML，但不会默认放开查询锁、MySQL UPSERT、`REPLACE`、`LOAD DATA`、MySQL hint 等分析库缺少事务或语法保证的能力。基础 `UPDATE` / `DELETE` 是否可执行仍取决于目标表模型和 Key 类型；DDL 只开放数据库级语句、单表删除和截断，MySQL 式建表/改表/索引需直接使用分析库原生 DDL。
 
 基类关系：
 
@@ -126,6 +126,7 @@ public class ToMyDatabase extends ToPubSQL {
 - [方言与 SQL 翻译](/core/dialect)
 - [方言兼容矩阵](/reference/dialect-matrix)
 - [MySQL 风格 SQL 兼容](/reference/sql-compatibility)
+- [DDL 语句](/reference/ddl)
 - [SQL 函数参考](/reference/sql-functions)
 - [TDengine 时序库](/expand/tdengine)
 - [Apache IoTDB 表模型](/expand/iotdb)

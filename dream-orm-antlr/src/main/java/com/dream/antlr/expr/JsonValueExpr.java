@@ -40,7 +40,8 @@ public class JsonValueExpr extends SqlExpr {
                 new CompareExpr(exprReader, myFunctionFactory).expr()
         );
         ExprInfo current = exprReader.getLastInfo();
-        if (isWord(current, "RETURNING")) {
+        if (current != null
+                && current.getExprType() == ExprType.RETURNING) {
             parseReturning();
             current = exprReader.getLastInfo();
         }
@@ -88,7 +89,8 @@ public class JsonValueExpr extends SqlExpr {
             } else if (isWord(current, "ERROR")) {
                 clause.setMode(JsonTableStatement.OnClauseStatement.Mode.ERROR);
                 push();
-            } else if (isWord(current, "DEFAULT")) {
+            } else if (current != null
+                    && current.getExprType() == ExprType.DEFAULT) {
                 clause.setMode(JsonTableStatement.OnClauseStatement.Mode.DEFAULT);
                 push();
                 clause.setValue(
@@ -103,7 +105,8 @@ public class JsonValueExpr extends SqlExpr {
             expect(ExprType.ON, "JSON_VALUE值之后需要ON");
             push();
             current = exprReader.getLastInfo();
-            if (isWord(current, "EMPTY")) {
+            if (current != null
+                    && current.getExprType() == ExprType.EMPTY) {
                 clause.setEvent(
                         JsonTableStatement.OnClauseStatement.Event.EMPTY
                 );

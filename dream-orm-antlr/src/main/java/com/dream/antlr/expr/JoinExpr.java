@@ -19,7 +19,17 @@ public class JoinExpr extends SqlExpr {
 
     public JoinExpr(ExprReader exprReader, MyFunctionFactory myFunctionFactory) {
         super(exprReader, myFunctionFactory);
-        setExprTypes(ExprType.NATURAL, ExprType.LEFT, ExprType.RIGHT, ExprType.CROSS, ExprType.INNER, ExprType.FULL, ExprType.JOIN, ExprType.LETTER, ExprType.NIL);
+        setExprTypes(
+                ExprType.NATURAL,
+                ExprType.LEFT,
+                ExprType.RIGHT,
+                ExprType.CROSS,
+                ExprType.INNER,
+                ExprType.FULL,
+                ExprType.JOIN,
+                ExprType.STRAIGHT_JOIN,
+                ExprType.NIL
+        );
     }
 
     @Override
@@ -98,18 +108,8 @@ public class JoinExpr extends SqlExpr {
     }
 
     @Override
-    protected Statement exprLetter(ExprInfo exprInfo) throws AntlrException {
-        if (!"STRAIGHT_JOIN".equalsIgnoreCase(exprInfo.getInfo())) {
-            throw new AntlrException(
-                    AntlrException.format(
-                            "SQL语法错误：此处需要JOIN或STRAIGHT_JOIN",
-                            exprReader.getSource(),
-                            exprInfo.getStart()
-                    ),
-                    exprReader.getSource(),
-                    exprInfo.getStart()
-            );
-        }
+    protected Statement exprStraightJoin(ExprInfo exprInfo)
+            throws AntlrException {
         push();
         // STRAIGHT_JOIN 使用内连接的 AST 结构，通过独立标志控制目标方言渲染。
         JoinStatement.InnerJoinStatement straightJoin =

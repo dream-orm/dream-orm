@@ -327,7 +327,8 @@ public class ExprReader extends StringReader {
         boolean lbrace = isFunctionLBrace(c);
         if (!lbrace && !ExprUtil.isKeyWord(exprType) && ExprUtil.isFunction(exprType)) {
             exprType = ExprType.LETTER;
-        } else if (ExprType.LETTER == exprType && lbrace) {
+        } else if ((ExprType.LETTER == exprType
+                || ExprType.ROW == exprType) && lbrace) {
             exprType = ExprType.MY_FUNCTION;
         }
         return new ExprInfo(exprType, info, getStart(), getEnd());

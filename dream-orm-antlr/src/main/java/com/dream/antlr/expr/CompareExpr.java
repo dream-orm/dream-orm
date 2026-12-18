@@ -134,9 +134,8 @@ public class CompareExpr extends TreeExpr {
         if (exprInfo.getExprType() == ExprType.ALL) {
             return true;
         }
-        String word = exprInfo.getInfo();
-        return "ANY".equalsIgnoreCase(word)
-                || "SOME".equalsIgnoreCase(word);
+        return exprInfo.getExprType() == ExprType.ANY
+                || exprInfo.getExprType() == ExprType.SOME;
     }
 
     @Override
@@ -235,7 +234,7 @@ public class CompareExpr extends TreeExpr {
     protected Statement exprMember(ExprInfo exprInfo) throws AntlrException {
         push();
         ExprInfo of = exprReader.getLastInfo();
-        if (of == null || !"OF".equalsIgnoreCase(of.getInfo())) {
+        if (of == null || of.getExprType() != ExprType.OF) {
             throw new AntlrException("SQL语法错误：MEMBER之后需要OF");
         }
         push();

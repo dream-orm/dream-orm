@@ -8,6 +8,7 @@ import com.dream.antlr.util.AntlrUtil;
 
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -1434,5 +1435,419 @@ public class ToSQLServer extends ToPubSQL {
     @Override
     protected String toString(ValuesRowStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
         return toStr(statement.getValues(), assist, invokerList);
+    }
+
+    /*
+     * DDL 采用 SQL Server 2016+ 的 DROP ... IF EXISTS 语法基线；
+     * SQL Server 2008 方言会在子类中关闭该能力。
+     */
+    @Override
+    protected boolean ddlStandardSupported() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlSupportsIfExists() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlSupportsCreateTableAsSelect() {
+        return false;
+    }
+
+    @Override
+    protected boolean ddlSupportsCreateView() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlSupportsAlterView() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlSupportsReplaceView() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlSupportsViewCheckOption() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlSupportsDropView() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlSupportsMultipleDropViews() {
+        return true;
+    }
+
+    @Override
+    protected String ddlViewCreatePrefix(boolean replace) {
+        return replace
+                ? "CREATE OR ALTER VIEW "
+                : "CREATE VIEW ";
+    }
+
+    @Override
+    protected String ddlViewCheckOptionSuffix(String checkOption)
+            throws AntlrException {
+        if ("LOCAL".equals(checkOption)) {
+            throw ddlUnsupported("VIEW LOCAL CHECK OPTION");
+        }
+        return " WITH CHECK OPTION";
+    }
+
+    @Override
+    protected boolean ddlSupportsDropIndexIfExists() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlSupportsCreateIndexIfNotExists() {
+        return false;
+    }
+
+    @Override
+    protected boolean ddlDropIndexUsesOnTable() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlSupportsMultipleDropTables() {
+        return false;
+    }
+
+    @Override
+    protected boolean ddlSupportsDatabaseDdl() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlSupportsTruncate() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlSupportsModifyColumn() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlSupportsRenameColumn() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlSupportsChangeColumn() {
+        return false;
+    }
+
+    @Override
+    protected boolean ddlSupportsAlterDropIndex() {
+        return false;
+    }
+
+    @Override
+    protected boolean ddlSupportsDropPrimaryKey() {
+        return false;
+    }
+
+    @Override
+    protected boolean ddlSupportsDropForeignKey() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlDropForeignKeyAsConstraint() {
+        return true;
+    }
+
+    @Override
+    protected boolean ddlSupportsMultipleAlterActions() {
+        return false;
+    }
+
+    @Override
+    protected String ddlAlterActionSeparator() {
+        return " ";
+    }
+
+    @Override
+    protected String ddlModifyColumnKeyword() {
+        return "ALTER COLUMN";
+    }
+
+    @Override
+    protected String ddlAddColumnKeyword() {
+        return "ADD";
+    }
+
+    @Override
+    protected String renderAlterTable(
+            DdlStatement statement,
+            Assist assist,
+            List<Invoker> invokerList
+    ) throws AntlrException {
+        if (statement.getAlterActions().size() == 1
+                && statement.getAlterActions().get(0).getType()
+                == DdlStatement.AlterAction.Type.RENAME_COLUMN) {
+            DdlStatement.AlterAction action =
+                    statement.getAlterActions().get(0);
+            return "EXEC sp_rename "
+                    + sqlServerStringLiteral(
+                    sqlServerRenamePath(
+                            statement.getName(),
+                            action.getName()
+                    )
+            )
+                    + ","
+                    + sqlServerStringLiteral(
+                    sqlServerRenameName(action.getNewName())
+            )
+                    + ",'COLUMN'";
+        }
+        if (statement.getAlterActions().size() == 1
+                && statement.getAlterActions().get(0).getType()
+                == DdlStatement.AlterAction.Type.RENAME_TABLE) {
+            DdlStatement.AlterAction action =
+                    statement.getAlterActions().get(0);
+            return "EXEC sp_rename "
+                    + sqlServerStringLiteral(
+                    sqlServerRenamePath(statement.getName())
+            )
+                    + ","
+                    + sqlServerStringLiteral(
+                    sqlServerRenameName(action.getNewName())
+            );
+        }
+        if (statement.getAlterActions().size() == 1
+                && statement.getAlterActions().get(0).getType()
+                == DdlStatement.AlterAction.Type.RENAME_INDEX) {
+            DdlStatement.AlterAction action =
+                    statement.getAlterActions().get(0);
+            return "EXEC sp_rename "
+                    + sqlServerStringLiteral(
+                    sqlServerRenamePath(
+                            statement.getName(),
+                            action.getName()
+                    )
+            )
+                    + ","
+                    + sqlServerStringLiteral(
+                    sqlServerRenameName(action.getNewName())
+            )
+                    + ",'INDEX'";
+        }
+        return super.renderAlterTable(statement, assist, invokerList);
+    }
+
+    @Override
+    protected String renderRenameTable(
+            DdlStatement statement,
+            Assist assist,
+            List<Invoker> invokerList
+    ) throws AntlrException {
+        if (statement.getRenameTables().size() != 1) {
+            throw ddlUnsupported("RENAME TABLE多表列表");
+        }
+        DdlStatement.RenameTable renameTable =
+                statement.getRenameTables().get(0);
+        return "EXEC sp_rename "
+                + sqlServerStringLiteral(
+                sqlServerRenamePath(renameTable.getOldName())
+        )
+                + ","
+                + sqlServerStringLiteral(
+                sqlServerRenameName(renameTable.getNewName())
+        );
+    }
+
+    private String sqlServerRenamePath(Statement... statements)
+            throws AntlrException {
+        StringBuilder builder = new StringBuilder();
+        for (Statement statement : statements) {
+            if (statement instanceof SymbolStatement) {
+                appendRenamePath(
+                        builder,
+                        ((SymbolStatement) statement).getValue()
+                );
+            } else if (statement instanceof ListColumnStatement) {
+                for (Statement part
+                        : ((ListColumnStatement) statement).getColumnList()) {
+                    if (!(part instanceof SymbolStatement)) {
+                        throw ddlUnsupported("sp_rename对象名");
+                    }
+                    appendRenamePath(
+                            builder,
+                            ((SymbolStatement) part).getValue()
+                    );
+                }
+            } else {
+                throw ddlUnsupported("sp_rename对象名");
+            }
+        }
+        return builder.toString();
+    }
+
+    private void appendRenamePath(
+            StringBuilder builder,
+            String name
+    ) throws AntlrException {
+        if (name.contains(".")) {
+            throw ddlUnsupported("带点号的对象名片段" + name);
+        }
+        if (builder.length() > 0) {
+            builder.append('.');
+        }
+        builder.append(name);
+    }
+
+    private String sqlServerRenameName(Statement statement)
+            throws AntlrException {
+        if (!(statement instanceof SymbolStatement)) {
+            throw ddlUnsupported("带模式的RENAME新表名");
+        }
+        String name = ((SymbolStatement) statement).getValue();
+        if (name.contains(".")) {
+            throw ddlUnsupported("带点号的新对象名" + name);
+        }
+        return name;
+    }
+
+    private String sqlServerStringLiteral(String value) {
+        return "'" + value.replace("'", "''") + "'";
+    }
+
+    @Override
+    protected String renderModifyColumn(
+            DdlStatement.AlterAction action,
+            Assist assist,
+            List<Invoker> invokerList
+    ) throws AntlrException {
+        for (DdlStatement.ColumnModifier modifier
+                : action.getColumn().getModifiers()) {
+            if (modifier.getType()
+                    != DdlStatement.ColumnModifier.Type.NULL
+                    && modifier.getType()
+                    != DdlStatement.ColumnModifier.Type.NOT_NULL) {
+                throw ddlUnsupported(
+                        "ALTER COLUMN修饰" + modifier.getType()
+                );
+            }
+        }
+        return super.renderModifyColumn(action, assist, invokerList);
+    }
+
+    @Override
+    protected String ddlTypeName(String typeName) throws AntlrException {
+        switch (typeName.toUpperCase(Locale.ROOT)) {
+            case "VARCHAR":
+                return "NVARCHAR";
+            case "CHAR":
+                return "NCHAR";
+            case "BOOLEAN":
+            case "BOOL":
+                return "BIT";
+            case "TINYINT":
+                return "SMALLINT";
+            case "MEDIUMINT":
+                return "INT";
+            case "INT":
+            case "INTEGER":
+                return "INT";
+            case "FLOAT":
+                return "REAL";
+            case "DOUBLE":
+            case "DOUBLE PRECISION":
+                return "FLOAT";
+            case "YEAR":
+                return "SMALLINT";
+            case "DATETIME":
+            case "TIMESTAMP":
+                return "DATETIME2";
+            case "TINYTEXT":
+            case "TEXT":
+            case "MEDIUMTEXT":
+            case "LONGTEXT":
+                return "NVARCHAR(MAX)";
+            case "TINYBLOB":
+            case "BLOB":
+            case "MEDIUMBLOB":
+            case "LONGBLOB":
+                return "VARBINARY(MAX)";
+            case "JSON":
+            case "BIT":
+            case "ENUM":
+            case "SET":
+                throw ddlUnsupported("列类型" + typeName);
+            default:
+                return typeName;
+        }
+    }
+
+    @Override
+    protected String ddlTypeSuffix(String typeName, String suffix) {
+        switch (typeName.toUpperCase(Locale.ROOT)) {
+            case "BOOLEAN":
+            case "BOOL":
+            case "TINYINT":
+            case "MEDIUMINT":
+            case "INT":
+            case "INTEGER":
+            case "SMALLINT":
+            case "BIGINT":
+            case "FLOAT":
+            case "DOUBLE":
+            case "DOUBLE PRECISION":
+            case "YEAR":
+            case "TINYTEXT":
+            case "TEXT":
+            case "MEDIUMTEXT":
+            case "LONGTEXT":
+            case "TINYBLOB":
+            case "BLOB":
+            case "MEDIUMBLOB":
+            case "LONGBLOB":
+                return "";
+            default:
+                return suffix;
+        }
+    }
+
+    @Override
+    protected String ddlAutoIncrementClause() {
+        return " IDENTITY(1,1)";
+    }
+
+    @Override
+    protected String renderDdlGeneratedColumnModifier(
+            DdlStatement.ColumnModifier modifier,
+            Assist assist,
+            List<Invoker> invokerList
+    ) throws AntlrException {
+        return " AS "
+                + toStr(modifier.getExpression(), assist, invokerList)
+                + ("STORED".equals(modifier.getStorage())
+                ? " PERSISTED"
+                : "");
+    }
+
+    @Override
+    protected boolean ddlAutoIncrementBeforeModifiers() {
+        return true;
+    }
+
+    @Override
+    protected String ddlForeignKeyAction(String event, String action)
+            throws AntlrException {
+        if ("RESTRICT".equals(action)) {
+            return "NO ACTION";
+        }
+        return action;
     }
 }

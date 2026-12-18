@@ -2,6 +2,8 @@
 
 ## v1.5.0
 
+- 新增：支持 MySQL 风格 DDL，覆盖 `CREATE` / `ALTER` / `RENAME` / `DROP` / `TRUNCATE TABLE`、索引、视图和数据库级语句，支持 `CREATE TABLE ... LIKE/AS SELECT`、分区、函数索引、索引选项、`CHECK ENFORCED`、列/表/索引重命名、`ALTER COLUMN SET/DROP DEFAULT`、`ALGORITHM/LOCK`、`ALTER DATABASE`、生成列以及表达式 AST 翻译；DDL 可经 `Session`、`@Mapper` 和缓存治理链路执行，并提供 MySQL/PostgreSQL Testcontainers 真实数据库测试
+- 优化：统一 SQL 解析器关键字与分发风格，将 DDL、`LOAD DATA`、`SELECT INTO`、窗口帧、查询锁、`STRAIGHT_JOIN` 及 DML 修饰符等语法词纳入 `ExprType`，通过 `setExprTypes(...)` / `exprXxx(...)` 解析，同时保留上下文标识符兼容
 - 新增：支持 Apache Doris 与 StarRocks 方言，二者作为兄弟方言继承 `ToMySQL`，独立声明分析库不支持或无事务保证的扩展
 - 新增：支持 SQLite 方言，覆盖标识符、分页、字符串/数学/日期/JSON 函数、递归 CTE、窗口、集合运算及基础 DML 的 MySQL 风格翻译
 - 新增：支持 Apache IoTDB 2.0 表模型方言
