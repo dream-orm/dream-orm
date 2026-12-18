@@ -4,7 +4,7 @@ description: "13 个内置 @函数的实现、参数形式与注意事项，含 
 
 # 内置 @函数
 
-`@函数` 在 SQL 编译阶段展开，由 `DefaultInvokerFactory` 注册，源码中共 **13 个**，包括 `@between`、`@limit`、`@offset` 与内部函数 `@scan`。
+`@函数` 在 SQL 编译阶段展开，由 `DefaultInvokerFactory` 注册，当前内置 **13 个**，包括 `@between`、`@limit`、`@offset` 与内部函数 `@scan`。
 
 本页介绍的是框架 `@函数`。数据库普通函数及其方言映射见 [SQL 函数参考](/reference/sql-functions)。
 

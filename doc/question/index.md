@@ -1,5 +1,5 @@
 ---
-description: "dream-orm 最佳实践、已删除或改名的 API 清单、常见报错定位与三步排查流程。"
+description: "dream-orm 最佳实践、常见报错定位与三步排查流程。"
 ---
 
 # 最佳实践与常见问题
@@ -47,41 +47,16 @@ dream:
 | `@*` 报「参数值 xx 未出现在操作表语句」 | `@*(表名)` 写的表没出现在同一条 SQL 的 `from` / `join` 中 | 改用 `@*()` 或补上 join |
 | 分页结果不对或 SQL 报错 | `@PageQuery` 的参数名与 `@Param` 不一致（默认 `page`） | 对齐两处名字 |
 | 翻译后的 SQL 语法错误 | 写法超出该方言的翻译能力 | 用 `DebugListener` 打印最终 SQL 确认 |
-| 编译报错：找不到类/方法 | 用了已删除或改名的 API | 对照下表 |
+| 编译报错：找不到类/方法 | 依赖版本与代码引用的 API 不一致 | 检查依赖版本与 import |
 | `between字段类型必须是集合或数组` | `BetweenCondition` 的字段类型不合法 | 改成 `List` / 数组，且长度必须为 2 |
 | 插件没生效（租户/逻辑删除） | 表类里没有用 `@Column` 注册对应列，`isTenant` / `isLogic` 默认返回 `false` | 补上列定义 |
 | Mapper 注入失败 | `mapperPackages` 未扫描到 `@Mapper` 接口 | 检查配置或注册 `ConfigurationBean` |
-
-## 已删除 / 改名的 API
-
-以下写法已移除或改名，请使用当前 API：
-
-| 已移除写法 | 当前写法或状态 |
-| --- | --- |
-| `@FlexAPT` | 改为 `@EnableFlexAPT` |
-| `@Ignore` / `@EasyFetch` | v1.4.0 已删除 |
-| `FlexChainMapper`、flexchain | v1.4.0 已删除，统一用 `FlexMapper.execute(...)` |
-| `Query` / `Update` / `Delete` / `Insert` 类型 | 改为 `QueryDef` / `UpdateDef` / `DeleteDef` / `InsertDef` |
-| `FlexMapper.update/insert/delete(...)` | 统一为 `execute(...)` 重载 |
-| `ToMYSQL` | 正确类名 `ToMySQL` |
-| `groupId: com.dream-orm` | `io.github.dream-orm` |
-| `@Column.typeHandler` | 不存在，用 `TypeHandlerFactory` |
-| `@Unique` | 改为 `@NotExist` |
-| `@Sort(order = 1)` | `@Sort` 只有 `column` 与 `value(Order)` |
-| `ZeroWrapper` / `UserWrapper` / `DateWrapper` | 不存在，只有 `DefaultWrapper`，可自定义 `Wrapper` |
-| `@Fetch(fast = ...)` / `@Fetch(sql = ...)` | 属性是 `value` 与 `reuse` |
-| `ExtendCache` | 不存在，两级索引在 `MemoryCache` 内 |
-| `@IgnoreTenant`、`ShardInject` | 不存在；分别用 `TenantHandler.isTenant(...)`、`ShardListener` |
-| `injectFactory.injects(...)` | 改为 `addInjects(Inject...)` |
-| `selectTree` / tree 查询 | v1.4.2 已删除 |
-| `Condition.getCondition(String, String, String)` | 改为 `getCondition(String column, Field field)` |
 
 ## 性能相关
 
 - 压测时关闭 `DebugListener`，避免日志输出干扰；
 - 二级缓存默认关闭、session 级缓存默认开启，对比测试时统一开关，见 [缓存](/plugin/cache)；
 - 分页要分别统计 COUNT 查询与数据查询；
-- 性能对比见 [性能对比](/guide/benchmark)。
 
 ## 还没解决？
 

@@ -102,15 +102,6 @@ flexMapper.execute(deleteDef);
 
 不够用时可仿照 `FunctionDef` 自定义扩展，或通过 `dream.myFunctionFactory` 替换函数工厂。
 
-## 已删除的写法
-
-| 旧 API | 现状 |
-| --- | --- |
-| `FlexChainMapper` / flexchain | v1.4.0 已删除 |
-| `Query` / `Update` / `Delete` / `Insert` 类型 | 现为 `QueryDef` / `UpdateDef` / `DeleteDef` / `InsertDef` |
-| `flexMapper.update(...)` / `insert(...)` | 统一为 `execute(...)` 重载 |
-| `WHITE_SET` 字段 | 源码中已不存在 |
-
 ## 相关
 
 - [分页](/core/page)

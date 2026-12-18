@@ -54,7 +54,7 @@ export default defineConfig({
         sidebarMenuLabel: '目录',
         returnToTopLabel: '回到顶部',
         footer: {
-            message: '基于 dream-orm 1.4.3 源码编写 · Apache-2.0',
+            message: '基于 dream-orm 1.5.0 源码编写 · Apache-2.0',
             copyright: '<a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener">苏ICP备2023027543号</a>'
         },
         socialLinks: [

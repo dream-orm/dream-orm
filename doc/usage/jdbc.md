@@ -71,11 +71,11 @@ int rows = jdbcMapper.execute("update account set name = ? where id = ?", "moxa"
 | `int insert(Object view)` | 复用模板能力 |
 | `<T> List<Object> batchInsert(List<T> viewList)` / `batchUpdateById(List<T>)` | 批量复用模板能力 |
 
-`queryForObject` / `queryForList` 还有 `StatementSetter` 与 `RowMapping` 组合的多个重载；接口中没有 `selectPage` 或 `queryForMap`。
+`queryForObject` / `queryForList` 支持通过 `StatementSetter` 自定义参数绑定、通过 `RowMapping` 自定义结果映射；分页 SQL 直接写入原始 SQL。
 
 ## 结果映射
 
-`RowMapping<T>` 接口方法名是 **`mapTow(ResultSet)`**（源码拼写如此），另有 `default void init(ResultSetMetaData, Configuration)`。内置三种实现：
+`RowMapping<T>` 定义 `default void init(ResultSetMetaData, Configuration)` 与 `T mapTow(ResultSet)`，内置三种实现：
 
 | 实现 | 适用 |
 | --- | --- |

@@ -8,7 +8,7 @@ description: "Listener 接口、三种注册方式、DebugListener 的真实输�
 
 ## Listener 接口
 
-`com.dream.system.core.listener.Listener` 只有三个方法，**都没有 default 实现**：
+`com.dream.system.core.listener.Listener` 定义三个需要实现的回调方法：
 
 ```java
 public interface Listener {

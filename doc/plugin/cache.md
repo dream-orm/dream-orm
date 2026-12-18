@@ -1,5 +1,5 @@
 ---
-description: "Cache 接口、MemoryCache 两级索引结构、二级缓存与 session 缓存的默认开关及三种启用方式。"
+description: "Cache 接口、MemoryCache、VersionCache/CacheStore、二级缓存与 session 缓存的默认开关及启用方式。"
 ---
 
 # 缓存
@@ -45,11 +45,32 @@ public MemoryCache()                       // 委托 this(100, 0.25)
 public MemoryCache(int limit, double rate) // limit <= 0 或 rate 不在 (0,1] 时抛异常
 ```
 
-`limit` 是单个方法 key 下的缓存条目上限，超过时按 `rate` 比例随机清理。
+`limit` 是单个方法 key 下的缓存条目上限，超过时淘汰最久未使用的条目。`rate` 是兼容既有配置而保留的参数，当前仅参与合法性校验，LRU 淘汰不依赖该值。
 
-::: info
-源码里**没有** `ExtendCache` 类；「索引缓存 + 值缓存」的两级结构就在 `MemoryCache` 内部。1.4.3 另外新增了 `com.dream.drive.cache.VersionCache`（版本缓存）与 `CacheStore`。
-:::
+## VersionCache 与 CacheStore
+
+`com.dream.drive.cache.VersionCache` 是基于表版本号的二级缓存实现，适合 Redis 等跨实例存储。
+
+- 缓存 key 由语句 `uniqueKey` 与涉及表的当前版本号共同组成，表名会先排序，避免集合遍历顺序影响 key。
+- 查询命中时直接读取组合 key；`remove()` 不删除历史缓存，而是将语句涉及表的版本号原子加一，旧版本 key 不再命中。
+- 写入完成后立即递增版本号，旧缓存由 TTL 自然回收。TTL 建议控制为 5～10 分钟，避免高频写入产生过多历史数据。
+- `CacheStore` 异常时，`put()`、`get()`、`remove()`、`clear()` 会降级为不使用缓存，不阻断数据库操作。
+- 默认 `VersionCache(CacheStore)` 会缓存所有带 `uniqueKey` 和 `tableSet` 的查询；如果租户、权限等运行时条件不会反映到 `uniqueKey`，应使用 `VersionCache(CacheStore, Predicate<MappedStatement>)` 只放行安全的查询。
+
+`com.dream.drive.cache.CacheStore` 是版本缓存的底层存储接口：
+
+```java
+public interface CacheStore {
+    void put(String key, Object value);
+    Object get(String key);
+    default long getLong(String key);
+    long increment(String key);
+    boolean remove(String key);
+    void clear();
+}
+```
+
+对接 Redis 等存储时，`increment()` 必须使用存储端原子自增，版本号不要设置过期时间；`clear()` 只清理缓存命名空间，避免影响业务 key。
 
 ## 三种启用方式
 
@@ -76,7 +97,7 @@ dream:
   cache: com.dream.system.cache.MemoryCache
 ```
 
-接 Redis 等外部缓存时，实现 `Cache` 接口并注册为 Bean 即可。
+接 Redis 等外部缓存时，可实现 `CacheStore` 并通过 `VersionCache` 注册为 `Cache` Bean，也可以直接实现 `Cache` 接口并注册。
 
 ## 使用建议
 
@@ -89,4 +110,3 @@ dream:
 
 - [架构与执行链路](/guide/architecture)
 - [配置项总表](/reference/config)
-- [性能对比](/guide/benchmark)

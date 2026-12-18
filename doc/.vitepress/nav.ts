@@ -13,7 +13,6 @@ const nav: DefaultTheme.NavItem[] = [
             {text: '最佳实践与排错', link: '/question/'},
             {text: '升级日志', link: '/change-log/'},
             {text: '功能对比', link: '/guide/comparison'},
-            {text: '性能与压测', link: '/guide/benchmark'},
             {text: '组合场景', link: '/guide/scenarios'},
             {text: '测试指南', link: '/guide/testing'},
             {text: '用户', link: '/users/'},

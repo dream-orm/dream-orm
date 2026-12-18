@@ -52,7 +52,7 @@ public List<AccountView> selectFromSlave() {
 }
 ```
 
-`@Share`（`com.dream.mate.share.annotation.Share`）的 `String value()` **没有默认值**，不写注解时不会默认路由到 `master`。
+`@Share`（`com.dream.mate.share.annotation.Share`）的 `String value()` 为必填属性；未指定路由时使用默认主数据源。
 
 临时切换：
 
@@ -91,10 +91,6 @@ public Listener[] listeners() {
 - 默认实现 `DefaultShardStrategy` 先读 `DataSourceHolder.get()`，再读方法/类上的 `@Share.value()`，都没有则返回 `null`。
 
 需要更底层的控制时，`AbstractDataSource` / `AbstractConnection`（`com.dream.mate.share`）提供了实现读写分离的基类，`AbstractConnection` 只需覆写 `protected Connection getConnection()`。
-
-::: info
-源码里**没有** `ShardInject`；分片与多数据源走的是 `ShardListener` + `ShardStrategy` + `DataSourceHolder` 这条链路。
-:::
 
 ## 相关
 

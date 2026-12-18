@@ -72,7 +72,7 @@ new TenantInject(new TenantHandler() {
 
 ## 跳过某张表或某个方法
 
-源码中**没有 `@IgnoreTenant` 注解**。覆写 `isTenant` 即可精确控制：
+通过覆写 `TenantHandler.isTenant(...)`，可以按表名或 `MethodInfo` 精确控制是否启用租户：
 
 ```java
 new TenantInject(new TenantHandler() {

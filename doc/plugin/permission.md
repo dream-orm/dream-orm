@@ -8,7 +8,7 @@ description: "PermissionInject 与 PermissionHandler 的三参数 getPermission 
 
 ## Handler 接口
 
-`com.dream.mate.permission.inject.PermissionHandler` **没有任何 default 方法**：
+`com.dream.mate.permission.inject.PermissionHandler` 定义两个由实现类提供的方法：
 
 ```java
 public interface PermissionHandler {

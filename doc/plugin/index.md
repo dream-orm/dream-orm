@@ -29,11 +29,7 @@ public interface Inject {
 | `DynamicInject` | 动态表名 | [动态表名](/plugin/dynamic) |
 | `TransformInject` | 关键字转义 | [关键字转义](/plugin/transform) |
 
-此外字段拦截（脱敏、加密、一对一）走 `@Processor` + `ActionProcessor`，见 [字段拦截](/plugin/processor)；分片路由走 `ShardListener`，见 [多数据源与分片](/plugin/datasource)。
-
-::: info
-源码里**没有** `ShardInject`，也没有 `@IgnoreTenant` 注解。跳过租户需要覆写 `TenantHandler.isTenant(...)`。
-:::
+此外字段拦截（脱敏、加密、一对一）走 `@Processor` + `ActionProcessor`，见 [字段拦截](/plugin/processor)；分片路由走 `ShardListener`，见 [多数据源与分片](/plugin/datasource)；按表或方法跳过租户时，覆写 `TenantHandler.isTenant(...)`。
 
 ## 三种启用方式
 

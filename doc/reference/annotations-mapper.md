@@ -73,7 +73,7 @@ public @interface Fetch {
 }
 ```
 
-源码中只有 `@Fetch` 使用它。见 [字段拦截](/plugin/processor)。
+内置 `@Fetch` 即通过该元注解绑定 `FetchActionProcessor`，自定义字段注解也可同样指定处理器。见 [字段拦截](/plugin/processor)。
 
 ## 其它模块
 

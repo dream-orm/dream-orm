@@ -24,7 +24,7 @@ description: "@Conditional、@Sort 与 Order 枚举，15 个内置条件类生�
 | `value` | `Order` | `Order.ASC` | 排序方向 |
 | `column` | `String` | `""` | 显式指定排序列 |
 
-`Order` 枚举只有 `ASC("asc")` / `DESC("desc")`，提供 `getOrderType()`；`@Sort` 没有 `order` 序号属性。
+`Order` 枚举包含 `ASC("asc")` 与 `DESC("desc")`，通过 `getOrderType()` 获取排序关键字；`@Sort` 使用 `column` 指定列、`value` 指定排序方向。
 
 ```java
 public class AccountCondition {
@@ -71,7 +71,7 @@ public class AccountCondition {
 ::: warning
 - `BetweenCondition` 要求字段类型是 `Collection` 或数组，否则抛「between字段类型必须是集合或数组」；集合长度必须为 2。
 - `StartWithCondition` 生成 `'值%'`，`EndWithCondition` 生成 `'%值'`。
-- `InStrCondition` 与 `@Value` 是 v1.4.2 新增；`tree` 相关能力已删除。
+- `InStrCondition` 适合判断字段值是否包含在逗号分隔字符串中。
 :::
 
 ## 自定义条件

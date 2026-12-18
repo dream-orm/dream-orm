@@ -84,4 +84,4 @@ SQL 按 MySQL 语法书写，运行期由 `ToSQL` 系列方言类改写。翻译
 | 接入治理能力 | [插件启用方式](/plugin/) → 具体插件页 → [Listener 与 SQL 日志](/observe/listener) |
 | 查 API | [注解手册](/reference/annotations-model) · [内置 @函数](/reference/functions) · [配置项总表](/reference/config) |
 | 做组合场景 | [组合场景](/guide/scenarios) → [测试指南](/guide/testing) |
-| 排查问题 | [最佳实践与常见问题](/question/) → [性能与压测](/guide/benchmark) |
+| 排查问题 | [最佳实践与常见问题](/question/) |

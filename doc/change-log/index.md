@@ -4,28 +4,23 @@
 
 - 新增：支持 Apache Doris 与 StarRocks 方言，二者作为兄弟方言继承 `ToMySQL`，独立声明分析库不支持或无事务保证的扩展
 - 新增：支持 SQLite 方言，覆盖标识符、分页、字符串/数学/日期/JSON 函数、递归 CTE、窗口、集合运算及基础 DML 的 MySQL 风格翻译
+- 新增：支持 Apache IoTDB 2.0 表模型方言
 - 新增：完善 MySQL 风格查询语法，支持 `SELECT` 修饰符、`STRAIGHT_JOIN`、`TABLE` 查询简写、`INTERSECT` / `EXCEPT`（含 `ALL`）、`WITH RECURSIVE`、`WITH ROLLUP`、`LATERAL`、`JSON_TABLE`、`MATCH ... AGAINST`、命名窗口以及 `ROWS` / `RANGE` / `GROUPS` 窗口帧
 - 新增：完善 MySQL 风格 DML 语法，支持 `INSERT ... SET`、`VALUES` / `VALUE`、行别名、`VALUES(column)`、`ON DUPLICATE KEY UPDATE`、`INSERT ... SELECT`、`REPLACE INTO` 的修饰符与查询形式、多表 `UPDATE` / `DELETE`、`PARTITION` 表选择、`ORDER BY` 和 `LIMIT`
 - 新增：支持 `SELECT ... INTO` 用户变量、`OUTFILE`、`DUMPFILE` 以及 `LOAD DATA INFILE`，包含字符集、字段和行格式等导入导出选项
 - 新增：完善查询锁与注释语法，支持 `FOR SHARE`、`FOR UPDATE OF`、`NOWAIT`、`SKIP LOCKED`、MySQL optimizer hint 和版本化注释
 - 新增：扩充表达式与谓词语法，支持 `<=>`、`DIV`、`REGEXP` / `RLIKE`、`SOUNDS LIKE`、`MEMBER OF`、`XOR`、`ANY` / `SOME` / `ALL`、行值比较、`LIKE ... ESCAPE`、JSON 路径运算符、`BINARY`、`COLLATE`、`CAST(... AS JSON)`、`CONVERT(... USING ...)`、`DEFAULT`、MySQL 位/十六进制/字符集引导字面量和组合 `INTERVAL`
 - 新增：支持 `JSON_OBJECT`、`JSON_ARRAY`、`JSON_ARRAYAGG`、`JSON_EXTRACT`、`JSON_UNQUOTE`、`JSON_VALUE`、`JSON_TABLE` 以及 `VALUES ROW(...)` 表构造器
-- 新增：类型选择器支持 Character、BigInteger、UUID、LocalTime、OffsetDateTime、ZonedDateTime、OffsetTime、YearMonth、Clob、NClob 与 Byte[]
+- 新增：类型选择器支持 Instant、Character、BigInteger、UUID、LocalTime、OffsetDateTime、ZonedDateTime、OffsetTime、YearMonth、Clob、NClob 与 Byte[]
+- 新增：支持二级缓存与版本缓存
 - 优化：String[]/Long[] 支持逗号、NULL、空元素与空数组的无损兼容编码
 - 优化：增强 MySQL 风格 SQL 到 PostgreSQL、Oracle、SQL Server、达梦和 ClickHouse 的无损转换与版本能力校验，不兼容语法在渲染阶段明确拒绝
+- 优化：优化错误提示
 - 测试：新增独立 `dream-orm-tests` 测试模块，覆盖 SQL 解析、方言矩阵、类型转换、JDBC、缓存、代码生成和框架集成
 - 修复：多租户查询补齐逗号连接和无 `ON` 的 `CROSS JOIN` 条件，`INSERT ... SELECT` 会同步补齐目标列、租户值和 UNION 分支；无列清单或含通配符的租户 `INSERT ... SELECT` 明确拒绝
 - 修复：mate 治理插件统一复杂 JOIN 条件注入，补齐数据权限 UPDATE/DELETE、逻辑删除 JOIN 过滤、多表乐观锁别名、动态表名 JOIN/schema/分区保真、Inject 固定执行顺序，以及多数据源上下文恢复和连接属性生效问题
-- 修复：日期类型 JDBC 方法、LocalDateTime NULL 类型与 Byte[] 泛型转换问题
-
-## v1.4.3
-
-- 新增：支持 Apache IoTDB 2.0 表模型方言
-- 修复：时间、日期类型字段无法正确读取 SQL NULL
-- 新增：二级缓存，版本缓存
-- 新增：类型选择器支持Instant
+- 修复：时间、日期类型字段无法正确读取 SQL NULL，并完善日期类型 JDBC 方法、LocalDateTime NULL 类型与 Byte[] 泛型转换
 - 修复：编译加锁，防止并发报错
-- 优化：错误友好提示
 
 ## v1.4.2
 

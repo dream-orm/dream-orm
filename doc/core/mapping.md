@@ -76,18 +76,6 @@ public class AccountListVo {
 private Integer delFlag;
 ```
 
-## 已删除的注解
-
-| 已移除写法 | 状态 |
-| --- | --- |
-| `@Ignore` | v1.4.0 已删除，源码中不存在 |
-| `@EasyFetch` | v1.4.0 已删除 |
-| `@FlexAPT` | 正确名称是 `@EnableFlexAPT` |
-| `FlexChainMapper` | v1.4.0 已删除（flexchain） |
-| `selectTree` / tree 查询 | v1.4.2 已删除 |
-
-现在「忽略字段」靠的是：表类只注册带 `@Column` 的字段 + `static`/`final` 自动跳过 + 属性名匹配不上即忽略。
-
 ## 常见报错
 
 | 现象 | 原因 |

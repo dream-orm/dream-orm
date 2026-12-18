@@ -123,14 +123,14 @@ const copy = async (text: string, key: string) => {
 const dependency = `<dependency>
     <groupId>io.github.dream-orm</groupId>
     <artifactId>dream-orm-spring-boot-starter</artifactId>
-    <version>1.4.3</version>
+    <version>1.5.0</version>
 </dependency>`
 
 /* ---------- 展示数据 ---------- */
 const stats = [
     {num: '0', unit: '', label: '第三方依赖', sub: '核心模块零依赖'},
     {num: '4', unit: '', label: '种操作方式', sub: 'Mapper / 模板 / 链式 / 原生'},
-    {num: '9', unit: '', label: '种数据库方言', sub: '含 Oracle / 达梦 / TDengine'},
+    {num: '11', unit: '', label: '种数据库方言', sub: '含 Oracle / 达梦 / ClickHouse / 时序库'},
     {num: '6', unit: '', label: '个治理插件', sub: '作用于 SQL 抽象树'},
     {num: '15', unit: '', label: '个内置条件', sub: '注解即生成 where 条件'}
 ]
@@ -180,7 +180,7 @@ const pipeline = [
 const steps = [
     {
         n: '01', title: '引入依赖', desc: '一个 starter 即包含全部核心模块，无需逐个添加。',
-        code: 'io.github.dream-orm\ndream-orm-spring-boot-starter · 1.4.3'
+        code: 'io.github.dream-orm\ndream-orm-spring-boot-starter · 1.5.0'
     },
     {
         n: '02', title: '配置扫描包', desc: '告诉框架实体类与 Mapper 接口在哪，顺手打开 SQL 日志。',
@@ -201,7 +201,7 @@ const steps = [
                 <a class="brand" :href="link('/')">
                     <img :src="link('/logo.png')" alt="dream-orm logo"/>
                     <span class="brand-name">dream-orm</span>
-                    <span class="brand-ver">v1.4.3</span>
+                    <span class="brand-ver">v1.5.0</span>
                 </a>
                 <nav class="header-nav">
                     <a :href="link('/guide/')">指南</a>
@@ -240,7 +240,7 @@ const steps = [
                 <div class="hero-inner home-container">
                     <div class="hero-badge">
                         <span class="pulse-dot"></span>
-                        v1.4.3 已发布
+                        v1.5.0 已发布
                         <span class="badge-sep"></span>
                         Apache-2.0 · 零第三方依赖
                     </div>
@@ -455,7 +455,7 @@ const steps = [
                     <div class="cta-glow"></div>
                     <div class="cta-content">
                         <h2>从一条 SQL 开始</h2>
-                        <p>文档按 1.4.3 源码整理，示例均可在 <code>dream-orm-hello-world</code> 中找到对应实现。</p>
+                        <p>文档按 1.5.0 源码整理，示例可在 <code>dream-orm-tests</code> 中查看对应实现。</p>
                     </div>
                     <div class="cta-buttons">
                         <a class="btn btn-white" :href="link('/guide/')">阅读文档</a>
@@ -485,7 +485,7 @@ const steps = [
                 </div>
             </div>
             <div class="footer-bottom home-container">
-                <span>基于 dream-orm 1.4.3 源码编写 · Apache-2.0</span>
+                <span>基于 dream-orm 1.5.0 源码编写 · Apache-2.0</span>
                 <a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener">苏ICP备2023027543号</a>
             </div>
         </footer>

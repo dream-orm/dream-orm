@@ -365,7 +365,6 @@ mvn -Pspring-boot-4 -pl dream-orm-tests -am \
 - [集成方式](doc/guide/integration.md)
 - [测试指南](doc/guide/testing.md)
 - [组合场景](doc/guide/scenarios.md)
-- [性能与压测](doc/guide/benchmark.md)
 - [MySQL 风格 SQL 兼容](doc/reference/sql-compatibility.md)
 - [方言兼容矩阵](doc/reference/dialect-matrix.md)
 - [SQL 函数参考](doc/reference/sql-functions.md)

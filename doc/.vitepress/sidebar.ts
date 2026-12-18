@@ -21,7 +21,6 @@ const sidebar: DefaultTheme.Sidebar = {
             ['MySQL 风格 SQL', '/reference/sql-compatibility'],
             ['组合场景', '/guide/scenarios'],
             ['功能对比', '/guide/comparison'],
-            ['性能与压测', '/guide/benchmark'],
             ['交流群', '/guide/exchange']
         ])
     ],

@@ -20,7 +20,7 @@ description: "dream-orm-generator 的 GeneratorHandler 全部方法、生成内�
 new Generator(dataSource, new MyGeneratorHandler()).generate();
 ```
 
-`com.dream.generator.Generator` 只有构造器 `Generator(DataSource, GeneratorHandler)` 与 `public void generate()`，类内没有 `main`，需要从测试类或自己的入口调用。
+`com.dream.generator.Generator` 通过 `Generator(DataSource, GeneratorHandler)` 创建实例，再调用 `public void generate()` 执行生成；可在测试类或业务入口中调用。
 
 ## GeneratorHandler
 
