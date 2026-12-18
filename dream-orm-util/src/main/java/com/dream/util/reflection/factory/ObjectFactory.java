@@ -12,4 +12,11 @@ public interface ObjectFactory {
     Object get(String property);
 
     Object getObject();
+
+    /**
+     * 判断目标对象是否支持读取指定属性。
+     */
+    default boolean contains(String property) {
+        return false;
+    }
 }

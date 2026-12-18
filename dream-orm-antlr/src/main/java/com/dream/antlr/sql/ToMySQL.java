@@ -12,7 +12,7 @@ import java.util.Map;
 
 /**
  * MySQL 方言。
- * 保留解析后的 MySQL 专属语法，并作为 Doris、StarRocks 等 MySQL 兼容方言的基础实现。
+ * 保留解析后的 MySQL 专属语法。
  */
 public class ToMySQL extends ToPubSQL {
     private final Map<String, String> replaceMap = new HashMap<>();

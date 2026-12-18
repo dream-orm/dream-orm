@@ -25,7 +25,7 @@
 
 ## 核心能力
 
-- **SQL 方言翻译**：以 MySQL 语法描述查询，统一转换为 SQLite、PostgreSQL、Oracle、SQL Server、达梦、ClickHouse、Doris、StarRocks、IoTDB 或 TDengine 方言。
+- **SQL 方言翻译**：以 MySQL 语法描述查询，统一转换为 SQLite、PostgreSQL、Oracle、SQL Server、达梦、ClickHouse、IoTDB 或 TDengine 方言。
 - **DDL 支持**：支持 MySQL 风格的建表、改表、重命名、删表、截断、索引、视图、分区和数据库 DDL；`DEFAULT`、`CHECK`、生成列、索引表达式、视图查询与 CTAS 复用 SQL AST，可经 `Session`、`@Mapper` 及缓存治理链路执行，并按目标数据库能力转换或明确拒绝。
 - **统一 SQL 执行链路**：Mapper、模板、Flex 链式 API 与原生 JDBC 共用 SQL 解析、参数绑定、执行、映射和事务能力。
 - **轻量内核**：核心解析、模板和系统模块不依赖 Spring、MyBatis 等第三方运行时库，容器能力由独立 starter 提供。

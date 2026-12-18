@@ -25,6 +25,11 @@ public class MapObjectFactory implements ObjectFactory {
     }
 
     @Override
+    public boolean contains(String property) {
+        return result.containsKey(property);
+    }
+
+    @Override
     public Object getObject() {
         return result;
     }

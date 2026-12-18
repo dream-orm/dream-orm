@@ -46,7 +46,7 @@ public interface InsertIntoValuesDef<Insert extends InsertDef> extends InsertDef
     }
 
     default Insert values(QueryDef queryDef) {
-        statement().setValues(queryDef.statement());
+        statement().setValues(queryDef.flexStatement());
         return (Insert) creatorFactory().newInsertDef(statement());
     }
 }

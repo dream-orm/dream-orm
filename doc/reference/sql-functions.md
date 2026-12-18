@@ -42,8 +42,6 @@ FROM `account`;
 
 | 方言 | `GROUP_CONCAT` 规则 |
 | --- | --- |
-| Doris | 支持 `GROUP_CONCAT([DISTINCT] expr [, separator])`；不输出 `ORDER BY` |
-| StarRocks | 转换为 `GROUP_CONCAT([DISTINCT] expr [ORDER BY ...] [SEPARATOR sep])` |
 | SQLite | 转换为 `GROUP_CONCAT(expr, separator ORDER BY ...)`；要求 SQLite 3.44+，`DISTINCT` 不能同时指定自定义分隔符 |
 | PostgreSQL | 转为 `STRING_AGG(CAST(expr AS TEXT), separator ORDER BY ...)`；同时使用 `DISTINCT` 和 `ORDER BY` 时拒绝 |
 | Oracle 12c+ | 转为 `LISTAGG(...) WITHIN GROUP(...)`；`DISTINCT` 拒绝，未指定排序时使用 `ORDER BY NULL` |
@@ -127,7 +125,6 @@ FROM `account`;
 - `WEEKOFYEAR` 按 ISO 8601 周语义转换：PostgreSQL 使用 `IW`，Oracle/达梦使用 `IW`，SQL Server 计算所在周的星期四，ClickHouse 使用 `toISOWeek`。
 - ClickHouse 的 `STR_TO_DATE` 使用 `parseDateTime`；该函数要求 ClickHouse 23.3+。
 - SQLite 的 `DATE_FORMAT` 使用 `strftime`，支持常用数值日期格式并以字面量格式为限；任意格式解析器 `STR_TO_DATE` 会明确拒绝。
-- Doris、StarRocks 直接复用 MySQL 的常用字符串、数值、日期和聚合函数；无法保证跨版本一致的 MySQL 运算符、特殊字面量和 JSON 扩展会在方言阶段拒绝。
 
 ## 条件、控制与类型转换
 

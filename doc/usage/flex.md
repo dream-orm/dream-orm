@@ -1,14 +1,14 @@
 ---
-description: "FlexMapper 完整教程：APT、QueryDef、条件 DSL、JOIN、窗口函数、JSON、分页、INSERT/UPDATE/DELETE 与方言边界。"
+description: "FlexMapper 标准 SQL 链式 API 教程：APT、QueryDef、CTE、JOIN、集合运算、窗口函数、分页、INSERT/UPDATE/DELETE 与方言边界。"
 ---
 
 # 链式操作（Flex）
 
-Flex 把 MySQL 风格 SQL 的结构映射为 Java 链式调用：
+Flex 把**标准关系型 SQL**的结构映射为 Java 链式调用：
 
 ```text
-select → from → join → where → group by → having
-       → window → order by → limit → union → lock
+with → select → from → join → where → group by → having
+     → order by → limit → union / intersect / except
 ```
 
 字段定义由 APT 在编译期生成，配合 `FlexMapper` 可以完成查询、分页、存在性判断、插入、更新、删除和批处理。
@@ -30,6 +30,11 @@ Flex 不是字符串拼接工具。链式调用先生成 Dream SQL AST，再复�
 三者共享 Session，可以在同一事务中混合调用。
 
 :::
+
+Flex 的语法边界是可移植的标准关系型 SQL。MySQL 专属的
+`ON DUPLICATE KEY UPDATE`、`REPLACE INTO`、多表 `UPDATE`、
+`UPDATE/DELETE ... LIMIT`、`LOAD DATA`、MySQL hint 等语法不进入
+Flex 主 API，继续由 `@Mapper`、`TemplateMapper` 或 `JdbcMapper` 承担。
 
 ## 1. 引入与初始化
 
@@ -287,6 +292,60 @@ QueryDef outer = select(deptId, total)
         .orderBy(total.desc());
 ```
 
+### 5.6 WITH / WITH RECURSIVE
+
+使用 `with(alias, query)` 声明公共表表达式，再通过 `query(...)` 指定主查询：
+
+```java
+QueryDef activeAccounts = select(account.id, account.name)
+        .from(account)
+        .where(account.status.eq(1));
+
+QueryDef query = with("active_account", activeAccounts)
+        .query(
+                select("id", "name")
+                        .from("active_account")
+                        .orderBy(col("id").desc())
+        );
+
+List<AccountView> rows = flexMapper.selectList(
+        query,
+        AccountView.class
+);
+```
+
+带列清单：
+
+```java
+QueryDef query = with(
+        "statistics",
+        new String[]{"dept_id", "total"},
+        select(account.dept_id, count().as("total"))
+                .from(account)
+                .groupBy(account.dept_id)
+)
+.query(select("dept_id", "total").from("statistics"));
+```
+
+递归 CTE：
+
+```java
+QueryDef seq = select(col(1).as("n"))
+        .unionAll(
+                select(col("n").add(1).as("n"))
+                        .from("seq")
+                        .where(col("n").lt(10))
+        );
+
+QueryDef query = withRecursive(
+        "seq",
+        new String[]{"n"},
+        seq
+).query(select("n").from("seq").orderBy(col("n").asc()));
+```
+
+CTE 可以继续用于派生表、`IN` 子查询、`EXISTS` 和集合运算。
+
 ## 6. 查询条件
 
 ### 6.1 比较运算
@@ -413,7 +472,14 @@ ConditionDef noOrder = notExists(
 
 ## 7. JOIN
 
-当前 Builder 提供 `LEFT JOIN`、`RIGHT JOIN` 和 `INNER JOIN`。
+Flex 提供标准连接形式：
+
+- `join` / `innerJoin`
+- `leftJoin`
+- `rightJoin`
+- `fullJoin`
+- `crossJoin`
+- `naturalJoin` / `naturalLeftJoin` / `naturalRightJoin` / `naturalFullJoin`
 
 ### 7.1 显式 ON
 
@@ -447,17 +513,30 @@ TableDef joined = account.leftJoin(
 );
 ```
 
-还提供 `rightJoin` 与 `innerJoin` 的相同重载。
+还提供 `join`、`rightJoin` 和 `fullJoin` 的相同重载。
 
-### 7.3 当前限制
+### 7.3 JOIN USING
 
-虽然解析器支持更多 JOIN 语法，当前 Flex Builder 仅提供：
+标准 `JOIN ... USING(column...)`：
 
-- `leftJoin`
-- `rightJoin`
-- `innerJoin`
+```java
+TableDef joined = account
+        .leftJoin(profile)
+        .using("tenant_id", "account_id");
+```
 
-尚未提供 `FULL JOIN`、`CROSS JOIN`、`NATURAL JOIN`、`JOIN ... USING(...)` 的链式入口。
+`join`、`leftJoin`、`rightJoin`、`fullJoin` 都支持 `.using(...)`。
+
+### 7.4 CROSS JOIN 与 NATURAL JOIN
+
+```java
+TableDef cross = account.crossJoin(tenant);
+TableDef natural = account.naturalJoin(profile);
+TableDef naturalLeft = account.naturalLeftJoin(profile);
+```
+
+`FULL JOIN`、`NATURAL JOIN`、`JOIN USING` 是否可执行取决于目标方言；
+不支持的方言会在渲染阶段明确报错。
 
 ## 8. GROUP BY、HAVING 与聚合
 
@@ -585,12 +664,16 @@ WindowDef.Bound.preceding(account.window_size)
 窗口函数遵循现有方言能力检查：
 
 - `GROUPS` frame 由 PostgreSQL、SQLite 支持。
-- MySQL、Doris、StarRocks 等不支持 `GROUPS` 的方言会在渲染阶段明确报错。
+- MySQL 等不支持 `GROUPS` 的方言会在渲染阶段明确报错。
 - 当前 Flex Builder 尚未提供 `WINDOW w AS (...)` 命名窗口子句。
 
 ## 10. 函数库
 
 所有函数通过 `com.dream.flex.def.FunctionDef` 静态导入。
+
+Flex 的语句结构以标准 SQL 为准，但 `FunctionDef` 同时保留了框架已支持的
+数据库兼容函数封装。标准函数适合跨方言使用，数据库专属函数仍会经过目标方言
+能力检查，不能保证在所有数据库间无损转换。
 
 ### 10.1 字符串函数
 
@@ -741,7 +824,7 @@ QueryDef query = select(account.id, account.name)
 
 使用 `selectPage` 时不要手动再追加 `limit`，分页和 COUNT 由 `FlexMapper` 处理。
 
-## 12. UNION、UNION ALL
+## 12. 集合运算
 
 ```java
 QueryDef normal = select(account.id, account.name)
@@ -752,18 +835,26 @@ QueryDef archived = select(archive.id, archive.name)
         .from(archive)
         .where(archive.status.eq(1));
 
-QueryDef union = ((UnionDef) normal).union(archived);
-QueryDef unionAll = ((UnionDef) normal).unionAll(archived);
+UnionDef operations = (UnionDef) normal;
+operations.union(archived)
+        .intersect(archived)
+        .exceptAll(archived);
 ```
 
-## 13. 查询锁
+支持 `union`、`unionAll`、`intersect`、`intersectAll`、`except` 和
+`exceptAll`，可以连续追加多个集合运算。`EXCEPT` 在部分方言中会转换为
+`MINUS`；不支持对应运算或 `ALL` 形式的方言会在渲染阶段拒绝。
+
+## 13. 查询锁（数据库兼容扩展）
 
 ```java
 QueryDef locked = ((ForUpdateDef) query).forUpdate();
 QueryDef noWait = ((ForUpdateDef) query).forUpdateNoWait();
 ```
 
-目标数据库不支持相应锁语义时，方言翻译阶段会明确报错。
+锁语义不属于主要的标准 SQL 可移植能力，`ForUpdateDef` 仅作为已有数据库兼容扩展
+保留。目标数据库不支持相应锁语义时，方言翻译阶段会明确报错；复杂锁定语句优先
+使用 `@Mapper` 的 `@Sql`。
 
 ## 14. 分页、单条与存在性查询
 
@@ -1024,22 +1115,23 @@ public void createOrder(Order order) {
 
 ## 21. 当前能力边界
 
-以下语法已由 SQL 解析器或方言支持，但尚未提供 Flex Builder API：
+Flex 主 API 收口到标准关系型 SQL。当前尚未提供链式入口的标准语法主要是命名
+`WINDOW` 子句，后续可以按标准 SQL 语义补充。
 
-- `FULL JOIN`
-- `CROSS JOIN`
-- `NATURAL JOIN`
-- `JOIN ... USING(...)`
-- 命名 `WINDOW` 子句
-- `WITH` / `WITH RECURSIVE`
-- `INTERSECT` / `EXCEPT`
-- `SELECT ... INTO`
+以下数据库专属语法不进入 Flex 主 API：
+
 - `INSERT ... ON DUPLICATE KEY UPDATE`
 - `REPLACE INTO`
+- `INSERT IGNORE` 与 MySQL INSERT 修饰符
 - 多表 `UPDATE`
 - `UPDATE / DELETE ... ORDER BY ... LIMIT`
+- `SELECT ... INTO`
+- `LOAD DATA INFILE`
+- `MATCH ... AGAINST`
+- optimizer hint 与 MySQL 版本化注释
 
-需要这些语法时，使用 `@Mapper` 接口的 `@Sql`，仍可享受 AST 解析和方言翻译：
+这些能力继续通过 `@Mapper` 的 `@Sql`、`TemplateMapper` 或原生
+`JdbcMapper` 使用，仍可享受 AST 解析和方言翻译：
 
 ```java
 @Sql("select * from account where name regexp @?(pattern)")

@@ -49,13 +49,21 @@ public class DefaultFlexMapper implements FlexMapper {
 
     @Override
     public <T> T selectOne(QueryDef queryDef, Class<T> type) {
-        MappedStatement mappedStatement = compile(NonCollection.class, type, queryDef.statement());
+        MappedStatement mappedStatement = compile(
+                NonCollection.class,
+                type,
+                queryDef.flexStatement()
+        );
         return (T) session.execute(mappedStatement);
     }
 
     @Override
     public <T> List<T> selectList(QueryDef queryDef, Class<T> type) {
-        MappedStatement mappedStatement = compile(List.class, type, queryDef.statement());
+        MappedStatement mappedStatement = compile(
+                List.class,
+                type,
+                queryDef.flexStatement()
+        );
         return (List<T>) session.execute(mappedStatement);
     }
 
@@ -64,7 +72,11 @@ public class DefaultFlexMapper implements FlexMapper {
         if (page == null) {
             page = new Page();
         }
-        MethodInfo methodInfo = methodInfo(List.class, type, queryDef.statement());
+        MethodInfo methodInfo = methodInfo(
+                List.class,
+                type,
+                queryDef.flexStatement()
+        );
         String PAGE = "page";
         methodInfo.setPage(PAGE);
         Map paramMap = new HashMap();
@@ -148,7 +160,9 @@ public class DefaultFlexMapper implements FlexMapper {
         statement.setSelectStatement(selectStatement);
 
         AliasStatement aliasStatement = new AliasStatement();
-        aliasStatement.setColumn(new BraceStatement(queryDef.statement()));
+        aliasStatement.setColumn(
+                new BraceStatement(queryDef.flexStatement())
+        );
         aliasStatement.setAlias(new SymbolStatement.LetterStatement("t_exists"));
         FromStatement fromStatement = new FromStatement();
         fromStatement.setMainTable(aliasStatement);

@@ -8,8 +8,8 @@ import com.dream.system.typehandler.wrapper.*;
 import com.dream.util.common.ObjectUtil;
 
 import java.sql.Types;
-import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 
 /**
@@ -17,7 +17,10 @@ import java.util.Map;
  * 注册内置 Java 类型与 JDBC 类型组合，并负责精确匹配和 NULL 类型兜底查找。
  */
 public class DefaultTypeHandlerFactory implements TypeHandlerFactory {
-    protected Map<Integer, TypeHandler> typeHandlerMap = new HashMap<>(4);
+    private final Map<Class, TypeHandler> enumTypeHandlerMap =
+            new ConcurrentHashMap<>();
+    protected Map<Integer, TypeHandler> typeHandlerMap =
+            new ConcurrentHashMap<>(4);
 
     public DefaultTypeHandlerFactory() {
         wrappers(getTypeHandlerWrappers());
@@ -100,7 +103,10 @@ public class DefaultTypeHandlerFactory implements TypeHandlerFactory {
         TypeHandler typeHandler = getTypeHandler(TypeUtil.hash(javaType, Types.NULL));
         if (typeHandler == null) {
             if (javaType.isEnum()) {
-                return new EnumTypeHandler(javaType);
+                return enumTypeHandlerMap.computeIfAbsent(
+                        javaType,
+                        type -> new EnumTypeHandler(type)
+                );
             }
             throw new TypeHandlerNotFoundException("类型选择器未找到,javaType '" + javaType.getTypeName() + "',jdbcType '" + TypeUtil.getTypeName(jdbcType) + "'");
         }

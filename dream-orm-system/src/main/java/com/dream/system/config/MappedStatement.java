@@ -145,6 +145,13 @@ public class MappedStatement {
         }
     }
 
+    public Object remove(String key) {
+        if (envMap == null) {
+            return null;
+        }
+        return envMap.remove(key);
+    }
+
     public static class Builder {
         protected final MappedStatement mappedStatement;
 

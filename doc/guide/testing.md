@@ -168,7 +168,6 @@ void translatesPortableFeatureAndRejectsUnsupportedDialect() {
 需要覆盖的核心方言实例：
 
 - `ToMySQL`
-- `ToDoris` / `ToStarRocks`
 - `ToSQLite`
 - `ToPostgreSQL`
 - `ToOracle` / `ToOracle11`
@@ -189,7 +188,6 @@ void translatesPortableFeatureAndRejectsUnsupportedDialect() {
 - `SqlMysqlQueryExtensionsTest`
 - `SqlEnhancedSyntaxTest`
 - `SqlSQLiteDialectTest`（SQLite 翻译契约、真实 JDBC 执行、拒绝边界与参数顺序）
-- `SqlAnalyticDialectTest`（Doris、StarRocks 继承关系、支持子集、产品差异与拒绝边界）
 - `SqlJoinDialectTest`（NATURAL JOIN、JOIN USING 的支持方言与拒绝边界）
 - `SqlParserFeatureTest`
 - `FlexFunctionMatrixTest`（Flex 函数 AST、JSON 参数绑定与函数输出）

@@ -13,8 +13,14 @@ import com.dream.system.typehandler.factory.DefaultTypeHandlerFactory;
 import com.dream.util.exception.DreamRunTimeException;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -60,6 +66,63 @@ class DialectCompilationTest {
         for (MappedParam param : statement.getMappedParamList()) {
             assertEquals("id", param.getParamName());
             assertEquals(7, param.getParamValue());
+        }
+    }
+
+    @Test
+    void rendersDynamicSqlConcurrentlyWithoutSharingMutableAstState()
+            throws Exception {
+        DefaultDialectFactory dialect = dialect();
+        MethodInfo methodInfo = methodInfo(
+                "select `id` from `account` "
+                        + "where `id` in (@foreach(ids))"
+        );
+        ExecutorService executor = Executors.newFixedThreadPool(6);
+        CountDownLatch start = new CountDownLatch(1);
+        List<Future<?>> futures = new ArrayList<>();
+        try {
+            for (int thread = 0; thread < 6; thread++) {
+                final int threadIndex = thread;
+                futures.add(executor.submit(() -> {
+                    start.await();
+                    for (int run = 0; run < 20; run++) {
+                        List<Integer> ids = new ArrayList<>();
+                        int size = (threadIndex + run) % 4 + 1;
+                        for (int i = 0; i < size; i++) {
+                            ids.add(threadIndex * 100 + run * 10 + i);
+                        }
+                        Map<String, Object> args = new HashMap<>();
+                        args.put("ids", ids);
+
+                        MappedStatement statement =
+                                dialect.compile(methodInfo, args);
+
+                        assertEquals(
+                                size,
+                                statement.getMappedParamList().size()
+                        );
+                        assertEquals(
+                                size,
+                                questionMarkCount(statement.getSql())
+                        );
+                        for (int i = 0; i < size; i++) {
+                            assertEquals(
+                                    ids.get(i),
+                                    statement.getMappedParamList()
+                                            .get(i)
+                                            .getParamValue()
+                            );
+                        }
+                    }
+                    return null;
+                }));
+            }
+            start.countDown();
+            for (Future<?> future : futures) {
+                future.get();
+            }
+        } finally {
+            executor.shutdownNow();
         }
     }
 
@@ -180,5 +243,15 @@ class DialectCompilationTest {
         args.put("id", id);
         args.put("name", name);
         return args;
+    }
+
+    private int questionMarkCount(String sql) {
+        int count = 0;
+        for (int i = 0; i < sql.length(); i++) {
+            if (sql.charAt(i) == '?') {
+                count++;
+            }
+        }
+        return count;
     }
 }

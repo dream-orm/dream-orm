@@ -31,6 +31,11 @@ public class BeanObjectFactory implements ObjectFactory {
     }
 
     @Override
+    public boolean contains(String property) {
+        return factoryWrapper.hasGetter(property);
+    }
+
+    @Override
     public Object getObject() {
         return result;
     }

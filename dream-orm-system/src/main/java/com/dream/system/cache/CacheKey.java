@@ -1,9 +1,6 @@
 package com.dream.system.cache;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Objects;
-import java.util.StringJoiner;
+import java.util.*;
 
 /**
  * 缓存键。
@@ -19,7 +16,7 @@ public class CacheKey implements Cloneable {
     private int hashcode;
     private long checksum;
     private int count;
-    private List<Integer> updateList = new ArrayList<>(8);
+    private List<Object> updateList = new ArrayList<>(8);
 
     public CacheKey() {
         this.hashcode = DEFAULT_HASHCODE;
@@ -27,15 +24,31 @@ public class CacheKey implements Cloneable {
         this.count = 0;
     }
 
+    private static int deepHashCode(Object value) {
+        if (value != null && value.getClass().isArray()) {
+            return Arrays.deepHashCode(new Object[]{value});
+        }
+        return Objects.hashCode(value);
+    }
+
+    private static String valueToString(Object value) {
+        if (value != null && value.getClass().isArray()) {
+            return Arrays.deepToString(new Object[]{value});
+        }
+        return Objects.toString(value);
+    }
+
     public void update(Object... objects) {
         if (objects != null && objects.length > 0) {
             for (int i = 0; i < objects.length; i++) {
-                int baseHashCode = Objects.hashCode(objects[i]);
+                Object value = objects[i];
+                int baseHashCode = deepHashCode(value);
                 count++;
                 checksum += baseHashCode;
                 baseHashCode *= count;
                 hashcode = multiplier * hashcode + baseHashCode;
-                updateList.add(baseHashCode);
+                // 同时保存原始值，避免仅凭哈希碰撞误命中其他缓存。
+                updateList.add(value);
             }
         }
     }
@@ -55,9 +68,10 @@ public class CacheKey implements Cloneable {
             return false;
         }
         for (int i = 0; i < updateList.size(); i++) {
-            int thisCode = updateList.get(i);
-            int thatCode = cacheKey.updateList.get(i);
-            if (thisCode != thatCode) {
+            if (!Objects.deepEquals(
+                    updateList.get(i),
+                    cacheKey.updateList.get(i)
+            )) {
                 return false;
             }
         }
@@ -69,8 +83,31 @@ public class CacheKey implements Cloneable {
         StringJoiner returnValue = new StringJoiner(":");
         returnValue.add(String.valueOf(hashcode));
         returnValue.add(String.valueOf(checksum));
-        updateList.stream().map(Objects::toString).forEach(returnValue::add);
+        updateList.stream()
+                .map(CacheKey::valueToString)
+                .forEach(returnValue::add);
         return returnValue.toString();
+    }
+
+    /**
+     * 生成无歧义的字符串键，供 Map 键等无法直接使用 CacheKey 的场景。
+     * 每个原始值都携带长度，避免冒号拼接造成边界歧义。
+     */
+    public String toKeyString() {
+        StringBuilder builder = new StringBuilder();
+        builder.append(hashcode)
+                .append(':')
+                .append(checksum)
+                .append(':')
+                .append(count);
+        for (Object value : updateList) {
+            String text = valueToString(value);
+            builder.append(':')
+                    .append(text.length())
+                    .append(':')
+                    .append(text);
+        }
+        return builder.toString();
     }
 
     @Override
@@ -78,11 +115,10 @@ public class CacheKey implements Cloneable {
         return hashcode;
     }
 
-
     @Override
     public final CacheKey clone() {
         CacheKey clonedCacheKey;
-        ArrayList<Integer> cloneUpdateList = new ArrayList<>(updateList);
+        ArrayList<Object> cloneUpdateList = new ArrayList<>(updateList);
         try {
             clonedCacheKey = (CacheKey) super.clone();
             clonedCacheKey.updateList = cloneUpdateList;

@@ -77,7 +77,9 @@ public class DefaultDriveFactory implements DriveFactory {
     }
 
     public DefaultDriveFactory(DataSource dataSource, List<String> tablePackages, List<String> mapperPackages, DreamProperties dreamProperties) {
-        this.dreamProperties = dreamProperties;
+        this.dreamProperties = dreamProperties == null
+                ? new DreamProperties()
+                : dreamProperties;
         this.toSQL = toSQL();
         this.sessionFactory = sessionFactory(dataSource, tablePackages, mapperPackages);
         this.sessionTemplate = sessionTemplate(sessionHolder(), this.sessionFactory);

@@ -135,7 +135,7 @@ public class VersionCache implements Cache {
         }
         List<String> tables = new ArrayList<>(tableSet);
         Collections.sort(tables);
-        StringBuilder key = new StringBuilder(uniqueKey.toString());
+        StringBuilder key = new StringBuilder(uniqueKey.toKeyString());
         for (String table : tables) {
             key.append(':').append(store.getLong(VERSION_PREFIX + table));
         }

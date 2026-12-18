@@ -69,6 +69,13 @@ public class BeanObjectFactoryWrapper implements ObjectFactoryWrapper {
         return propertyGetter.apply(result);
     }
 
+    /**
+     * 判断当前类型是否包含指定名称的 getter。
+     */
+    public boolean hasGetter(String property) {
+        return getterMap.containsKey(property);
+    }
+
     private void lambdaProperty(Class type) {
         Method[] methods = type.getMethods();
         for (Method method : methods) {

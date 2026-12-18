@@ -178,6 +178,35 @@ class H2EndToEndTest {
     }
 
     @Test
+    void flexWithCteExecutesAsAStandardSelect() {
+        templateMapper.batchInsert(Arrays.asList(
+                new Account("Alice", 28),
+                new Account("Alice", 40),
+                new Account("Bob", 35)
+        ));
+        QueryDef active = flexQueryByFullColumns("Alice");
+        QueryDef main = (QueryDef) FunctionDef.select(
+                "id",
+                "name",
+                "age"
+        ).from("active");
+        QueryDef withQuery = FunctionDef.with("active", active)
+                .query(main);
+
+        List<Account> accounts = drive.flexMapper().selectList(
+                withQuery,
+                Account.class
+        );
+
+        assertEquals(2, accounts.size());
+        assertTrue(
+                accounts.stream().allMatch(
+                        account -> "Alice".equals(account.getName())
+                )
+        );
+    }
+
+    @Test
     void flexExistsSupportsUnionQueriesWithoutChangingThem() {
         templateMapper.batchInsert(Arrays.asList(
                 new Account("Alice", 28),

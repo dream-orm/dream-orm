@@ -3,15 +3,16 @@ package com.dream.system.core.executor;
 import com.dream.system.cache.CacheKey;
 import com.dream.system.config.MappedStatement;
 
-import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Session 级缓存执行器。
  * 使用会话私有 Map 缓存本次 Session 内的查询，并在关闭或数据变更时清理。
  */
 public class SessionCacheExecutor extends AbstractCacheExecutor {
-    private final Map<CacheKey, Object> cacheMap = new HashMap<>(4);
+    private final Map<CacheKey, Object> cacheMap =
+            new ConcurrentHashMap<>(4);
 
     public SessionCacheExecutor(Executor executor) {
         super(executor);

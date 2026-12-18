@@ -38,7 +38,11 @@ public class ObjectMap implements Map<String, Object> {
 
     @Override
     public boolean containsKey(Object key) {
-        return builtMap.containsKey(key);
+        if (builtMap.containsKey(key)) {
+            return true;
+        }
+        return key instanceof String
+                && valueWrapper.contains((String) key);
     }
 
     @Override
@@ -92,7 +96,14 @@ public class ObjectMap implements Map<String, Object> {
 
     @Override
     public Object getOrDefault(Object key, Object defaultValue) {
-        return builtMap.getOrDefault(key, defaultValue);
+        if (builtMap.containsKey(key)) {
+            return builtMap.get(key);
+        }
+        if (key instanceof String
+                && valueWrapper.contains((String) key)) {
+            return valueWrapper.get((String) key);
+        }
+        return defaultValue;
     }
 
     @Override

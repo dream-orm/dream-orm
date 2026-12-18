@@ -539,8 +539,6 @@ class SqlNativeDialectContractTest {
     private List<ToSQL> sqlDialects() {
         return Arrays.asList(
                 new ToMySQL(),
-                new ToDoris(),
-                new ToStarRocks(),
                 new ToSQLite(),
                 new ToPostgreSQL(),
                 new ToSQLServer(),

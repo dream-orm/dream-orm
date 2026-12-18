@@ -19,10 +19,6 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class DdlDialectTest {
 
-    private static Stream<ToSQL> analyticDialects() {
-        return Stream.of(new ToDoris(), new ToStarRocks());
-    }
-
     private static Stream<ToSQL> nonRelationalDialects() {
         return Stream.of(new ToIoTDB(), new ToTdEngine());
     }
@@ -732,48 +728,6 @@ class DdlDialectTest {
         assertUnsupported(
                 "DROP TABLE IF EXISTS events,metrics",
                 new ToClickHouse()
-        );
-    }
-
-    @ParameterizedTest
-    @MethodSource("analyticDialects")
-    void analyticDialectsRejectMysqlTableDefinitions(ToSQL dialect) throws Exception {
-        assertEquals(
-                "CREATE DATABASE IF NOT EXISTS `analytics`",
-                render("CREATE DATABASE IF NOT EXISTS analytics", dialect)
-        );
-        assertEquals(
-                "DROP TABLE IF EXISTS `events`",
-                render("DROP TABLE IF EXISTS events", dialect)
-        );
-        assertEquals(
-                "TRUNCATE TABLE `events`",
-                render("TRUNCATE TABLE events", dialect)
-        );
-        assertUnsupported("CREATE TABLE events(id INT)", dialect);
-        assertUnsupported(
-                "ALTER TABLE events ADD COLUMN name VARCHAR(64)",
-                dialect
-        );
-        assertUnsupported(
-                "CREATE INDEX idx ON events(id)",
-                dialect
-        );
-        assertUnsupported(
-                "DROP TABLE IF EXISTS events,metrics",
-                dialect
-        );
-        assertUnsupported(
-                "DROP TABLE IF EXISTS events CASCADE",
-                dialect
-        );
-        assertUnsupported(
-                "CREATE DATABASE demo CHARACTER SET utf8mb4",
-                dialect
-        );
-        assertUnsupported(
-                "CREATE VIEW events_view AS SELECT * FROM events",
-                dialect
         );
     }
 

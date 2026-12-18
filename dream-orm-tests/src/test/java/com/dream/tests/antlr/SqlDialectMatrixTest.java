@@ -27,14 +27,6 @@ class SqlDialectMatrixTest {
                         "SELECT `a`.`name`,IFNULL(`a`.`age`,0) FROM `account` AS `a` "
                                 + "WHERE `a`.`active`=1 AND `a`.`name` LIKE 'd%' "
                                 + "ORDER BY `a`.`age` DESC LIMIT 5,10"),
-                arguments(new ToDoris(),
-                        "SELECT `a`.`name`,IFNULL(`a`.`age`,0) FROM `account` AS `a` "
-                                + "WHERE `a`.`active`=1 AND `a`.`name` LIKE 'd%' "
-                                + "ORDER BY `a`.`age` DESC LIMIT 5,10"),
-                arguments(new ToStarRocks(),
-                        "SELECT `a`.`name`,IFNULL(`a`.`age`,0) FROM `account` AS `a` "
-                                + "WHERE `a`.`active`=1 AND `a`.`name` LIKE 'd%' "
-                                + "ORDER BY `a`.`age` DESC LIMIT 5,10"),
                 arguments(new ToSQLite(),
                         "SELECT \"a\".\"name\",IFNULL(\"a\".\"age\",0) FROM \"account\" AS \"a\" "
                                 + "WHERE \"a\".\"active\"=1 AND \"a\".\"name\" LIKE 'd%' "
@@ -76,14 +68,6 @@ class SqlDialectMatrixTest {
     private static Stream<Arguments> functionDialects() {
         return Stream.of(
                 arguments(new ToMySQL(),
-                        "SELECT CHAR_LENGTH(`name`),LCASE(`name`),UCASE(`name`),"
-                                + "SUBSTR(`name`,1,2),INSTR(`name`,'a'),IFNULL(`name`,'x') "
-                                + "FROM `account`"),
-                arguments(new ToDoris(),
-                        "SELECT CHAR_LENGTH(`name`),LCASE(`name`),UCASE(`name`),"
-                                + "SUBSTR(`name`,1,2),INSTR(`name`,'a'),IFNULL(`name`,'x') "
-                                + "FROM `account`"),
-                arguments(new ToStarRocks(),
                         "SELECT CHAR_LENGTH(`name`),LCASE(`name`),UCASE(`name`),"
                                 + "SUBSTR(`name`,1,2),INSTR(`name`,'a'),IFNULL(`name`,'x') "
                                 + "FROM `account`"),

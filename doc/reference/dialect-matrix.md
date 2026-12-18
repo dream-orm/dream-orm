@@ -1,5 +1,5 @@
 ---
-description: "dream-orm 各 SQL 节点在 MySQL、SQLite、PostgreSQL、Oracle、SQL Server、达梦、ClickHouse、Doris、StarRocks 与时序方言中的输出边界。"
+description: "dream-orm 各 SQL 节点在 MySQL、SQLite、PostgreSQL、Oracle、SQL Server、达梦、ClickHouse 与时序方言中的输出边界。"
 ---
 
 # 方言兼容矩阵
@@ -157,41 +157,6 @@ DDL 同样遵循“能无损转换就转换，否则明确拒绝”的策略。�
 | `INTERSECT ALL` / `EXCEPT ALL` | 按 MySQL 版本 | 拒绝 | 支持 | 拒绝 | 拒绝 | 拒绝 | 按引擎能力 |
 
 MySQL 对 `INTERSECT` / `EXCEPT` 的支持取决于数据库版本，部署前应确认 MySQL 8.0.31+ 或实际目标版本。
-
-## MySQL 兼容分析方言
-
-Doris、StarRocks 都通过 MySQL 协议提供查询能力，并作为兄弟方言分别继承 `ToMySQL`：
-
-```text
-ToMySQL
-├── ToDoris
-└── ToStarRocks
-```
-
-| 能力 | Doris | StarRocks |
-| --- | --- | --- |
-| 核心 SELECT / JOIN / WHERE / GROUP BY / ORDER BY / LIMIT | 支持 | 支持 |
-| 非递归 CTE、`ROWS` / `RANGE` 窗口帧 | 支持 | 支持 |
-| 集合运算 | 按目标版本 | 按目标版本 |
-| 基础 INSERT / UPDATE / DELETE 语法 | 支持，受表模型和 Key 类型约束 | 支持，受表模型和 Key 类型约束 |
-| `NATURAL JOIN` / `JOIN ... USING` | 拒绝 | 拒绝 |
-| `GROUP_CONCAT` | 支持 `DISTINCT` 和位置分隔符，不支持 `ORDER BY` | 支持 `DISTINCT`、`ORDER BY` 和 `SEPARATOR` |
-| `<=>` / `DIV` / `REGEXP` | 支持 | 支持 |
-| 查询锁 `FOR UPDATE` / `FOR SHARE` | 拒绝 | 拒绝 |
-| `ON DUPLICATE KEY UPDATE` / `REPLACE INTO` / `INSERT IGNORE` | 拒绝 | 拒绝 |
-| MySQL INSERT 修饰符、`SET`、行别名 | 拒绝 | 拒绝 |
-| UPDATE JOIN / ORDER BY / LIMIT、DELETE ORDER BY / LIMIT | 拒绝 | 拒绝 |
-| MySQL SELECT 修饰符、optimizer hint、`STRAIGHT_JOIN` | 拒绝 | 拒绝 |
-| 递归 CTE、`WINDOW` 命名窗口、`GROUPS` 帧、`WITH ROLLUP` | 拒绝 | 拒绝 |
-| `LATERAL`、`JSON_TABLE` / `JSON_VALUE`、`VALUES ROW` | 拒绝 | 拒绝 |
-| `SELECT ... INTO`、`LOAD DATA INFILE`、MySQL `PARTITION` 表选择 | 拒绝 | 拒绝 |
-| `XOR`、`BINARY`、`COLLATE`、JSON 路径运算符、`CAST AS JSON`、特殊 MySQL 字面量 | 拒绝 | 拒绝 |
-| `CREATE TABLE`、`ALTER TABLE`、`CREATE/DROP INDEX` | 拒绝，需使用分析库原生 DDL | 拒绝，需使用分析库原生 DDL |
-| `CREATE/DROP DATABASE`、单表 `DROP TABLE`、`TRUNCATE TABLE` | 支持 | 支持 |
-
-基础 `UPDATE` 和 `DELETE` 的 SQL 结构可以翻译，但是否可执行取决于模型表、Primary Key / Unique Key / Aggregate Key 等表设计。Doris、StarRocks 不应被当作具备完整 OLTP 事务语义的 MySQL 替代品。
-
-建议面向 Doris 2.1+ 与 StarRocks 3.5+ 使用。StarRocks 3.0.6+ 的 `GROUP_CONCAT` 分隔符要求使用 `SEPARATOR sep`，不能沿用早期位置分隔符写法。
 
 ## 特殊方言
 

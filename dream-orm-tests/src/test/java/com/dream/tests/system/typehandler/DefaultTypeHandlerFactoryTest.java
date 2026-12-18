@@ -16,6 +16,8 @@ import java.sql.Clob;
 import java.sql.NClob;
 import java.sql.Types;
 import java.time.*;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Stream;
 
@@ -122,6 +124,23 @@ class DefaultTypeHandlerFactoryTest {
                 TypeUtil.hash(Integer.class, Types.INTEGER),
                 TypeUtil.hash(Integer.class, Types.INTEGER)
         );
+    }
+
+    @Test
+    void assignsCollisionFreeCodesToCompositeTypeKeys() {
+        Set<Integer> codes = new HashSet<>();
+        for (int i = 0; i < 50; i++) {
+            codes.add(
+                    TypeUtil.hash(
+                            i % 2 == 0
+                                    ? String.class
+                                    : Integer.class,
+                            Types.OTHER + i
+                    )
+            );
+        }
+
+        assertEquals(50, codes.size());
     }
 
     @Test

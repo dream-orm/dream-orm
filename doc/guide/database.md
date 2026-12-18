@@ -9,8 +9,6 @@ description: "dream-orm 支持的数据库、方言类清单、方言配置优�
 | 数据库 | 方言类 | 说明 |
 | --- | --- | --- |
 | MySQL / MariaDB | `com.dream.antlr.sql.ToMySQL` | 默认方言 |
-| Apache Doris | `com.dream.antlr.sql.ToDoris` | 继承 `ToMySQL`，支持分析查询子集 |
-| StarRocks | `com.dream.antlr.sql.ToStarRocks` | 继承 `ToMySQL`，独立声明分析查询子集与语法差异 |
 | SQLite | `com.dream.antlr.sql.ToSQLite` | 标识符、分页、函数、日期、JSON 与 DML 翻译 |
 | PostgreSQL | `com.dream.antlr.sql.ToPostgreSQL` | 函数、类型、limit、引号全套翻译 |
 | Oracle 12c+ | `com.dream.antlr.sql.ToOracle` | 12c 及以上分页语法 |
@@ -29,8 +27,6 @@ SQL Server 的 `ToSQLServer` 使用 2012+ 的 `OFFSET ... FETCH` 分页；`DATE_
 
 `ToSQLite` 建议使用 SQLite 3.44+：JSON 路径运算符需要 3.38+，`RIGHT JOIN` / `FULL JOIN` 需要 3.39+，`GROUP_CONCAT(... ORDER BY ...)` 需要 3.44+，DDL 的 `RENAME COLUMN` / `DROP COLUMN` 分别需要 3.25+ / 3.35+。数学函数翻译依赖 SQLite 启用 `SQLITE_ENABLE_MATH_FUNCTIONS`，`org.xerial:sqlite-jdbc` 当前发行包已包含该能力。
 
-`ToDoris` 和 `ToStarRocks` 建议分别面向 Doris 2.1+ 与 StarRocks 3.5+。它们默认支持查询、非递归 CTE、普通窗口、集合运算和基础 DML，但不会默认放开查询锁、MySQL UPSERT、`REPLACE`、`LOAD DATA`、MySQL hint 等分析库缺少事务或语法保证的能力。基础 `UPDATE` / `DELETE` 是否可执行仍取决于目标表模型和 Key 类型；DDL 只开放数据库级语句、单表删除和截断，MySQL 式建表/改表/索引需直接使用分析库原生 DDL。
-
 基类关系：
 
 ```text
@@ -38,8 +34,6 @@ ToSQL (abstract)
 └── ToNativeSQL
     └── ToPubSQL (abstract) ── 自定义方言继承这里
         ├── ToMySQL
-        │   ├── ToDoris
-        │   └── ToStarRocks
         ├── ToSQLite
         ├── ToPostgreSQL
         ├── ToOracle / ToOracle11

@@ -40,21 +40,22 @@ public class DefaultDialectFactory extends AbstractDialectFactory {
             paramInfoList = scanInfo.getParamInfoList();
             staticSql = true;
         } else {
-            // 动态 SQL 或首次编译：渲染过程会改写抽象树，需要按方法串行
-            synchronized (methodInfo) {
-                scanInfo = statement.getValue(ScanInvoker.ScanInfo.class);
-                if (scanInfo != null && scanInfo.getSql() != null) {
-                    sql = scanInfo.getSql();
-                    paramInfoList = scanInfo.getParamInfoList();
-                    staticSql = true;
-                } else {
-                    Assist assist = getAssist(methodInfo, arg);
-                    assist.setCustom(PackageStatement.class, statement);
-                    sql = toSQL.toStr(methodInfo.getStatement(), assist, null);
-                    scanInfo = statement.getValue(ScanInvoker.ScanInfo.class);
-                    paramInfoList = getParamInfoList(assist);
-                    staticSql = false;
-                }
+            // 每次在克隆 AST 上渲染，避免动态 SQL 修改共享树，也避免同一方法串行等待。
+            PackageStatement renderStatement = statement.clone();
+            Assist assist = getAssist(methodInfo, arg);
+            assist.setCustom(PackageStatement.class, renderStatement);
+            sql = toSQL.toStr(renderStatement, assist, null);
+            scanInfo = renderStatement.getValue(ScanInvoker.ScanInfo.class);
+            if (scanInfo == null) {
+                throw new IllegalStateException(
+                        "SQL编译未生成扫描信息：" + methodInfo.getId()
+                );
+            }
+            paramInfoList = getParamInfoList(assist);
+            staticSql = scanInfo.getSql() != null;
+            if (staticSql) {
+                // 无动态结构的结果才能写回共享 AST 复用。
+                statement.setValue(ScanInvoker.ScanInfo.class, scanInfo);
             }
         }
         List<MappedParam> mappedParamList = new ArrayList<>();

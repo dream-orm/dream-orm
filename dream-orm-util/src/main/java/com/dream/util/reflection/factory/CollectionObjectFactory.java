@@ -39,6 +39,19 @@ public class CollectionObjectFactory implements ObjectFactory {
         return result;
     }
 
+    @Override
+    public boolean contains(String property) {
+        if (property == null || !(result instanceof List)) {
+            return false;
+        }
+        if (property.isEmpty()
+                || !Character.isDigit(property.charAt(0))) {
+            return false;
+        }
+        int index = Integer.parseInt(property);
+        return index >= 0 && index < result.size();
+    }
+
     protected Object get(Collection result, String property) {
         if (property != null && Character.isDigit(property.charAt(0))) {
             if (!(result instanceof List)) {

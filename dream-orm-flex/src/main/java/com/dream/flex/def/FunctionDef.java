@@ -17,6 +17,7 @@ import java.util.Map;
 /**
  * Flex 函数与表达式工厂。
  * 提供字符串、数值、日期、JSON、聚合与窗口函数的链式构造方法，统一生成 AST 函数节点；
+ * 其中标准 SQL 函数作为跨方言核心能力，数据库兼容函数继续由目标方言校验；
  * 窗口规格由 {@link WindowDef} 和 {@link ColumnDef#over(WindowDef)} 组合。
  */
 public class FunctionDef {
@@ -1466,6 +1467,45 @@ public class FunctionDef {
         return new DefaultFlexQueryFactory().newSelectDef().select(distinct, columnDefs);
     }
 
+    /**
+     * 创建标准 {@code WITH alias AS (query)} 构建器。
+     */
+    public static WithDef with(String alias, QueryDef queryDef) {
+        return new WithDef().with(alias, queryDef);
+    }
+
+    /**
+     * 创建带显式列清单的标准 CTE：
+     * {@code WITH alias(column...) AS (query)}。
+     */
+    public static WithDef with(
+            String alias,
+            String[] columns,
+            QueryDef queryDef
+    ) {
+        return new WithDef().with(alias, columns, queryDef);
+    }
+
+    /**
+     * 创建标准 {@code WITH RECURSIVE alias AS (query)} 构建器。
+     */
+    public static WithDef withRecursive(String alias, QueryDef queryDef) {
+        return new WithDef().recursive().with(alias, queryDef);
+    }
+
+    /**
+     * 创建带显式列清单的递归 CTE。
+     */
+    public static WithDef withRecursive(
+            String alias,
+            String[] columns,
+            QueryDef queryDef
+    ) {
+        return new WithDef()
+                .recursive()
+                .with(alias, columns, queryDef);
+    }
+
     public static UpdateColumnDef update(String table) {
         return update(table(table));
     }
@@ -1529,7 +1569,8 @@ public class FunctionDef {
     }
 
     public static AliasTableDef table(QueryDef queryDef) {
-        BraceStatement braceStatement = new BraceStatement(queryDef.statement());
+        BraceStatement braceStatement =
+                new BraceStatement(queryDef.flexStatement());
         AliasStatement aliasStatement = new AliasStatement();
         aliasStatement.setColumn(braceStatement);
         return new AliasTableDef(aliasStatement);
@@ -1538,7 +1579,9 @@ public class FunctionDef {
     public static ConditionDef exists(QueryDef queryDef) {
         ConditionStatement conditionStatement = new ConditionStatement();
         conditionStatement.setOper(new OperStatement.EXISTSStatement());
-        conditionStatement.setRight(new BraceStatement(queryDef.statement()));
+        conditionStatement.setRight(
+                new BraceStatement(queryDef.flexStatement())
+        );
         return new ConditionDef(conditionStatement);
     }
 

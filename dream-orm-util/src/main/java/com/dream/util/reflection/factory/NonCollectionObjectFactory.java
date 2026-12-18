@@ -30,6 +30,11 @@ public class NonCollectionObjectFactory implements ObjectFactory {
     }
 
     @Override
+    public boolean contains(String property) {
+        return true;
+    }
+
+    @Override
     public Object getObject() {
         return result.getObject();
     }

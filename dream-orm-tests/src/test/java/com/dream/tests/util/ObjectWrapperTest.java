@@ -88,6 +88,16 @@ class ObjectWrapperTest {
 
         assertEquals("map", objectMap.get("source"));
         assertEquals("from-profile", objectMap.get("name"));
+        assertTrue(objectMap.containsKey("name"));
+        assertEquals(
+                "from-profile",
+                objectMap.getOrDefault("name", "fallback")
+        );
+        assertFalse(objectMap.containsKey("missing"));
+        assertEquals(
+                "fallback",
+                objectMap.getOrDefault("missing", "fallback")
+        );
         assertEquals(1, objectMap.size());
         assertSame(objectMap.wrapper(), objectMap.wrapper());
 

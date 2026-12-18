@@ -38,6 +38,16 @@ public class ArrayObjectFactory implements ObjectFactory {
     }
 
     @Override
+    public boolean contains(String property) {
+        if (property == null || property.isEmpty()
+                || !Character.isDigit(property.charAt(0))) {
+            return false;
+        }
+        int index = Integer.parseInt(property);
+        return index >= 0 && index < Array.getLength(target);
+    }
+
+    @Override
     public Object getObject() {
         return target;
     }

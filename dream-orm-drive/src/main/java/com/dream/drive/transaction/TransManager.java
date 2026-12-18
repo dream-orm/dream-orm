@@ -5,9 +5,9 @@ import com.dream.util.exception.DreamRunTimeException;
 import javax.sql.DataSource;
 import java.sql.Connection;
 import java.sql.SQLException;
+import java.util.HashMap;
 import java.util.Map;
-import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Supplier;
 
 /**
@@ -16,7 +16,12 @@ import java.util.function.Supplier;
  * 并维护同一线程内事务标识到物理连接的映射。
  */
 public class TransManager {
-    private static final ThreadLocal<Map<String, Connection>> CONNECTION_HOLDER = ThreadLocal.withInitial(ConcurrentHashMap::new);
+    private static final ThreadLocal<Map<String, Connection>> CONNECTION_HOLDER =
+            ThreadLocal.withInitial(HashMap::new);
+    private static final String TRANSACTION_PREFIX =
+            Long.toUnsignedString(System.nanoTime(), 36) + "-";
+    private static final AtomicLong TRANSACTION_SEQUENCE =
+            new AtomicLong();
 
     private TransManager() {
     }
@@ -94,15 +99,25 @@ public class TransManager {
 
     static <T> T execNewTransactional(Supplier<T> supplier) throws SQLException {
         String xid = startTransactional();
-        T result;
         try {
-            result = supplier.get();
+            T result = supplier.get();
             commit(xid);
+            return result;
         } catch (Throwable e) {
-            rollback(xid);
+            rollbackAfterFailure(xid, e);
             throw DreamRunTimeException.of("执行事务" + xid + "失败，已回滚", e);
         }
-        return result;
+    }
+
+    private static void rollbackAfterFailure(
+            String xid,
+            Throwable cause
+    ) {
+        try {
+            rollback(xid);
+        } catch (Throwable rollbackError) {
+            cause.addSuppressed(rollbackError);
+        }
     }
 
     static Connection getConnection(DataSource dataSource) throws SQLException {
@@ -137,7 +152,11 @@ public class TransManager {
     }
 
     static String startTransactional() {
-        String xid = UUID.randomUUID().toString();
+        String xid = TRANSACTION_PREFIX
+                + Long.toUnsignedString(
+                TRANSACTION_SEQUENCE.incrementAndGet(),
+                36
+        );
         TransactionContext.holdXID(xid);
         return xid;
     }

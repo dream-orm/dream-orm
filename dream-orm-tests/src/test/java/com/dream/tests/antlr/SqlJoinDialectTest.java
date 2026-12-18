@@ -67,8 +67,6 @@ class SqlJoinDialectTest {
                 new ToSQLServer(),
                 new ToSQLServer08(),
                 new ToDM(),
-                new ToDoris(),
-                new ToStarRocks(),
                 new ToIoTDB(),
                 new ToTdEngine()
         );

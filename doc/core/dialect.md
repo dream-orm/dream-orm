@@ -72,8 +72,6 @@ SELECT STRING_AGG(CAST(x AS TEXT), ','), COALESCE(a, b) FROM "account" LIMIT 10 
 | SQL Server 2008 | `ToSQLServer08` |
 | 达梦 | `ToDM` |
 | ClickHouse | `ToClickHouse` |
-| Doris | `ToDoris` |
-| StarRocks | `ToStarRocks` |
 | IoTDB | `ToIoTDB` |
 | TDengine | `ToTdEngine` |
 
@@ -138,7 +136,7 @@ window w as (order by created_at)
 ```
 
 - 支持命名窗口的方言正常输出；
-- Doris、StarRocks、不支持命名窗口的目标方言在渲染阶段拒绝。
+- 不支持命名窗口的目标方言在渲染阶段拒绝。
 
 ### 窗口帧
 
@@ -149,7 +147,7 @@ sum(amount) over(
 )
 ```
 
-PostgreSQL、SQLite 支持 `GROUPS`；MySQL、Doris、StarRocks 等方言明确拒绝。
+PostgreSQL、SQLite 支持 `GROUPS`；MySQL 等不支持该窗口帧的方言明确拒绝。
 
 ## 新增数据库方言
 

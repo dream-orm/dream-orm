@@ -88,6 +88,36 @@ public class ObjectWrapper {
         return objectFactory.get(property);
     }
 
+    /**
+     * 判断是否可以通过当前对象读取指定属性路径。
+     */
+    public boolean contains(String property) {
+        if (ObjectUtil.isNull(property)) {
+            return false;
+        }
+        if (property.indexOf(".") < 0) {
+            return objectFactory.contains(property);
+        }
+        StringTokenizer tokenizer = new StringTokenizer(property, ".");
+        ObjectFactory targetFactory = objectFactory;
+        while (tokenizer.hasMoreTokens()) {
+            String token = tokenizer.nextToken();
+            if (!targetFactory.contains(token)) {
+                return false;
+            }
+            if (!tokenizer.hasMoreTokens()) {
+                return true;
+            }
+            Object target = targetFactory.get(token);
+            if (target == null) {
+                return false;
+            }
+            targetFactory =
+                    ObjectWrapper.wrapper(target).objectFactory;
+        }
+        return false;
+    }
+
     public Object getObject() {
         return objectFactory.getObject();
     }

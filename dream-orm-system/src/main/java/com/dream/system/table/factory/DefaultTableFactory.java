@@ -11,21 +11,21 @@ import com.dream.util.common.ObjectUtil;
 import com.dream.util.reflect.ReflectUtil;
 
 import java.lang.reflect.Field;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * 默认表元数据工厂。
  * 扫描实体类与注解，建立 TableInfo/ColumnInfo 缓存，并解析字段名称与表映射关系。
  */
 public class DefaultTableFactory implements TableFactory {
-    private final Map<String, TableInfo> tableInfoMap = new LowHashMap<>();
+    private final Map<String, TableInfo> tableInfoMap =
+            new ConcurrentHashMap<>();
 
     protected TableInfo createTableInfo(Class tableClass) {
         String table = getTable(tableClass);
-        if (ObjectUtil.isNull(table) || tableInfoMap.get(table) != null) {
+        if (ObjectUtil.isNull(table)
+                || tableInfoMap.get(normalize(table)) != null) {
             return null;
         }
         Map<String, ColumnInfo> columnInfoMap = new LowHashMap<>(8);
@@ -75,18 +75,27 @@ public class DefaultTableFactory implements TableFactory {
     public void addTableInfo(Class type) {
         TableInfo tableInfo = createTableInfo(type);
         if (tableInfo != null) {
-            tableInfoMap.put(tableInfo.getTable(), tableInfo);
+            tableInfoMap.put(
+                    normalize(tableInfo.getTable()),
+                    tableInfo
+            );
         }
     }
 
     @Override
     public TableInfo getTableInfo(String table) {
-        return tableInfoMap.get(table);
+        return table == null
+                ? null
+                : tableInfoMap.get(normalize(table));
     }
 
     @Override
     public Collection<TableInfo> tableInfos() {
         return tableInfoMap.values();
+    }
+
+    private String normalize(String key) {
+        return key == null ? null : key.toLowerCase(Locale.ENGLISH);
     }
 
 }

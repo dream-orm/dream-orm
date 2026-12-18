@@ -4,12 +4,13 @@
 
 - 新增：完善 MySQL 风格 DDL，覆盖 `CREATE` / `ALTER` / `RENAME` / `DROP` / `TRUNCATE TABLE`、索引、视图和数据库级语句，支持 `CREATE TABLE ... LIKE/AS SELECT`、CTAS 显式列定义、分区及增删/重组/截断、函数索引、索引选项与可见性、`CHECK ENFORCED`、列/表/索引重命名、`ALTER COLUMN SET/DROP DEFAULT`、`ALGORITHM/LOCK`、表/数据库选项、字符集转换、生成列和视图 `ALGORITHM/DEFINER/SQL SECURITY`；DDL 可经 `Session`、`@Mapper` 和缓存治理链路执行
 - 优化：重构 SQL 解析器架构，将 DDL、`LOAD DATA`、`SELECT INTO`、JSON、`ON DUPLICATE KEY UPDATE`、窗口帧、查询锁、`STRAIGHT_JOIN` 及 DML 修饰符等语法词统一纳入 `ExprType`，移除 `isWord` / `acceptWord` 等原始字符串分发并统一使用 `setExprTypes(...)` / `exprXxx(...)`；DDL 公共逻辑拆分到独立解析器，公开可独立解析语句和片段的入口，同时保留上下文标识符兼容并完善错误定位
+- 优化：修复空值缓存失效和组合哈希碰撞风险，动态 SQL 改为克隆 AST 后并发渲染；缓存简单结果集映射、Mapper 方法元数据和枚举 TypeHandler，并增强表元数据、对象属性适配及大小写无关 Map 的并发安全与 Map 契约一致性；修复 Drive 事务自动提交配置、审计上下文并发隔离、事务 ID 分配和版本缓存键
 - 新增：完善查询与连接语法，支持括号查询参与 `UNION` / `INTERSECT` / `EXCEPT`、集合运算 `ALL`、`WITH RECURSIVE`、`WITH ROLLUP`、`LATERAL`、`NATURAL JOIN`、`JOIN ... USING(...)`、`SELECT` 修饰符、`STRAIGHT_JOIN`、`TABLE` 查询简写、命名窗口、`ROWS` / `RANGE` / `GROUPS` 窗口帧、`MATCH ... AGAINST`、`FOR SHARE`、`FOR UPDATE OF`、`NOWAIT`、`SKIP LOCKED`、optimizer hint 和版本化注释
 - 新增：完善 MySQL 风格 DML 与导入导出语法，支持 `INSERT ... SET` / `SELECT`、`VALUES` / `VALUE`、行别名、`VALUES(column)`、`ON DUPLICATE KEY UPDATE`、`REPLACE INTO`、多表 `UPDATE` / `DELETE`、`PARTITION` 表选择，以及 `SELECT ... INTO` 用户变量 / `OUTFILE` / `DUMPFILE` 和 `LOAD DATA INFILE` 的字符集、字段与行格式选项
 - 新增：扩充表达式、函数与 JSON 语法，支持 `SUBSTRING(... FROM ... FOR ...)`、`TRIM([BOTH|LEADING|TRAILING] ... FROM ...)`、`POSITION(... IN ...)`、`<=>`、`DIV`、`REGEXP`、`SOUNDS LIKE`、`MEMBER OF`、`XOR`、`ANY` / `SOME` / `ALL`、行值比较、`LIKE ... ESCAPE`、JSON 路径运算符、`BINARY`、`COLLATE`、`CAST(... AS JSON)`、`CONVERT(... USING ...)`、`DEFAULT`、位/十六进制/字符集引导字面量、组合 `INTERVAL`、`JSON_OBJECT`、`JSON_ARRAY`、`JSON_ARRAYAGG`、`JSON_EXTRACT`、`JSON_UNQUOTE`、`JSON_VALUE`、`JSON_TABLE` 和 `VALUES ROW(...)` 表构造器
-- 新增：支持 Apache Doris、Apache StarRocks、SQLite 和 Apache IoTDB 2.0 方言；Doris 与 StarRocks 作为兄弟方言独立声明分析库能力边界，SQLite 覆盖标识符、分页、函数、递归 CTE、窗口、集合运算和基础 DML 转换
+- 新增：支持 SQLite 和 Apache IoTDB 2.0 方言；SQLite 覆盖标识符、分页、函数、递归 CTE、窗口、集合运算和基础 DML 转换
 - 优化：增强 MySQL 风格 SQL 到 PostgreSQL、Oracle、SQL Server、达梦、ClickHouse 等方言的转换与版本能力校验，不兼容语法在渲染阶段明确拒绝
-- 新增：扩展 Flex 函数 API，补齐 `CHAR_LENGTH`、标准当前日期时间、`TIMESTAMP`、`WEEKDAY`、JSON 函数和窗口函数；增加 `WindowDef` 与 `ColumnDef.over(...)`，支持 `PARTITION BY`、`ORDER BY` 和 `ROWS` / `RANGE` / `GROUPS` 窗口帧
+- 新增：Flex 主语法收口到标准关系型 SQL，补齐 `WITH` / `WITH RECURSIVE`、`JOIN ... USING`、`FULL JOIN`、`CROSS JOIN`、`NATURAL JOIN` 以及 `INTERSECT` / `EXCEPT` 链式 API；扩展 Flex 函数 API，补齐 `CHAR_LENGTH`、标准当前日期时间、`TIMESTAMP`、`WEEKDAY`、JSON 函数和窗口函数，增加 `WindowDef` 与 `ColumnDef.over(...)`，支持 `PARTITION BY`、`ORDER BY` 和 `ROWS` / `RANGE` / `GROUPS` 窗口帧
 - 新增：类型选择器支持 Instant、Character、BigInteger、UUID、LocalTime、OffsetDateTime、ZonedDateTime、OffsetTime、YearMonth、Clob、NClob 与 Byte[]；支持二级缓存与版本缓存
 - 优化：`String[]` / `Long[]` 支持逗号、NULL、空元素与空数组的无损兼容编码
 - 测试：新增独立 `dream-orm-tests` 测试模块，覆盖 SQL 解析、DDL MySQL/PostgreSQL Testcontainers 真实数据库测试、方言矩阵、类型转换、JDBC、缓存、代码生成和框架集成

@@ -26,6 +26,26 @@ class CacheKeyTest {
     }
 
     @Test
+    void hashCollisionsStillCompareOriginalValues() {
+        CacheKey first = key(new CollidingValue(1));
+        CacheKey second = key(new CollidingValue(2));
+
+        assertNotEquals(first, second);
+    }
+
+    @Test
+    void arraysUseValueEqualityAndUnambiguousStringKeys() {
+        assertEquals(
+                key((Object) new String[]{"a", "b"}),
+                key((Object) new String[]{"a", "b"})
+        );
+        assertNotEquals(
+                key("a:b", "c").toKeyString(),
+                key("a", "b:c").toKeyString()
+        );
+    }
+
+    @Test
     void cloneOwnsAnIndependentUpdateList() {
         CacheKey original = key(1, "user");
         CacheKey clone = original.clone();
@@ -41,5 +61,24 @@ class CacheKeyTest {
         CacheKey key = new CacheKey();
         key.update(values);
         return key;
+    }
+
+    private static final class CollidingValue {
+        private final int value;
+
+        private CollidingValue(int value) {
+            this.value = value;
+        }
+
+        @Override
+        public boolean equals(Object object) {
+            return object instanceof CollidingValue
+                    && value == ((CollidingValue) object).value;
+        }
+
+        @Override
+        public int hashCode() {
+            return 1;
+        }
     }
 }

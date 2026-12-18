@@ -394,7 +394,7 @@ SELECT * FROM `account`;
 - Oracle / 达梦：支持 `CREATE OR REPLACE VIEW`、列清单和 `WITH CHECK OPTION`；`ALTER VIEW` 转换为 `CREATE OR REPLACE VIEW`，拒绝 MySQL `LOCAL` 语义、`IF EXISTS` 和多视图删除。
 - SQL Server：`CREATE OR REPLACE VIEW` 转换为 `CREATE OR ALTER VIEW`（SQL Server 2016 SP1+）；`ALTER VIEW` 保留，支持多视图删除和 `DROP VIEW IF EXISTS`。`ToSQLServer08` 拒绝 `OR REPLACE`。
 - SQLite：支持普通 `CREATE VIEW` 和 `DROP VIEW IF EXISTS`；不支持 `ALTER VIEW`、`OR REPLACE` 和 `WITH CHECK OPTION`。
-- ClickHouse、Doris、StarRocks、IoTDB、TDengine：当前拒绝这套关系型视图 DDL。
+- ClickHouse、IoTDB、TDengine：当前拒绝这套关系型视图 DDL。
 
 缓存按 SQL 中出现的表名清理，当前不会读取数据库视图依赖图。若对数据库视图查询启用全局缓存，而底层表由其他入口修改，可能无法按底层表名自动失效，应改用会话缓存或关闭该视图查询的全局缓存。
 
@@ -500,7 +500,6 @@ DROP DATABASE IF EXISTS `demo`;
 | SQL Server | 支持 | 仅 DROP 支持 `IF EXISTS`；2008 方言拒绝 |
 | SQLite | 拒绝，使用 `ATTACH DATABASE` | 拒绝 |
 | ClickHouse | 支持 | 支持 |
-| Doris / StarRocks | 支持 | 支持 |
 | IoTDB / TDengine | 拒绝 MySQL 关系型 DDL | 拒绝 |
 
 `ALTER DATABASE` 支持字符集、排序规则和 `ENCRYPTION` 等 MySQL 数据库选项，并允许省略数据库名以修改当前数据库。该语法是 MySQL 专属能力，其他方言会明确拒绝。
@@ -518,7 +517,6 @@ DROP DATABASE IF EXISTS `demo`;
 | SQLite | 转换 | 单动作、部分支持 | 转换 | 支持单表 | 拒绝 |
 | 达梦 | 转换 | 单动作转换 | 转换 | 支持单表 | 支持 |
 | ClickHouse | 拒绝 | 拒绝 | 拒绝 | 支持单表 | 支持 |
-| Doris / StarRocks | 拒绝 | 拒绝 | 拒绝 | 支持单表 | 支持 |
 | IoTDB / TDengine | 拒绝 | 拒绝 | 拒绝 | 拒绝 | 拒绝 |
 
 ### MySQL
@@ -624,12 +622,11 @@ SQLite 还支持 CTAS、普通视图、函数索引、单表 `RENAME TABLE`、�
 - `RENAME INDEX` 转换为 `ALTER INDEX ... RENAME TO`。
 - 不支持 `IF [NOT] EXISTS`、多表删表和多动作 `ALTER TABLE`。
 
-### ClickHouse、Doris 与 StarRocks
+### ClickHouse
 
-这三类分析库的建表语义不能由普通 MySQL 表定义无损推导：
+ClickHouse 的建表语义不能由普通 MySQL 表定义无损推导：
 
 - ClickHouse 需要明确声明表引擎、排序键或分区策略。
-- Doris / StarRocks 需要数据模型、Primary/Unique/Aggregate/DUPLICATE KEY、分桶键等表设计。
 
 因此当前只放行语义明确的：
 

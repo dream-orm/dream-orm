@@ -10,6 +10,7 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
 /**
@@ -17,15 +18,18 @@ import java.util.stream.Collectors;
  * 为每个原目标类型与拦截器组合缓存需要代理的接口和命中方法；只拦截声明了拦截方法的接口，其余方法原样转发。
  */
 public class ProxyPluginFactory extends AbstractPluginFactory {
-    Map<Integer, Interface> interfaceMap = new HashMap<>(4);
+    Map<ProxyKey, Interface> interfaceMap = new ConcurrentHashMap<>(4);
 
     @Override
     public Object plugin(Object origin, Object target, Interceptor interceptor) {
-        int hash = hash(origin, interceptor);
-        Interface anInterface = interfaceMap.get(hash);
+        ProxyKey key = new ProxyKey(
+                origin.getClass(),
+                interceptor.getClass()
+        );
+        Interface anInterface = interfaceMap.get(key);
         if (anInterface == null) {
             synchronized (this) {
-                anInterface = interfaceMap.get(hash);
+                anInterface = interfaceMap.get(key);
                 if (anInterface == null) {
                     Class[] interfaces;
                     List<Class> interfaceList = getAllInterface(origin);
@@ -49,7 +53,7 @@ public class ProxyPluginFactory extends AbstractPluginFactory {
                         interfaces = new Class[0];
                     }
                     anInterface = new Interface(interfaces, methods);
-                    interfaceMap.put(hash, anInterface);
+                    interfaceMap.put(key, anInterface);
                 }
             }
         }
@@ -72,7 +76,10 @@ public class ProxyPluginFactory extends AbstractPluginFactory {
     }
 
     protected int hash(Object origin, Interceptor interceptor) {
-        return ObjectUtil.hash(origin.getClass(), interceptor.getClass());
+        return new ProxyKey(
+                origin.getClass(),
+                interceptor.getClass()
+        ).hashCode();
     }
 
     protected List<Class> getAllInterface(Object origin) {
@@ -83,6 +90,41 @@ public class ProxyPluginFactory extends AbstractPluginFactory {
                 return null;
             }
         });
+    }
+
+    /**
+     * 以原始目标类型和拦截器类型作为精确缓存键，避免组合哈希碰撞。
+     */
+    private static final class ProxyKey {
+        private final Class<?> originType;
+        private final Class<?> interceptorType;
+
+        private ProxyKey(
+                Class<?> originType,
+                Class<?> interceptorType
+        ) {
+            this.originType = originType;
+            this.interceptorType = interceptorType;
+        }
+
+        @Override
+        public boolean equals(Object object) {
+            if (this == object) {
+                return true;
+            }
+            if (!(object instanceof ProxyKey)) {
+                return false;
+            }
+            ProxyKey proxyKey = (ProxyKey) object;
+            return originType == proxyKey.originType
+                    && interceptorType == proxyKey.interceptorType;
+        }
+
+        @Override
+        public int hashCode() {
+            return 31 * System.identityHashCode(originType)
+                    + System.identityHashCode(interceptorType);
+        }
     }
 
     /**

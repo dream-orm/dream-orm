@@ -41,15 +41,20 @@ public class DefaultMapperFactory implements MapperFactory {
     }
 
     protected Map<String, MethodInfo> methodInfoMap = new ConcurrentHashMap<>(16);
+    protected Map<Method, MethodInfo> methodCache =
+            new ConcurrentHashMap<>(16);
     protected Map<Class, Class[]> mapperTypeMap = new ConcurrentHashMap<>(8);
 
     @Override
     public void add(MethodInfo methodInfo) {
         String id = methodInfo.getId();
-        if (this.methodInfoMap.containsKey(id)) {
+        if (this.methodInfoMap.putIfAbsent(id, methodInfo) != null) {
             throw new DreamRunTimeException(id + "已注入到Mapper");
         }
-        this.methodInfoMap.put(id, methodInfo);
+        Method method = methodInfo.getMethod();
+        if (method != null) {
+            this.methodCache.put(method, methodInfo);
+        }
     }
 
     @Override
@@ -59,23 +64,40 @@ public class DefaultMapperFactory implements MapperFactory {
 
     @Override
     public boolean addMapper(Configuration configuration, Class<?> mapperClass) {
-        if (!mapperTypeMap.containsKey(mapperClass) && isMapper(mapperClass)) {
-            Map<String, MethodInfo> methodInfoMap = new HashMap<>(4);
+        if (!isMapper(mapperClass)) {
+            return false;
+        }
+        synchronized (mapperTypeMap) {
+            if (mapperTypeMap.containsKey(mapperClass)) {
+                return false;
+            }
+            Map<String, MethodInfo> mapperMethodInfoMap =
+                    new HashMap<>(4);
             List<Method> methodList = ReflectUtil.findMethod(mapperClass);
             if (!ObjectUtil.isNull(methodList)) {
                 for (Method method : methodList) {
-                    if (!method.isDefault() && !method.isSynthetic() && !method.isBridge()) {
+                    if (!method.isDefault()
+                            && !method.isSynthetic()
+                            && !method.isBridge()) {
                         String name = method.getName();
-                        if (methodInfoMap.containsKey(name)) {
-                            throw new DreamRunTimeException("方法名'" + name + "'重复定义，请检查" + mapperClass.getName());
+                        if (mapperMethodInfoMap.containsKey(name)) {
+                            throw new DreamRunTimeException(
+                                    "方法名'" + name
+                                            + "'重复定义，请检查"
+                                            + mapperClass.getName()
+                            );
                         }
-                        MethodInfo methodInfo = createMethodInfo(configuration, mapperClass, method);
-                        methodInfoMap.put(name, methodInfo);
+                        MethodInfo methodInfo = createMethodInfo(
+                                configuration,
+                                mapperClass,
+                                method
+                        );
+                        mapperMethodInfoMap.put(name, methodInfo);
                     }
                 }
             }
-            for (String name : methodInfoMap.keySet()) {
-                MethodInfo methodInfo = methodInfoMap.get(name);
+            for (String name : mapperMethodInfoMap.keySet()) {
+                MethodInfo methodInfo = mapperMethodInfoMap.get(name);
                 if (ObjectUtil.isNull(methodInfo.getSql())) {
                     throw new DreamRunTimeException(methodInfo.getId() + "未绑定SQL");
                 }
@@ -83,8 +105,6 @@ public class DefaultMapperFactory implements MapperFactory {
             }
             this.mapperTypeMap.put(mapperClass, getAllInterface(mapperClass));
             return true;
-        } else {
-            return false;
         }
     }
 
@@ -344,7 +364,13 @@ public class DefaultMapperFactory implements MapperFactory {
             return null;
         }
         return (T) Proxy.newProxyInstance(type.getClassLoader(), typeList, (proxy, method, args) -> {
-            MethodInfo methodInfo = methodInfoMap.get(getId(method));
+            MethodInfo methodInfo = methodCache.get(method);
+            if (methodInfo == null) {
+                methodInfo = methodInfoMap.get(getId(method));
+                if (methodInfo != null) {
+                    methodCache.put(method, methodInfo);
+                }
+            }
             if (methodInfo != null) {
                 Map<String, Object> argMap = getArg(methodInfo, args);
                 return session.execute(methodInfo, argMap);

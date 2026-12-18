@@ -10,7 +10,7 @@ description: "SQL 风格、DDL 语法、方言矩阵、SQL 函数、注解手册
 | --- | --- |
 | [MySQL 风格 SQL 兼容](/reference/sql-compatibility) | 查询、DML、表达式、JSON、锁、`LOAD DATA`、`SELECT INTO` 与当前边界 |
 | [DDL 语句](/reference/ddl) | 建表、改表、索引、删表、截断、类型映射、执行方式与各方言能力边界 |
-| [方言兼容矩阵](/reference/dialect-matrix) | MySQL、SQLite、PostgreSQL、Oracle、SQL Server、达梦、ClickHouse、Doris、StarRocks 与时序方言的功能边界 |
+| [方言兼容矩阵](/reference/dialect-matrix) | MySQL、SQLite、PostgreSQL、Oracle、SQL Server、达梦、ClickHouse 与时序方言的功能边界 |
 | [SQL 函数参考](/reference/sql-functions) | 专门函数节点、常用方言映射、JSON/全文函数与通用函数透传 |
 | [类型处理器](/reference/type-handler) | 内置 Java/JDBC 类型、NULL 绑定、日期时间、数组编码与自定义处理器 |
 | [全量注解索引](/reference/annotations-index) | 全部公开注解、所属包、用途与详细页面入口 |
