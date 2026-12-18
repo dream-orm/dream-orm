@@ -434,6 +434,6 @@ public class ExprUtil {
     }
 
     public static boolean isBlank(int c) {
-        return c == 9 || c == 10 || c == 32;
+        return c == 9 || c == 10 || c == 13 || c == 32;
     }
 }

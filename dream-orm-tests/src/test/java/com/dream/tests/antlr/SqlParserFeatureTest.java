@@ -68,7 +68,16 @@ class SqlParserFeatureTest {
                         "DELETE FROM t WHERE a=1 AND b=2"),
                 arguments("aggregates",
                         "SELECT COUNT(*),SUM(DISTINCT a),AVG(a),MIN(a),MAX(a) FROM t",
-                        "SELECT COUNT(*),SUM(DISTINCT a),AVG(a),MIN(a),MAX(a) FROM t")
+                        "SELECT COUNT(*),SUM(DISTINCT a),AVG(a),MIN(a),MAX(a) FROM t"),
+                arguments("function call with whitespace before parenthesis",
+                        "SELECT COUNT ( * ),IFNULL ( a,0 ),CUSTOM_FUNC\t  ( a,b ) FROM t",
+                        "SELECT COUNT(*),IFNULL(a,0),CUSTOM_FUNC(a,b) FROM t"),
+                arguments("function call with newline before parenthesis",
+                        "SELECT SUM\r\n(DISTINCT a),NOW ( ) FROM t",
+                        "SELECT SUM(DISTINCT a),NOW() FROM t"),
+                arguments("function-like identifiers without call",
+                        "SELECT COUNT,SUM FROM t",
+                        "SELECT COUNT,SUM FROM t")
         );
     }
 

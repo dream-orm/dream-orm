@@ -308,9 +308,6 @@ public class ExprReader extends StringReader {
         while ((c = read()) != -1 && (ExprUtil.isLetter(c) || ExprUtil.isNumber(c))) {
             count++;
         }
-//        while (c == 32) {
-//            c = read();
-//        }
         reset();
         char[] chars = new char[count];
         int len = read(chars, 0, count);
@@ -326,12 +323,31 @@ public class ExprReader extends StringReader {
             );
         }
         ExprType exprType = ExprUtil.getExprTypeInLetter(info);
-        if (!ExprUtil.isLBrace(c) && !ExprUtil.isKeyWord(exprType) && ExprUtil.isFunction(exprType)) {
+        // 函数名与左括号可以存在空白，分类前先越过空白做无副作用前瞻。
+        boolean lbrace = isFunctionLBrace(c);
+        if (!lbrace && !ExprUtil.isKeyWord(exprType) && ExprUtil.isFunction(exprType)) {
             exprType = ExprType.LETTER;
-        } else if (ExprType.LETTER == exprType && ExprUtil.isLBrace(c)) {
+        } else if (ExprType.LETTER == exprType && lbrace) {
             exprType = ExprType.MY_FUNCTION;
         }
         return new ExprInfo(exprType, info, getStart(), getEnd());
+    }
+
+    /**
+     * 判断当前单词后是否紧跟包含可选空白的左括号。
+     */
+    private boolean isFunctionLBrace(int nextChar) {
+        if (ExprUtil.isLBrace(nextChar)) {
+            return true;
+        }
+        if (!ExprUtil.isBlank(nextChar)) {
+            return false;
+        }
+        int index = next;
+        while (index < value.length() && ExprUtil.isBlank(value.charAt(index))) {
+            index++;
+        }
+        return index < value.length() && ExprUtil.isLBrace(value.charAt(index));
     }
 
     private ExprInfo pushStr() {
