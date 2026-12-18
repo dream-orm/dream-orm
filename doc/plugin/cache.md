@@ -11,7 +11,7 @@ dream-orm 有两层缓存，默认行为不同，先分清：
 | Session 级缓存 | **开启** | `CacheFactory.isSessionCache()` 默认返回 `true`，`DefaultCacheFactory.sessionCache = true` |
 | 二级缓存（跨会话） | **关闭** | 未配置 `Cache` 时 `DefaultCacheFactory.getCache()` 返回 `null`，`DefaultSessionFactory.openSession()` 不会加入 `CacheExecutor` |
 
-`dream.cache` 配置的是**二级缓存**。旧文档写「缓存默认关闭」只对二级缓存成立。
+`dream.cache` 配置的是**二级缓存**；Session 级缓存默认开启，二级缓存默认关闭。
 
 ## Cache 接口
 

@@ -4,11 +4,14 @@ description: "dream-orm 支持的数据库、方言类清单、方言配置优�
 
 # 支持的数据库
 
-所有 SQL 都按 **MySQL 语法**书写，运行期由方言类把抽象树渲染成目标库语句。方言类清单如下（以 1.4.3 源码为准）：
+所有 SQL 都按 **MySQL 语法**书写，运行期由方言类把抽象树渲染成目标库语句。方言类清单如下（以 1.5.0 源码为准）：
 
 | 数据库 | 方言类 | 说明 |
 | --- | --- | --- |
 | MySQL / MariaDB | `com.dream.antlr.sql.ToMySQL` | 默认方言 |
+| Apache Doris | `com.dream.antlr.sql.ToDoris` | 继承 `ToMySQL`，支持分析查询子集 |
+| StarRocks | `com.dream.antlr.sql.ToStarRocks` | 继承 `ToMySQL`，独立声明分析查询子集与语法差异 |
+| SQLite | `com.dream.antlr.sql.ToSQLite` | 标识符、分页、函数、日期、JSON 与 DML 翻译 |
 | PostgreSQL | `com.dream.antlr.sql.ToPostgreSQL` | 函数、类型、limit、引号全套翻译 |
 | Oracle 12c+ | `com.dream.antlr.sql.ToOracle` | 12c 及以上分页语法 |
 | Oracle 11 及更早 | `com.dream.antlr.sql.ToOracle11` | 继承 `ToOracle`，改用旧分页 |
@@ -20,19 +23,35 @@ description: "dream-orm 支持的数据库、方言类清单、方言配置优�
 | Apache IoTDB（表模型） | `com.dream.antlr.sql.ToIoTDB` | 内置于 `dream-orm-antlr`，见[使用说明](/expand/iotdb) |
 | 不翻译 | `com.dream.antlr.sql.ToNativeSQL` | SQL 原样输出 |
 
+方言类清单只说明“存在哪些实现”；目标库是否支持某类语句、哪些语法会被转换或拒绝，请查阅 [方言兼容矩阵](/reference/dialect-matrix)。
+
+SQL Server 的 `ToSQLServer` 使用 2012+ 的 `OFFSET ... FETCH` 分页；`DATE_FORMAT` 等格式化函数依赖 SQL Server 2012+ 的 `FORMAT`，`GROUP_CONCAT` 和 `CONCAT_WS` 依赖 SQL Server 2017+ 的 `STRING_AGG` / `CONCAT_WS`。面向 SQL Server 2008 时使用 `ToSQLServer08`，该方言会拒绝这些更高版本函数。ClickHouse 的 `STR_TO_DATE` 依赖 23.3+ 的 `parseDateTime`。
+
+`ToSQLite` 建议使用 SQLite 3.44+：JSON 路径运算符需要 3.38+，`RIGHT JOIN` / `FULL JOIN` 需要 3.39+，`GROUP_CONCAT(... ORDER BY ...)` 需要 3.44+。数学函数翻译依赖 SQLite 启用 `SQLITE_ENABLE_MATH_FUNCTIONS`，`org.xerial:sqlite-jdbc` 当前发行包已包含该能力。
+
+`ToDoris` 和 `ToStarRocks` 建议分别面向 Doris 2.1+ 与 StarRocks 3.5+。它们默认支持查询、非递归 CTE、普通窗口、集合运算和基础 DML，但不会默认放开查询锁、MySQL UPSERT、`REPLACE`、`LOAD DATA`、MySQL hint 等分析库缺少事务或语法保证的能力。基础 `UPDATE` / `DELETE` 是否可执行仍取决于目标表模型和 Key 类型。
+
 基类关系：
 
 ```text
 ToSQL (abstract)
 └── ToNativeSQL
     └── ToPubSQL (abstract) ── 自定义方言继承这里
-        ├── ToMySQL / ToPostgreSQL / ToOracle / ToDM / ToSQLServer / ToClickHouse / ToTdEngine / ToIoTDB
-        ├── ToOracle11 extends ToOracle
-        └── ToSQLServer08 extends ToSQLServer
+        ├── ToMySQL
+        │   ├── ToDoris
+        │   └── ToStarRocks
+        ├── ToSQLite
+        ├── ToPostgreSQL
+        ├── ToOracle / ToOracle11
+        ├── ToSQLServer / ToSQLServer08
+        ├── ToDM
+        ├── ToClickHouse
+        ├── ToTdEngine
+        └── ToIoTDB
 ```
 
 ::: warning
-类名是 `ToMySQL`，不是 `ToMYSQL`。旧文档与部分示例注释里的 `ToMYSQL` 是错误拼写。
+MySQL 方言类名是 `ToMySQL`，请按此大小写配置。
 :::
 
 ## 配置方言
@@ -68,7 +87,7 @@ public DialectFactory dialectFactory() {
 ```
 
 ::: info
-因为 `dialectFactory(ToSQL)` 这个自动装配 Bean 也带 `@ConditionalOnMissingBean`，一旦你注册了自己的 `DialectFactory`，`ToSQL` Bean 与 `dream.toSQL` 就都不再参与装配。这就是旧文档说「工厂配置会让配置文件失效」的原因。
+`dialectFactory(ToSQL)` 这个自动装配 Bean 也带 `@ConditionalOnMissingBean`。注册自定义 `DialectFactory` 后，自动装配的 `ToSQL` Bean 与 `dream.toSQL` 都不再参与装配。
 :::
 
 ## 翻译是语句级的
@@ -77,7 +96,7 @@ public DialectFactory dialectFactory() {
 
 | MySQL 写法 | 渲染结果 |
 | --- | --- |
-| `group_concat(x)` | `STRING_AGG(x, ',')` |
+| `group_concat(x)` | `STRING_AGG(CAST(x AS TEXT), ',')` |
 | `cast(x as char)` | `CAST(x AS VARCHAR)` |
 | `ifnull(a, b)` | `COALESCE(a, b)` |
 | `find_in_set(?, col)` | 由方言改写为等价表达式 |
@@ -105,6 +124,9 @@ public class ToMyDatabase extends ToPubSQL {
 ## 相关
 
 - [方言与 SQL 翻译](/core/dialect)
+- [方言兼容矩阵](/reference/dialect-matrix)
+- [MySQL 风格 SQL 兼容](/reference/sql-compatibility)
+- [SQL 函数参考](/reference/sql-functions)
 - [TDengine 时序库](/expand/tdengine)
 - [Apache IoTDB 表模型](/expand/iotdb)
 - [配置项总表](/reference/config)

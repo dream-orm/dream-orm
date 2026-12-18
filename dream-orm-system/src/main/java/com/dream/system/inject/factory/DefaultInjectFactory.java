@@ -4,8 +4,7 @@ import com.dream.system.config.MethodInfo;
 import com.dream.system.inject.*;
 import com.dream.util.common.ObjectUtil;
 
-import java.util.LinkedHashMap;
-import java.util.Map;
+import java.util.*;
 
 public class DefaultInjectFactory implements InjectFactory {
     private Map<Class<? extends Inject>, Inject> injectMap = new LinkedHashMap<>();
@@ -32,7 +31,11 @@ public class DefaultInjectFactory implements InjectFactory {
 
     @Override
     public void inject(MethodInfo methodInfo) {
-        for (Inject inject : injectMap.values()) {
+        List<Inject> injectList = new ArrayList<>(injectMap.values());
+        injectList.sort(
+                Comparator.comparingInt(Inject::order)
+        );
+        for (Inject inject : injectList) {
             inject.inject(methodInfo);
         }
     }

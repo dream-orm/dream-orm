@@ -4,17 +4,19 @@ import com.dream.antlr.config.Assist;
 import com.dream.antlr.exception.AntlrException;
 import com.dream.antlr.handler.AbstractHandler;
 import com.dream.antlr.invoker.Invoker;
-import com.dream.antlr.smt.*;
+import com.dream.antlr.smt.Statement;
+import com.dream.antlr.smt.UpdateStatement;
 import com.dream.antlr.sql.ToSQL;
-import com.dream.antlr.util.AntlrUtil;
-import com.dream.mate.tenant.invoker.TenantGetInvoker;
 import com.dream.mate.tenant.invoker.TenantInjectInvoker;
-import com.dream.mate.util.MateUtil;
 
 import java.util.List;
 
+/**
+ * 租户 UPDATE 处理器。
+ * 为单表及多表 UPDATE 注入当前租户限制，并保持显式 JOIN 与逗号连接的过滤语义。
+ */
 public class TenantUpdateHandler extends AbstractHandler {
-    private TenantInjectInvoker tenantInjectInvoker;
+    private final TenantInjectInvoker tenantInjectInvoker;
 
     public TenantUpdateHandler(TenantInjectInvoker tenantInjectInvoker) {
         this.tenantInjectInvoker = tenantInjectInvoker;
@@ -23,28 +25,15 @@ public class TenantUpdateHandler extends AbstractHandler {
     @Override
     protected Statement handlerBefore(Statement statement, Assist assist, ToSQL toSQL, List<Invoker> invokerList, int life) throws AntlrException {
         UpdateStatement updateStatement = (UpdateStatement) statement;
-        Statement tableStatement = updateStatement.getTable();
-        SymbolStatement symbolStatement = (SymbolStatement) tableStatement;
-        String table = symbolStatement.getValue();
-        if (tenantInjectInvoker.isTenant(assist, table)) {
-            String tenantColumn = tenantInjectInvoker.getTenantColumn(table);
-            ConditionStatement conditionStatement = new ConditionStatement();
-            conditionStatement.setLeft(new SymbolStatement.SingleMarkStatement(tenantColumn));
-            conditionStatement.setOper(new OperStatement.EQStatement());
-            conditionStatement.setRight(AntlrUtil.invokerStatement(TenantGetInvoker.FUNCTION, new SymbolStatement.LetterStatement(tenantColumn)));
-            WhereStatement whereStatement = (WhereStatement) updateStatement.getWhere();
-            if (whereStatement == null) {
-                whereStatement = new WhereStatement();
-                updateStatement.setWhere(whereStatement);
-                whereStatement.setStatement(conditionStatement);
-                updateStatement.setWhere(whereStatement);
-            } else {
-                MateUtil.appendWhere(whereStatement, conditionStatement);
-            }
-        }
-        return statement;
+        TenantConditionUtil.inject(
+                assist,
+                tenantInjectInvoker,
+                updateStatement,
+                updateStatement.getTable(),
+                updateStatement.getJoinList()
+        );
+        return updateStatement;
     }
-
 
     @Override
     protected boolean interest(Statement statement, Assist sqlAssist) {

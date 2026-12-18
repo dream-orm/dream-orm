@@ -10,13 +10,14 @@ import com.dream.antlr.smt.ListColumnStatement;
 import com.dream.antlr.smt.Statement;
 
 /**
- * from语法解析器
+ * FROM 子句解析器。
+ * 解析主表、逗号连接以及 LEFT/RIGHT/INNER/CROSS/FULL/JOIN/STRAIGHT_JOIN 等连接结构。
  */
 public class FromExpr extends HelperExpr {
     private final FromStatement fromStatement = new FromStatement();
 
     public FromExpr(ExprReader exprReader, MyFunctionFactory myFunctionFactory) {
-        this(exprReader, () -> new AliasColumnExpr(exprReader, myFunctionFactory), myFunctionFactory);
+        this(exprReader, () -> new TableFactorExpr(exprReader, myFunctionFactory), myFunctionFactory);
     }
 
     public FromExpr(ExprReader exprReader, Helper helper, MyFunctionFactory myFunctionFactory) {
@@ -79,7 +80,23 @@ public class FromExpr extends HelperExpr {
     @Override
     protected Statement exprHelp(Statement statement) throws AntlrException {
         fromStatement.setMainTable(statement);
-        setExprTypes(ExprType.LEFT, ExprType.RIGHT, ExprType.CROSS, ExprType.INNER, ExprType.JOIN, ExprType.COMMA, ExprType.NIL);
+        setExprTypes(ExprType.LEFT, ExprType.RIGHT, ExprType.CROSS, ExprType.INNER, ExprType.JOIN, ExprType.COMMA, ExprType.LETTER, ExprType.NIL);
         return expr();
+    }
+
+    @Override
+    protected Statement exprLetter(ExprInfo exprInfo) throws AntlrException {
+        if (!"STRAIGHT_JOIN".equalsIgnoreCase(exprInfo.getInfo())) {
+            throw new AntlrException(
+                    AntlrException.format(
+                            "SQL语法错误：FROM之后需要JOIN或STRAIGHT_JOIN",
+                            exprReader.getSource(),
+                            exprInfo.getStart()
+                    ),
+                    exprReader.getSource(),
+                    exprInfo.getStart()
+            );
+        }
+        return exprJoin(exprInfo);
     }
 }

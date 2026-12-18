@@ -58,8 +58,7 @@ export default defineConfig({
             copyright: '<a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener">苏ICP备2023027543号</a>'
         },
         socialLinks: [
-            {icon: 'github', link: 'https://github.com/dream-orm/dream-orm'},
-            {icon: 'gitee', link: 'https://gitee.com/moxiaoai/dream-orm'}
+            {icon: 'github', link: 'https://github.com/dream-orm/dream-orm'}
         ]
     },
     markdown: {

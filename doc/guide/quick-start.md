@@ -33,12 +33,12 @@ create table account
 <dependency>
     <groupId>io.github.dream-orm</groupId>
     <artifactId>dream-orm-spring-boot-starter</artifactId>
-    <version>1.4.3</version>
+    <version>1.5.0</version>
 </dependency>
 ```
 
 ::: tip
-`groupId` 是 `io.github.dream-orm`。旧资料中的 `com.dream-orm` 已废弃。
+`groupId` 使用 `io.github.dream-orm`。
 :::
 
 ## 3. 配置扫描包与 SQL 日志
@@ -126,7 +126,7 @@ public class DemoApplication {
 ```
 
 ::: warning
-`@EnableFlexAPT` 的完整类名是 `com.dream.flex.annotation.EnableFlexAPT`。旧文档里的 `@FlexAPT` 已不存在。
+`@EnableFlexAPT` 的完整类名是 `com.dream.flex.annotation.EnableFlexAPT`。
 :::
 
 ## 6. 写第一种查询

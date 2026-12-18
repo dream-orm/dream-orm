@@ -81,8 +81,8 @@ public class ValidatedAccountView {
 - 12 个内置校验注解 + `@Validated` 自定义机制，见 [数据填充与校验](/reference/validation)
 - `@Wrap` 的属性是 `wrapper` / `wrapType` / `value`，见同页
 
-::: warning 旧文档里的坑
-`@Unique` 已更名 `@NotExist`；`ZeroWrapper` / `UserWrapper` / `DateWrapper` 在源码中不存在；`@Wrap` 的属性也不是 `type()`。按上面的属性名写。
+::: warning 注解名称
+唯一性校验使用 `@NotExist`；内置填充器只有 `DefaultWrapper`，`@Wrap` 的属性名是 `wrapper`、`wrapType` 与 `value`。
 :::
 
 ## 不使用容器时

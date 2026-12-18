@@ -6,10 +6,10 @@ import com.dream.antlr.invoker.Invoker;
 import com.dream.antlr.smt.*;
 
 import java.util.List;
-import java.util.StringJoiner;
 
 /**
- * SQL原始字符串
+ * 方言翻译的基础实现。
+ * 普通 AST 节点在这里按原始 SQL 结构输出，具体数据库只覆盖存在语法或语义差异的节点。
  */
 public class ToNativeSQL extends ToSQL {
     @Override
@@ -106,12 +106,25 @@ public class ToNativeSQL extends ToSQL {
 
     @Override
     protected String toString(UnionStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
-        return "UNION" + (statement.isAll() ? " ALL " : " ") + toStr(statement.getStatement(), assist, invokerList);
+        return statement.getOperator()
+                + (statement.isAll() ? " ALL " : " ")
+                + toStr(statement.getStatement(), assist, invokerList);
     }
 
     @Override
     protected String toString(ForUpdateStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
-        return "FOR UPDATE";
+        StringBuilder builder = new StringBuilder("FOR ")
+                .append(statement.isShare() ? "SHARE" : "UPDATE");
+        if (statement.getOfList() != null) {
+            builder.append(" OF ")
+                    .append(toStr(statement.getOfList(), assist, invokerList));
+        }
+        if (statement.isSkipLocked()) {
+            builder.append(" SKIP LOCKED");
+        } else if (statement.isNoWait()) {
+            builder.append(" NOWAIT");
+        }
+        return builder.toString();
     }
 
     @Override
@@ -121,7 +134,12 @@ public class ToNativeSQL extends ToSQL {
 
     @Override
     protected String toString(AliasStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
-        return toStr(statement.getColumn(), assist, invokerList) + (statement.isShowAlias() ? " AS " : " ") + toStr(statement.getAlias(), assist, invokerList);
+        return toStr(statement.getColumn(), assist, invokerList)
+                + (statement.isShowAlias() ? " AS " : " ")
+                + toStr(statement.getAlias(), assist, invokerList)
+                + (statement.getColumns() != null
+                ? toStr(statement.getColumns(), assist, invokerList)
+                : "");
     }
 
     @Override
@@ -165,14 +183,82 @@ public class ToNativeSQL extends ToSQL {
     }
 
     @Override
+    protected String toString(IntervalStatement.MysqlIntervalStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
+        return "INTERVAL "
+                + toStr(statement.getStatement(), assist, invokerList)
+                + " "
+                + statement.getUnit();
+    }
+
+    @Override
     protected String toString(UpdateStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
-        return "UPDATE " + toStr(statement.getTable(), assist, invokerList) + " SET " + toStr(statement.getConditionList(), assist, invokerList) + (statement.getWhere() != null ? " " + toStr(statement.getWhere(), assist, invokerList) : "");
+        StringBuilder builder = new StringBuilder("UPDATE ");
+        if (statement.getHint() != null) {
+            builder.append(toStr(statement.getHint(), assist, invokerList))
+                    .append(" ");
+        }
+        if (statement.isLowPriority()) {
+            builder.append("LOW_PRIORITY ");
+        }
+        if (statement.isIgnore()) {
+            builder.append("IGNORE ");
+        }
+        builder.append(toStr(statement.getTable(), assist, invokerList));
+        if (statement.getJoinList() != null) {
+            String joins = toStr(statement.getJoinList(), assist, invokerList);
+            // 逗号连接本身已带前导逗号，显式 JOIN 关键字才需要补空格。
+            if (!joins.startsWith(",")) {
+                builder.append(" ");
+            }
+            builder.append(joins);
+        }
+        builder.append(" SET ")
+                .append(toStr(statement.getConditionList(), assist, invokerList));
+        if (statement.getWhere() != null) {
+            builder.append(" ").append(toStr(statement.getWhere(), assist, invokerList));
+        }
+        if (statement.getOrder() != null) {
+            builder.append(" ").append(toStr(statement.getOrder(), assist, invokerList));
+        }
+        if (statement.getLimit() != null) {
+            builder.append(" ").append(toStr(statement.getLimit(), assist, invokerList));
+        }
+        return builder.toString();
     }
 
     @Override
     protected String toString(InsertStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
         Statement columns = statement.getColumns();
-        return "INSERT " + (statement.isIgnore() ? "IGNORE " : " ") + "INTO " + toStr(statement.getTable(), assist, invokerList) + (columns != null ? toStr(columns, assist, invokerList) : " ") + toStr(statement.getValues(), assist, invokerList);
+        StringBuilder builder = new StringBuilder("INSERT ");
+        if (statement.getHint() != null) {
+            builder.append(toStr(statement.getHint(), assist, invokerList))
+                    .append(" ");
+        }
+        if (statement.getPriority() != null) {
+            builder.append(statement.getPriority()).append(" ");
+        }
+        if (statement.isIgnore()) {
+            builder.append("IGNORE ");
+        } else if (statement.getPriority() == null) {
+            builder.append(" ");
+        }
+        builder.append("INTO ")
+                .append(toStr(statement.getTable(), assist, invokerList));
+        if (statement.getSetStatement() != null) {
+            builder.append(" SET ")
+                    .append(toStr(statement.getSetStatement(), assist, invokerList));
+        } else {
+            builder.append(columns != null ? toStr(columns, assist, invokerList) : " ")
+                    .append(toStr(statement.getValues(), assist, invokerList));
+        }
+        if (statement.getRowAlias() != null) {
+            builder.append(" ")
+                    .append(toStr(statement.getRowAlias(), assist, invokerList));
+        }
+        if (statement.getUpsert() != null) {
+            builder.append(" ").append(toStr(statement.getUpsert(), assist, invokerList));
+        }
+        return builder.toString();
     }
 
     @Override
@@ -181,14 +267,204 @@ public class ToNativeSQL extends ToSQL {
     }
 
     @Override
+    protected String toString(InsertStatement.DuplicateKeyUpdateStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
+        return "ON DUPLICATE KEY UPDATE "
+                + toStr(statement.getConditionList(), assist, invokerList);
+    }
+
+    @Override
+    protected String toString(InsertStatement.ValuesReferenceStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
+        return "VALUES(" + toStr(statement.getColumn(), assist, invokerList) + ")";
+    }
+
+    @Override
+    protected String toString(InsertStatement.RowAliasStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
+        return "AS "
+                + toStr(statement.getAlias(), assist, invokerList)
+                + (statement.getColumns() != null
+                ? toStr(statement.getColumns(), assist, invokerList)
+                : "");
+    }
+
+    @Override
     protected String toString(DeleteStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
-        return "DELETE FROM " + toStr(statement.getTable(), assist, invokerList) + (statement.getWhere() != null ? " " + toStr(statement.getWhere(), assist, invokerList) : "");
+        StringBuilder builder = new StringBuilder("DELETE ");
+        if (statement.getHint() != null) {
+            builder.append(toStr(statement.getHint(), assist, invokerList))
+                    .append(" ");
+        }
+        if (statement.isLowPriority()) {
+            builder.append("LOW_PRIORITY ");
+        }
+        if (statement.isQuick()) {
+            builder.append("QUICK ");
+        }
+        if (statement.isIgnore()) {
+            builder.append("IGNORE ");
+        }
+        if (statement.getTargetList() != null) {
+            FromStatement tableReferences =
+                    (FromStatement) statement.getTableReferences();
+            // MySQL 同时支持 'DELETE targets FROM ...' 和 'DELETE FROM targets USING ...'。
+            if (statement.isUsingSyntax()) {
+                builder.append("FROM ")
+                        .append(toStr(statement.getTargetList(), assist, invokerList))
+                        .append(" USING ");
+            } else {
+                builder.append(toStr(statement.getTargetList(), assist, invokerList))
+                        .append(" FROM ");
+            }
+            builder.append(toStr(tableReferences.getMainTable(), assist, invokerList));
+            if (tableReferences.getJoinList() != null) {
+                String joins = toStr(
+                        tableReferences.getJoinList(),
+                        assist,
+                        invokerList
+                );
+                if (!joins.startsWith(",")) {
+                    builder.append(" ");
+                }
+                builder.append(joins);
+            }
+        } else {
+            builder.append("FROM ")
+                    .append(toStr(statement.getTable(), assist, invokerList));
+        }
+        if (statement.getWhere() != null) {
+            builder.append(" ").append(toStr(statement.getWhere(), assist, invokerList));
+        }
+        if (statement.getOrder() != null) {
+            builder.append(" ").append(toStr(statement.getOrder(), assist, invokerList));
+        }
+        if (statement.getLimit() != null) {
+            builder.append(" ").append(toStr(statement.getLimit(), assist, invokerList));
+        }
+        return builder.toString();
     }
 
     @Override
     protected String toString(ReplaceIntoStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
         Statement columns = statement.getColumns();
-        return "REPLACE INTO " + toStr(statement.getTable(), assist, invokerList) + (columns != null ? toStr(columns, assist, invokerList) : " ") + toStr(statement.getValues(), assist, invokerList);
+        return "REPLACE "
+                + (statement.getHint() != null
+                ? toStr(statement.getHint(), assist, invokerList) + " "
+                : "")
+                + (statement.getPriority() != null
+                ? statement.getPriority() + " "
+                : "")
+                + "INTO "
+                + toStr(statement.getTable(), assist, invokerList)
+                + (statement.getSetStatement() != null
+                ? " SET " + toStr(
+                statement.getSetStatement(),
+                assist,
+                invokerList
+        )
+                : (columns != null
+                   ? toStr(columns, assist, invokerList)
+                   : " ")
+                  + toStr(statement.getValues(), assist, invokerList));
+    }
+
+    @Override
+    protected String toString(LoadDataStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
+        StringBuilder builder = new StringBuilder("LOAD DATA ");
+        if (statement.getPriority() != null) {
+            builder.append(statement.getPriority()).append(" ");
+        }
+        if (statement.isLocal()) {
+            builder.append("LOCAL ");
+        }
+        builder.append("INFILE ")
+                .append(toStr(statement.getInfile(), assist, invokerList));
+        if (statement.getConflictMode() != null) {
+            builder.append(" ").append(statement.getConflictMode());
+        }
+        builder.append(" INTO TABLE ")
+                .append(toStr(statement.getTable(), assist, invokerList));
+        if (statement.getCharacterSet() != null) {
+            builder.append(" CHARACTER SET ")
+                    .append(toStr(
+                            statement.getCharacterSet(),
+                            assist,
+                            invokerList
+                    ));
+        }
+        if (statement.isFieldsSpecified()) {
+            builder.append(" FIELDS");
+            if (statement.getFieldsTerminatedBy() != null) {
+                builder.append(" TERMINATED BY ")
+                        .append(toStr(
+                                statement.getFieldsTerminatedBy(),
+                                assist,
+                                invokerList
+                        ));
+            }
+            if (statement.getEnclosedBy() != null) {
+                builder.append(
+                        statement.isOptionallyEnclosed()
+                                ? " OPTIONALLY ENCLOSED BY "
+                                : " ENCLOSED BY "
+                ).append(toStr(
+                        statement.getEnclosedBy(),
+                        assist,
+                        invokerList
+                ));
+            }
+            if (statement.getEscapedBy() != null) {
+                builder.append(" ESCAPED BY ")
+                        .append(toStr(
+                                statement.getEscapedBy(),
+                                assist,
+                                invokerList
+                        ));
+            }
+        }
+        if (statement.isLinesSpecified()) {
+            builder.append(" LINES");
+            if (statement.getLinesStartingBy() != null) {
+                builder.append(" STARTING BY ")
+                        .append(toStr(
+                                statement.getLinesStartingBy(),
+                                assist,
+                                invokerList
+                        ));
+            }
+            if (statement.getLinesTerminatedBy() != null) {
+                builder.append(" TERMINATED BY ")
+                        .append(toStr(
+                                statement.getLinesTerminatedBy(),
+                                assist,
+                                invokerList
+                        ));
+            }
+        }
+        if (statement.getIgnoreLines() != null) {
+            builder.append(" IGNORE ")
+                    .append(toStr(
+                            statement.getIgnoreLines(),
+                            assist,
+                            invokerList
+                    ))
+                    .append(" LINES");
+        }
+        if (statement.getColumns() != null) {
+            builder.append(" ")
+                    .append(toStr(
+                            statement.getColumns(),
+                            assist,
+                            invokerList
+                    ));
+        }
+        if (statement.getSetStatement() != null) {
+            builder.append(" SET ")
+                    .append(toStr(
+                            statement.getSetStatement(),
+                            assist,
+                            invokerList
+                    ));
+        }
+        return builder.toString();
     }
 
     @Override
@@ -229,14 +505,37 @@ public class ToNativeSQL extends ToSQL {
     }
 
     @Override
+    protected String toString(WindowStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
+        return "WINDOW " + toStr(statement.getWindowList(), assist, invokerList);
+    }
+
+    @Override
+    protected String toString(NamedWindowStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
+        return toStr(statement.getName(), assist, invokerList)
+                + " AS ("
+                + toStr(
+                statement.getSpecification(),
+                assist,
+                invokerList
+        ).trim()
+                + ")";
+    }
+
+    @Override
     protected String toString(GroupStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
-        return "GROUP BY " + toStr(statement.getGroup(), assist, invokerList);
+        return "GROUP BY " + toStr(statement.getGroup(), assist, invokerList)
+                + (statement.isRollup() ? " WITH ROLLUP" : "");
     }
 
     @Override
     protected String toString(WhereStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
         String condition = toStr(statement.getStatement(), assist, invokerList);
         return "WHERE " + condition;
+    }
+
+    @Override
+    protected String toString(HintStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
+        return statement.getValue();
     }
 
     @Override
@@ -265,13 +564,40 @@ public class ToNativeSQL extends ToSQL {
     }
 
     @Override
+    protected String toString(OperStatement.NullSafeEqStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
+        return "<=>";
+    }
+
+    @Override
     protected String toString(OperStatement.NEQStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
         return "<>";
     }
 
     @Override
+    protected String toString(OperStatement.QuantifiedComparisonStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
+        return " " + statement.getComparison()
+                + " " + statement.getQuantifier()
+                + " ";
+    }
+
+    @Override
     protected String toString(OperStatement.LIKEStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
         return " LIKE ";
+    }
+
+    @Override
+    protected String toString(OperStatement.SoundsLikeStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
+        return " SOUNDS LIKE ";
+    }
+
+    @Override
+    protected String toString(OperStatement.MemberOfStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
+        return " MEMBER OF";
+    }
+
+    @Override
+    protected String toString(OperStatement.RegExpStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
+        return " REGEXP ";
     }
 
     @Override
@@ -305,8 +631,23 @@ public class ToNativeSQL extends ToSQL {
     }
 
     @Override
+    protected String toString(OperStatement.DIVStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
+        return " DIV ";
+    }
+
+    @Override
     protected String toString(OperStatement.MODStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
         return "%";
+    }
+
+    @Override
+    protected String toString(OperStatement.JsonExtractOperatorStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
+        return "->";
+    }
+
+    @Override
+    protected String toString(OperStatement.JsonUnquoteOperatorStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
+        return "->>";
     }
 
     @Override
@@ -346,60 +687,160 @@ public class ToNativeSQL extends ToSQL {
     }
 
     @Override
+    protected String toString(BinaryStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
+        return "BINARY " + toStr(statement.getStatement(), assist, invokerList);
+    }
+
+    @Override
+    protected String toString(CollateStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
+        return toStr(statement.getStatement(), assist, invokerList)
+                + " COLLATE "
+                + toStr(statement.getCollation(), assist, invokerList);
+    }
+
+    @Override
+    protected String toString(LiteralStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
+        return statement.getValue();
+    }
+
+    @Override
+    protected String toString(UserVariableStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
+        return "@" + statement.getName();
+    }
+
+    @Override
+    protected String toString(SelectIntoStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
+        StringBuilder builder = new StringBuilder("INTO ");
+        // 用户变量没有文件导出选项；OUTFILE/DUMPFILE 才继续输出字符集和格式子句。
+        if (statement.getMode() == SelectIntoStatement.Mode.VARIABLES) {
+            builder.append(toStr(
+                    statement.getTargets(),
+                    assist,
+                    invokerList
+            ));
+            return builder.toString();
+        }
+        builder.append(statement.getMode().name())
+                .append(" ")
+                .append(toStr(statement.getTargets(), assist, invokerList));
+        if (statement.getCharacterSet() != null) {
+            builder.append(" CHARACTER SET ")
+                    .append(statement.getCharacterSet());
+        }
+        if (statement.getFieldsTerminated() != null
+                || statement.getFieldsOptionallyEnclosed() != null
+                || statement.getFieldsEscaped() != null) {
+            builder.append(" FIELDS");
+            if (statement.getFieldsTerminated() != null) {
+                builder.append(" TERMINATED BY ")
+                        .append(toStr(
+                                statement.getFieldsTerminated(),
+                                assist,
+                                invokerList
+                        ));
+            }
+            if (statement.getFieldsOptionallyEnclosed() != null) {
+                builder.append(statement.isOptionallyKeyword()
+                                ? " OPTIONALLY ENCLOSED BY "
+                                : " ENCLOSED BY ")
+                        .append(toStr(
+                                statement.getFieldsOptionallyEnclosed(),
+                                assist,
+                                invokerList
+                        ));
+            }
+            if (statement.getFieldsEscaped() != null) {
+                builder.append(" ESCAPED BY ")
+                        .append(toStr(
+                                statement.getFieldsEscaped(),
+                                assist,
+                                invokerList
+                        ));
+            }
+        }
+        if (statement.getLinesStarting() != null
+                || statement.getLinesTerminated() != null) {
+            builder.append(" LINES");
+            if (statement.getLinesStarting() != null) {
+                builder.append(" STARTING BY ")
+                        .append(toStr(
+                                statement.getLinesStarting(),
+                                assist,
+                                invokerList
+                        ));
+            }
+            if (statement.getLinesTerminated() != null) {
+                builder.append(" TERMINATED BY ")
+                        .append(toStr(
+                                statement.getLinesTerminated(),
+                                assist,
+                                invokerList
+                        ));
+            }
+        }
+        return builder.toString();
+    }
+
+    @Override
     protected String toString(QueryStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
-        String from = toStr(statement.getFromStatement(), assist, invokerList);
-        String select = toStr(statement.getSelectStatement(), assist, invokerList);
-        String where = toStr(statement.getWhereStatement(), assist, invokerList);
-        String groupBy = toStr(statement.getGroupStatement(), assist, invokerList);
-        String having = toStr(statement.getHavingStatement(), assist, invokerList);
-        String orderBy = toStr(statement.getOrderStatement(), assist, invokerList);
-        String limit = toStr(statement.getLimitStatement(), assist, invokerList);
-        String union = toStr(statement.getUnionStatement(), assist, invokerList);
-        String forUpdate = toStr(statement.getForUpdateStatement(), assist, invokerList);
-        StringJoiner joiner = new StringJoiner(" ");
-        if (!select.isEmpty()) {
-            joiner.add(select);
+        StringBuilder builder = new StringBuilder();
+        appendQueryPart(builder, toStr(statement.getSelectStatement(), assist, invokerList));
+        appendQueryPart(builder, toStr(statement.getSelectIntoStatement(), assist, invokerList));
+        appendQueryPart(builder, toStr(statement.getFromStatement(), assist, invokerList));
+        appendQueryPart(builder, toStr(statement.getWhereStatement(), assist, invokerList));
+        appendQueryPart(builder, toStr(statement.getGroupStatement(), assist, invokerList));
+        appendQueryPart(builder, toStr(statement.getHavingStatement(), assist, invokerList));
+        appendQueryPart(builder, toStr(statement.getWindowStatement(), assist, invokerList));
+        appendQueryPart(builder, toStr(statement.getOrderStatement(), assist, invokerList));
+        appendQueryPart(builder, toStr(statement.getLimitStatement(), assist, invokerList));
+        appendQueryPart(builder, toStr(statement.getUnionStatement(), assist, invokerList));
+        appendQueryPart(builder, toStr(statement.getForUpdateStatement(), assist, invokerList));
+        return builder.toString();
+    }
+
+    private void appendQueryPart(StringBuilder builder, String part) {
+        if (part != null && !part.isEmpty()) {
+            if (builder.length() > 0) {
+                builder.append(" ");
+            }
+            builder.append(part);
         }
-        if (!from.isEmpty()) {
-            joiner.add(from);
-        }
-        if (!where.isEmpty()) {
-            joiner.add(where);
-        }
-        if (!groupBy.isEmpty()) {
-            joiner.add(groupBy);
-        }
-        if (!having.isEmpty()) {
-            joiner.add(having);
-        }
-        if (!orderBy.isEmpty()) {
-            joiner.add(orderBy);
-        }
-        if (!limit.isEmpty()) {
-            joiner.add(limit);
-        }
-        if (!union.isEmpty()) {
-            joiner.add(union);
-        }
-        if (!forUpdate.isEmpty()) {
-            joiner.add(forUpdate);
-        }
-        return joiner.toString();
     }
 
     @Override
     protected String toString(WithStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
-        return "WITH " + toStr(statement.getAliasStatement(), assist, invokerList) + toStr(statement.getStatement(), assist, invokerList);
+        return "WITH "
+                + (statement.isRecursive() ? "RECURSIVE " : "")
+                + toStr(statement.getAliasStatement(), assist, invokerList)
+                + toStr(statement.getStatement(), assist, invokerList);
     }
 
     @Override
     protected String toString(WithStatement.WithAliasStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
-        return toStr(statement.getAliasStatement(), assist, invokerList) + " AS " + toStr(statement.getStatement(), assist, invokerList);
+        return toStr(statement.getAliasStatement(), assist, invokerList)
+                + (statement.getColumns() != null
+                ? toStr(statement.getColumns(), assist, invokerList)
+                : "")
+                + " AS "
+                + toStr(statement.getStatement(), assist, invokerList);
     }
 
     @Override
     protected String toString(SelectStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
-        return "SELECT " + (statement.isDistinct() ? "DISTINCT " : "") + toStr(statement.getSelectList(), assist, invokerList);
+        StringBuilder builder = new StringBuilder("SELECT ");
+        if (statement.getHint() != null) {
+            builder.append(toStr(statement.getHint(), assist, invokerList))
+                    .append(" ");
+        }
+        if (statement.isDistinct()) {
+            builder.append("DISTINCT ");
+        }
+        for (String modifier : statement.getModifiers()) {
+            builder.append(modifier).append(" ");
+        }
+        return builder.append(
+                toStr(statement.getSelectList(), assist, invokerList)
+        ).toString();
     }
 
     @Override
@@ -472,7 +913,18 @@ public class ToNativeSQL extends ToSQL {
 
     @Override
     protected String toString(ConditionStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
-        return toStr(statement.getLeft(), assist, invokerList) + toStr(statement.getOper(), assist, invokerList) + toStr(statement.getRight(), assist, invokerList);
+        String sql = toStr(statement.getLeft(), assist, invokerList)
+                + toStr(statement.getOper(), assist, invokerList)
+                + toStr(statement.getRight(), assist, invokerList);
+        if (statement.getOper() instanceof OperStatement.LIKEStatement) {
+            OperStatement.LIKEStatement likeStatement =
+                    (OperStatement.LIKEStatement) statement.getOper();
+            if (likeStatement.getEscape() != null) {
+                sql += " ESCAPE "
+                        + toStr(likeStatement.getEscape(), assist, invokerList);
+            }
+        }
+        return sql;
     }
 
     @Override
@@ -661,8 +1113,12 @@ public class ToNativeSQL extends ToSQL {
     }
 
     @Override
-    protected String toString(FunctionStatement.RandStatement statement, Assist assist, List<Invoker> invokerList) {
-        return "RAND()";
+    protected String toString(FunctionStatement.RandStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
+        Statement[] columnList =
+                ((ListColumnStatement) statement.getParamsStatement()).getColumnList();
+        return columnList.length == 0
+                ? "RAND()"
+                : "RAND(" + toStr(columnList[0], assist, invokerList) + ")";
     }
 
     @Override
@@ -866,6 +1322,207 @@ public class ToNativeSQL extends ToSQL {
     }
 
     @Override
+    protected String toString(FunctionStatement.JsonExtractStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
+        return "JSON_EXTRACT(" + toStr(statement.getParamsStatement(), assist, invokerList) + ")";
+    }
+
+    @Override
+    protected String toString(FunctionStatement.JsonUnquoteStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
+        return "JSON_UNQUOTE(" + toStr(statement.getParamsStatement(), assist, invokerList) + ")";
+    }
+
+    @Override
+    protected String toString(FunctionStatement.JsonObjectStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
+        return "JSON_OBJECT(" + toStr(statement.getParamsStatement(), assist, invokerList) + ")";
+    }
+
+    @Override
+    protected String toString(FunctionStatement.JsonArrayStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
+        return "JSON_ARRAY(" + toStr(statement.getParamsStatement(), assist, invokerList) + ")";
+    }
+
+    @Override
+    protected String toString(FunctionStatement.JsonArrayAggStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
+        return "JSON_ARRAYAGG(" + toStr(statement.getParamsStatement(), assist, invokerList) + ")";
+    }
+
+    @Override
+    protected String toString(MatchStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
+        return "MATCH"
+                + toStr(statement.getColumns(), assist, invokerList)
+                + " AGAINST("
+                + toStr(statement.getAgainst(), assist, invokerList)
+                + (statement.getModifier() == null
+                ? ""
+                : " " + statement.getModifier())
+                + ")";
+    }
+
+    @Override
+    protected String toString(JsonTableStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
+        return "JSON_TABLE("
+                + toStr(statement.getSource(), assist, invokerList)
+                + ","
+                + toStr(statement.getPath(), assist, invokerList)
+                + " COLUMNS("
+                + jsonTableColumns(statement.getColumns(), assist, invokerList)
+                + "))";
+    }
+
+    @Override
+    protected String toString(JsonValueStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
+        StringBuilder builder = new StringBuilder("JSON_VALUE(");
+        builder.append(toStr(statement.getSource(), assist, invokerList))
+                .append(",")
+                .append(toStr(statement.getPath(), assist, invokerList));
+        if (statement.getReturnType() != null) {
+            builder.append(" RETURNING ").append(statement.getReturnType());
+            if (statement.getReturnTypeParams() != null) {
+                builder.append(toStr(
+                        statement.getReturnTypeParams(),
+                        assist,
+                        invokerList
+                ));
+            }
+            if (statement.getReturnTypeSuffix() != null) {
+                builder.append(" ")
+                        .append(statement.getReturnTypeSuffix());
+            }
+        }
+        if (statement.getOnEmpty() != null) {
+            builder.append(" ").append(jsonTableOnClause(
+                    statement.getOnEmpty(),
+                    assist,
+                    invokerList
+            ));
+        }
+        if (statement.getOnError() != null) {
+            builder.append(" ").append(jsonTableOnClause(
+                    statement.getOnError(),
+                    assist,
+                    invokerList
+            ));
+        }
+        return builder.append(")").toString();
+    }
+
+    private String jsonTableColumns(
+            Statement columns,
+            Assist assist,
+            List<Invoker> invokerList
+    ) throws AntlrException {
+        ListColumnStatement list = (ListColumnStatement) columns;
+        StringBuilder builder = new StringBuilder();
+        Statement[] columnList = list.getColumnList();
+        for (int i = 0; i < columnList.length; i++) {
+            if (i > 0) {
+                builder.append(",");
+            }
+            builder.append(jsonTableColumn(
+                    (JsonTableStatement.ColumnStatement) columnList[i],
+                    assist,
+                    invokerList
+            ));
+        }
+        return builder.toString();
+    }
+
+    private String jsonTableColumn(
+            JsonTableStatement.ColumnStatement column,
+            Assist assist,
+            List<Invoker> invokerList
+    ) throws AntlrException {
+        if (column.isNested()) {
+            return "NESTED PATH "
+                    + toStr(column.getPath(), assist, invokerList)
+                    + " COLUMNS("
+                    + jsonTableColumns(
+                    column.getColumns(),
+                    assist,
+                    invokerList
+            )
+                    + ")";
+        }
+        StringBuilder builder = new StringBuilder();
+        builder.append(toStr(column.getName(), assist, invokerList))
+                .append(" ")
+                .append(column.getTypeName());
+        if (column.getTypeParams() != null) {
+            builder.append(toStr(
+                    column.getTypeParams(),
+                    assist,
+                    invokerList
+            ));
+        }
+        if (column.getTypeSuffix() != null) {
+            builder.append(" ").append(column.getTypeSuffix());
+        }
+        if (column.getCharacterSet() != null) {
+            builder.append(" CHARACTER SET ")
+                    .append(toStr(
+                            column.getCharacterSet(),
+                            assist,
+                            invokerList
+                    ));
+        }
+        if (column.getCollation() != null) {
+            builder.append(" COLLATE ")
+                    .append(toStr(
+                            column.getCollation(),
+                            assist,
+                            invokerList
+                    ));
+        }
+        if (column.isExists()) {
+            builder.append(" EXISTS");
+        }
+        if (column.getPath() != null) {
+            builder.append(" PATH ")
+                    .append(toStr(column.getPath(), assist, invokerList));
+        }
+        if (column.getOnEmpty() != null) {
+            builder.append(" ").append(jsonTableOnClause(
+                    column.getOnEmpty(),
+                    assist,
+                    invokerList
+            ));
+        }
+        if (column.getOnError() != null) {
+            builder.append(" ").append(jsonTableOnClause(
+                    column.getOnError(),
+                    assist,
+                    invokerList
+            ));
+        }
+        return builder.toString();
+    }
+
+    private String jsonTableOnClause(
+            JsonTableStatement.OnClauseStatement clause,
+            Assist assist,
+            List<Invoker> invokerList
+    ) throws AntlrException {
+        String content;
+        switch (clause.getMode()) {
+            case NULL:
+                content = "NULL";
+                break;
+            case ERROR:
+                content = "ERROR";
+                break;
+            case DEFAULT:
+                content = "DEFAULT "
+                        + toStr(clause.getValue(), assist, invokerList);
+                break;
+            default:
+                throw new AntlrException(
+                        "未知JSON_TABLE ON子句模式：" + clause.getMode()
+                );
+        }
+        return content + " ON " + clause.getEvent().name();
+    }
+
+    @Override
     protected String toString(FunctionStatement.CastStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
         return toStr(statement.getParamsStatement(), assist, invokerList);
     }
@@ -916,6 +1573,11 @@ public class ToNativeSQL extends ToSQL {
     }
 
     @Override
+    protected String toString(CastTypeStatement.JsonCastStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
+        return "CAST(" + toStr(statement.getStatement(), assist, invokerList) + " AS JSON)";
+    }
+
+    @Override
     protected String toString(FunctionStatement.ConvertStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
         return toStr(statement.getParamsStatement(), assist, invokerList);
     }
@@ -963,6 +1625,15 @@ public class ToNativeSQL extends ToSQL {
     @Override
     protected String toString(ConvertTypeStatement.DecimalConvertStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
         return "CONVERT(" + toStr(statement.getStatement(), assist, invokerList) + ",DECIMAL" + toStr(statement.getParamStatement(), assist, invokerList) + ")";
+    }
+
+    @Override
+    protected String toString(ConvertTypeStatement.UsingConvertStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
+        return "CONVERT("
+                + toStr(statement.getStatement(), assist, invokerList)
+                + " USING "
+                + statement.getCharacterSet()
+                + ")";
     }
 
     @Override
@@ -1026,10 +1697,43 @@ public class ToNativeSQL extends ToSQL {
     }
 
     @Override
+    protected String toString(OperStatement.XORStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
+        return " XOR ";
+    }
+
+    @Override
     protected String toString(FromStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
         String table = toStr(statement.getMainTable(), assist, invokerList);
         String joins = toStr(statement.getJoinList(), assist, invokerList);
-        return "FROM " + table + ("".equals(joins) ? "" : " " + joins);
+        if ("".equals(joins)) {
+            return "FROM " + table;
+        }
+        return "FROM "
+                + table
+                + (joins.startsWith(",") ? "" : " ")
+                + joins;
+    }
+
+    @Override
+    protected String toString(LateralStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
+        return "LATERAL " + toStr(statement.getStatement(), assist, invokerList);
+    }
+
+    @Override
+    protected String toString(TablePartitionStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
+        return toStr(statement.getTable(), assist, invokerList)
+                + " PARTITION "
+                + toStr(statement.getPartitions(), assist, invokerList);
+    }
+
+    @Override
+    protected String toString(ValuesTableStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
+        return "VALUES " + toStr(statement.getRows(), assist, invokerList);
+    }
+
+    @Override
+    protected String toString(ValuesRowStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
+        return "ROW" + toStr(statement.getValues(), assist, invokerList);
     }
 
     @Override
@@ -1044,7 +1748,17 @@ public class ToNativeSQL extends ToSQL {
 
     @Override
     protected String toString(JoinStatement.InnerJoinStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
-        return "INNER JOIN " + toStr(statement.getJoinTable(), assist, invokerList) + (statement.getOn() != null ? (" ON " + toStr(statement.getOn(), assist, invokerList)) : "");
+        return (statement.isStraightJoin()
+                ? "STRAIGHT_JOIN "
+                : "INNER JOIN ")
+                + toStr(statement.getJoinTable(), assist, invokerList)
+                + (statement.getOn() != null
+                ? (" ON " + toStr(
+                statement.getOn(),
+                assist,
+                invokerList
+        ))
+                : "");
     }
 
     @Override
@@ -1074,12 +1788,97 @@ public class ToNativeSQL extends ToSQL {
 
     @Override
     protected String toString(OverStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
-        return "OVER(" + toStr(statement.getPartitionStatement(), assist, invokerList) + " " + toStr(statement.getOrderStatement(), assist, invokerList) + ")";
+        if (statement.getWindowName() != null) {
+            return "OVER " + toStr(statement.getWindowName(), assist, invokerList);
+        }
+        return "OVER("
+                + toStr(statement.getSpecification(), assist, invokerList)
+                + ")";
     }
 
     @Override
-    protected String toString(OverStatement.PartitionStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
+    protected String toString(
+            WindowSpecificationStatement statement,
+            Assist assist,
+            List<Invoker> invokerList
+    ) throws AntlrException {
+        if (statement == null) {
+            return "";
+        }
+        if (statement.getBaseWindowName() != null) {
+            // 引用基础命名窗口时，只追加覆盖它的 PARTITION、ORDER 和 frame 子句。
+            StringBuilder builder = new StringBuilder(
+                    toStr(statement.getBaseWindowName(), assist, invokerList)
+            );
+            if (statement.getPartitionStatement() != null) {
+                builder.append(" ").append(toStr(
+                        statement.getPartitionStatement(),
+                        assist,
+                        invokerList
+                ));
+            }
+            if (statement.getOrderStatement() != null) {
+                builder.append(" ").append(toStr(
+                        statement.getOrderStatement(),
+                        assist,
+                        invokerList
+                ));
+            }
+            if (statement.getFrameStatement() != null) {
+                builder.append(" ").append(toStr(
+                        statement.getFrameStatement(),
+                        assist,
+                        invokerList
+                ));
+            }
+            return builder.toString();
+        }
+        StringBuilder builder = new StringBuilder();
+        builder.append(toStr(statement.getPartitionStatement(), assist, invokerList))
+                .append(" ")
+                .append(toStr(statement.getOrderStatement(), assist, invokerList));
+        if (statement.getFrameStatement() != null) {
+            builder.append(" ")
+                    .append(toStr(statement.getFrameStatement(), assist, invokerList));
+        }
+        return builder.toString();
+    }
+
+    @Override
+    protected String toString(WindowSpecificationStatement.PartitionStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
         return "PARTITION BY " + toStr(statement.getStatement(), assist, invokerList);
+    }
+
+    @Override
+    protected String toString(WindowFrameStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
+        StringBuilder builder = new StringBuilder(statement.getUnit().name()).append(" ");
+        if (statement.isBetween()) {
+            builder.append("BETWEEN ")
+                    .append(toStr(statement.getStart(), assist, invokerList))
+                    .append(" AND ")
+                    .append(toStr(statement.getEnd(), assist, invokerList));
+        } else {
+            builder.append(toStr(statement.getStart(), assist, invokerList));
+        }
+        return builder.toString();
+    }
+
+    @Override
+    protected String toString(WindowBoundStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
+        switch (statement.getType()) {
+            case UNBOUNDED_PRECEDING:
+                return "UNBOUNDED PRECEDING";
+            case PRECEDING:
+                return toStr(statement.getOffset(), assist, invokerList) + " PRECEDING";
+            case CURRENT_ROW:
+                return "CURRENT ROW";
+            case FOLLOWING:
+                return toStr(statement.getOffset(), assist, invokerList) + " FOLLOWING";
+            case UNBOUNDED_FOLLOWING:
+                return "UNBOUNDED FOLLOWING";
+            default:
+                throw new AntlrException("未知窗口frame边界：" + statement.getType());
+        }
     }
 
     @Override

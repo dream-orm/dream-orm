@@ -17,6 +17,11 @@ public class PermissionInject implements Inject {
     }
 
     @Override
+    public int order() {
+        return 30;
+    }
+
+    @Override
     public void inject(MethodInfo methodInfo) {
         InvokerFactory invokerFactory = methodInfo.getConfiguration().getInvokerFactory();
         if (invokerFactory.getInvoker(PermissionInjectInvoker.FUNCTION) == null) {

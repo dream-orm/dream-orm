@@ -5,16 +5,17 @@ import com.dream.antlr.exception.AntlrException;
 import com.dream.antlr.handler.AbstractHandler;
 import com.dream.antlr.invoker.Invoker;
 import com.dream.antlr.smt.DeleteStatement;
-import com.dream.antlr.smt.InvokerStatement;
+import com.dream.antlr.smt.FromStatement;
 import com.dream.antlr.smt.Statement;
-import com.dream.antlr.smt.SymbolStatement;
 import com.dream.antlr.sql.ToSQL;
-import com.dream.antlr.util.AntlrUtil;
-import com.dream.mate.dynamic.invoker.DynamicGetInvoker;
 import com.dream.mate.dynamic.invoker.DynamicInvoker;
 
 import java.util.List;
 
+/**
+ * 动态表名 DELETE 处理器。
+ * 替换删除目标及 FROM/JOIN 中的真实表名，同时保留分区和别名包装。
+ */
 public class DynamicDeleteHandler extends AbstractHandler {
     private DynamicInvoker dynamicInvoker;
 
@@ -30,15 +31,31 @@ public class DynamicDeleteHandler extends AbstractHandler {
     @Override
     protected Statement handlerBefore(Statement statement, Assist assist, ToSQL toSQL, List<Invoker> invokerList, int life) throws AntlrException {
         DeleteStatement deleteStatement = (DeleteStatement) statement;
-        Statement tableStatement = deleteStatement.getTable();
-        if (tableStatement instanceof SymbolStatement) {
-            String table = ((SymbolStatement) tableStatement).getValue();
-            if (dynamicInvoker.isDynamic(assist, table)) {
-                InvokerStatement invokerStatement = AntlrUtil.invokerStatement(
-                        DynamicGetInvoker.FUNCTION,
-                        tableStatement);
-                deleteStatement.setTable(invokerStatement);
-            }
+        if (deleteStatement.getTableReferences() instanceof FromStatement) {
+            // 多表 DELETE 的删除目标与 FROM/JOIN 引用可能不同，需分别替换。
+            FromStatement references =
+                    (FromStatement) deleteStatement.getTableReferences();
+            references.setMainTable(
+                    DynamicTableUtil.replace(
+                            assist,
+                            dynamicInvoker,
+                            references.getMainTable()
+                    )
+            );
+            deleteStatement.setTable(references.getMainTable());
+            DynamicTableUtil.replaceJoins(
+                    assist,
+                    dynamicInvoker,
+                    references.getJoinList()
+            );
+        } else {
+            deleteStatement.setTable(
+                    DynamicTableUtil.replace(
+                            assist,
+                            dynamicInvoker,
+                            deleteStatement.getTable()
+                    )
+            );
         }
         return statement;
     }

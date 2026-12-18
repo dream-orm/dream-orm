@@ -7,6 +7,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -21,6 +22,10 @@ import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * 代码生成器元数据与模板资源测试。
+ * 验证表模型生成、内置模板加载、空模板报错以及自定义覆盖策略。
+ */
 class GeneratorMetadataTest {
     private JdbcDataSource dataSource;
 
@@ -81,6 +86,42 @@ class GeneratorMetadataTest {
     }
 
     @Test
+    void defaultTemplatesAreAvailableOnClasspath() throws Exception {
+        Handler handler = new Handler();
+
+        assertTemplate(handler.tableTemplate());
+        assertTemplate(handler.boTemplate());
+        assertTemplate(handler.voTemplate());
+        assertTemplate(handler.dtoTemplate());
+        assertTemplate(handler.serviceTemplate());
+        assertTemplate(handler.serviceImplTemplate());
+        assertTemplate(handler.controllerTemplate());
+    }
+
+    @Test
+    void missingTemplateReportsResourcePathInsteadOfNullPointer() {
+        Generator generator = new Generator(
+                dataSource,
+                new Handler() {
+                    @Override
+                    public InputStream tableTemplate() {
+                        return null;
+                    }
+                }
+        );
+
+        Exception exception = assertThrows(Exception.class, generator::generate);
+        Throwable root = exception;
+        while (root.getCause() != null) {
+            root = root.getCause();
+        }
+        assertTrue(
+                root.getMessage().contains("template/table.ftl"),
+                root.getMessage()
+        );
+    }
+
+    @Test
     void generatorWritesEveryConfiguredTemplate(@TempDir Path output) throws Exception {
         Generator generator = new Generator(
                 dataSource,
@@ -108,6 +149,17 @@ class GeneratorMetadataTest {
         assertTrue(source.contains(typeName), source);
     }
 
+    private void assertTemplate(InputStream inputStream) throws Exception {
+        assertNotNull(inputStream);
+        try (InputStream ignored = inputStream) {
+            assertTrue(ignored.read() >= 0);
+        }
+    }
+
+    /**
+     * 测试用生成处理器。
+     * 固定基础包并提供可控输出目录，用于验证模板生成和覆盖行为。
+     */
     static class Handler extends AbstractGeneratorHandler {
         private final String sourceDir;
 

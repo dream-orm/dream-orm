@@ -61,7 +61,7 @@ List<AccountView> list = DataSourceHolder.use("slave", () ->
         templateMapper.selectList(AccountView.class, condition));
 ```
 
-`DataSourceHolder.use(String, Supplier<T>)` 内部用 `try/finally` 保证 `remove()`，不会污染后续调用。
+`DataSourceHolder.use(String, Supplier<T>)` 内部用 `try/finally` 恢复调用前的数据源；嵌套调用结束后会回到外层数据源，没有外层值时则清除。
 
 ## 自定义分片策略
 
@@ -87,7 +87,7 @@ public Listener[] listeners() {
 ```
 
 - `ShardListener.before()` 在 `strategy(...) != null` 时调用 `DataSourceHolder.set(name)`；
-- `afterReturn()` / `exception()` 负责 `remove()`；
+- `afterReturn()` / `exception()` 恢复 `before()` 前的数据源上下文，不会清除外层显式设置；
 - 默认实现 `DefaultShardStrategy` 先读 `DataSourceHolder.get()`，再读方法/类上的 `@Share.value()`，都没有则返回 `null`。
 
 需要更底层的控制时，`AbstractDataSource` / `AbstractConnection`（`com.dream.mate.share`）提供了实现读写分离的基类，`AbstractConnection` 只需覆写 `protected Connection getConnection()`。

@@ -9,4 +9,14 @@ public interface Inject {
      * @param methodInfo mapper方法详尽信息
      */
     void inject(MethodInfo methodInfo);
+
+    /**
+     * 注入执行顺序，数值越小越先执行。
+     * 相同顺序保持注册时的先后关系。
+     *
+     * @return 执行顺序
+     */
+    default int order() {
+        return 70;
+    }
 }

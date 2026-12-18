@@ -7,7 +7,7 @@
     <parent>
         <groupId>io.github.dream-orm</groupId>
         <artifactId>dream-orm</artifactId>
-        <version>1.4.3</version>
+        <version>1.5.0</version>
     </parent>
 
     <artifactId>dream-orm-tests</artifactId>
@@ -110,6 +110,12 @@
             <groupId>com.h2database</groupId>
             <artifactId>h2</artifactId>
             <version>1.4.200</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.xerial</groupId>
+            <artifactId>sqlite-jdbc</artifactId>
+            <version>3.47.2.0</version>
             <scope>test</scope>
         </dependency>
     </dependencies>

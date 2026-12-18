@@ -3,9 +3,7 @@ package com.dream.antlr.sql;
 import com.dream.antlr.config.Assist;
 import com.dream.antlr.exception.AntlrException;
 import com.dream.antlr.invoker.Invoker;
-import com.dream.antlr.smt.FunctionStatement;
-import com.dream.antlr.smt.ListColumnStatement;
-import com.dream.antlr.smt.Statement;
+import com.dream.antlr.smt.*;
 import com.dream.antlr.util.AntlrUtil;
 
 import java.util.HashMap;
@@ -13,7 +11,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * mysql方言
+ * MySQL 方言。
+ * 保留解析后的 MySQL 专属语法，并作为 Doris、StarRocks 等 MySQL 兼容方言的基础实现。
  */
 public class ToMySQL extends ToPubSQL {
     private final Map<String, String> replaceMap = new HashMap<>();
@@ -37,6 +36,90 @@ public class ToMySQL extends ToPubSQL {
         replaceMap.put("ss", "%s");
         replaceMap.put("DDD", "%j");
         replaceMap.put("ddd", "%j");
+    }
+
+    @Override
+    protected void checkInsertStatement(InsertStatement statement)
+            throws AntlrException {
+    }
+
+    @Override
+    protected void checkReplaceStatement(ReplaceIntoStatement statement)
+            throws AntlrException {
+    }
+
+    @Override
+    protected void checkUpdateStatement(UpdateStatement statement)
+            throws AntlrException {
+    }
+
+    @Override
+    protected void checkDeleteStatement(DeleteStatement statement)
+            throws AntlrException {
+    }
+
+    @Override
+    protected void checkSelectStatement(SelectStatement statement)
+            throws AntlrException {
+    }
+
+    @Override
+    protected void checkStraightJoin() throws AntlrException {
+    }
+
+    @Override
+    protected void checkWithRollup() throws AntlrException {
+    }
+
+    @Override
+    protected void checkNamedWindows() throws AntlrException {
+    }
+
+    @Override
+    protected void checkRecursiveWith() throws AntlrException {
+    }
+
+    @Override
+    protected void checkFullTextMatch() throws AntlrException {
+    }
+
+    @Override
+    protected void checkLateral() throws AntlrException {
+    }
+
+    @Override
+    protected void checkJsonTable(String functionName)
+            throws AntlrException {
+    }
+
+    @Override
+    protected void checkTablePartition() throws AntlrException {
+    }
+
+    @Override
+    protected void checkValuesTableConstructor() throws AntlrException {
+    }
+
+    @Override
+    protected void checkSelectInto() throws AntlrException {
+    }
+
+    @Override
+    protected void checkLoadData() throws AntlrException {
+    }
+
+    @Override
+    protected void checkForUpdateStatement(ForUpdateStatement statement)
+            throws AntlrException {
+    }
+
+    @Override
+    protected void checkMysqlOperator(String operator)
+            throws AntlrException {
+    }
+
+    @Override
+    protected void checkHint(Statement hint) throws AntlrException {
     }
 
     @Override
@@ -68,5 +151,30 @@ public class ToMySQL extends ToPubSQL {
         Statement[] columnList = ((ListColumnStatement) statement.getParamsStatement()).getColumnList();
         String pattern = AntlrUtil.replace(toStr(columnList[1], assist, invokerList), replaceMap);
         return "STR_TO_DATE(" + toStr(columnList[0], assist, invokerList) + "," + pattern + ")";
+    }
+
+    @Override
+    protected String toString(FunctionStatement.JsonExtractStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
+        return "JSON_EXTRACT(" + toStr(statement.getParamsStatement(), assist, invokerList) + ")";
+    }
+
+    @Override
+    protected String toString(FunctionStatement.JsonUnquoteStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
+        return "JSON_UNQUOTE(" + toStr(statement.getParamsStatement(), assist, invokerList) + ")";
+    }
+
+    @Override
+    protected String toString(FunctionStatement.JsonObjectStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
+        return "JSON_OBJECT(" + toStr(statement.getParamsStatement(), assist, invokerList) + ")";
+    }
+
+    @Override
+    protected String toString(FunctionStatement.JsonArrayStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
+        return "JSON_ARRAY(" + toStr(statement.getParamsStatement(), assist, invokerList) + ")";
+    }
+
+    @Override
+    protected String toString(FunctionStatement.JsonArrayAggStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
+        return "JSON_ARRAYAGG(" + toStr(statement.getParamsStatement(), assist, invokerList) + ")";
     }
 }

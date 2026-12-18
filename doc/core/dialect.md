@@ -8,6 +8,8 @@ description: "SQL 方言翻译的原则、注入与翻译的先后关系、渲�
 
 包括 `@Sql` 注解、`@Fetch` 子查询、`@Provider` 动态返回的 SQL，以及链式 API 生成的语句。框架先把它们编译成抽象树，再由 `DialectFactory` 交给 `ToSQL` 渲染成目标数据库 SQL。方言类清单与配置方式见 [支持的数据库](/guide/database)。
 
+完整语句范围见 [MySQL 风格 SQL 兼容](/reference/sql-compatibility)，各方言功能边界见 [方言兼容矩阵](/reference/dialect-matrix)。
+
 ## 顺序很重要
 
 ```text
@@ -25,7 +27,7 @@ CompileFactory 编译  →  InjectFactory 注入插件  →  ToSQL 翻译  →  
 
 | 抽象树节点 | 渲染结果 |
 | --- | --- |
-| `GroupConcatStatement` | `STRING_AGG(x, ',')` |
+| `GroupConcatStatement` | `STRING_AGG(CAST(x AS TEXT), ',')` |
 | `CastTypeStatement.CharCastStatement` | `CAST(x AS VARCHAR)` |
 | `IfNullStatement` | `COALESCE(a, b)` |
 | `LimitStatement`（`limit 0,10`） | `LIMIT 10 OFFSET 0` |
@@ -36,7 +38,7 @@ CompileFactory 编译  →  InjectFactory 注入插件  →  ToSQL 翻译  →  
 select group_concat(cast(x as char)), ifnull(a, b) from `account` limit 0, 10
 
 -- PostgreSQL 实际执行
-SELECT STRING_AGG(CAST(x AS VARCHAR), ','), COALESCE(a, b) FROM "account" LIMIT 10 OFFSET 0
+SELECT STRING_AGG(CAST(x AS TEXT), ','), COALESCE(a, b) FROM "account" LIMIT 10 OFFSET 0
 ```
 
 ::: warning 不要写目标库方言
@@ -53,7 +55,7 @@ SELECT STRING_AGG(CAST(x AS VARCHAR), ','), COALESCE(a, b) FROM "account" LIMIT 
 
 ## 扩展函数库
 
-链式 API 的函数来自 `FunctionDef`（约 89 个 SQL 函数名、234 个 `public static` 重载）。需要增加自定义函数时，可以通过 `dream.myFunctionFactory` 指定 `MyFunctionFactory` 实现类的全类名，或注册同类型 Bean 覆盖默认的 `DefaultMyFunctionFactory`。
+链式 API 的函数来自 `FunctionDef`（约 89 个 SQL 函数名、234 个 `public static` 重载）。需要增加自定义 SQL 函数渲染时，可以通过 `dream.myFunctionFactory` 指定 `MyFunctionFactory` 实现类的全类名，或注册同类型 Bean 覆盖默认的 `DefaultMyFunctionFactory`。函数清单与方言映射见 [SQL 函数参考](/reference/sql-functions)。
 
 `@函数`（`@?`、`@foreach`、`@*` 等）由 `InvokerFactory` 注册，内置 13 个，见 [内置 @函数](/reference/functions)。
 
@@ -74,6 +76,9 @@ dream:
 ## 相关
 
 - [支持的数据库](/guide/database)
+- [MySQL 风格 SQL 兼容](/reference/sql-compatibility)
+- [方言兼容矩阵](/reference/dialect-matrix)
+- [SQL 函数参考](/reference/sql-functions)
 - [架构与执行链路](/guide/architecture)
 - [Listener 与 SQL 日志](/observe/listener)
 - [最佳实践与常见问题](/question/)

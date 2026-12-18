@@ -5,7 +5,7 @@ const nav: DefaultTheme.NavItem[] = [
     {text: '核心概念', link: '/core/table-view', activeMatch: '^/core/'},
     {text: '操作方式', link: '/usage/mapper', activeMatch: '^/usage/'},
     {text: '插件与治理', link: '/plugin/', activeMatch: '^/(plugin|observe)/'},
-    {text: '参考手册', link: '/reference/annotations-model', activeMatch: '^/reference/'},
+    {text: '参考手册', link: '/reference/sql-compatibility', activeMatch: '^/reference/'},
     {
         text: '更多',
         items: [
@@ -13,7 +13,9 @@ const nav: DefaultTheme.NavItem[] = [
             {text: '最佳实践与排错', link: '/question/'},
             {text: '升级日志', link: '/change-log/'},
             {text: '功能对比', link: '/guide/comparison'},
-            {text: '性能对比', link: '/guide/benchmark'},
+            {text: '性能与压测', link: '/guide/benchmark'},
+            {text: '组合场景', link: '/guide/scenarios'},
+            {text: '测试指南', link: '/guide/testing'},
             {text: '用户', link: '/users/'},
             {text: '交流群', link: '/guide/exchange'},
             {text: '生态', link: '/ecology/'}

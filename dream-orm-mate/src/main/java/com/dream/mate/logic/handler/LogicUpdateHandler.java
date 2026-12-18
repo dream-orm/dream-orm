@@ -4,15 +4,19 @@ import com.dream.antlr.config.Assist;
 import com.dream.antlr.exception.AntlrException;
 import com.dream.antlr.handler.AbstractHandler;
 import com.dream.antlr.invoker.Invoker;
-import com.dream.antlr.smt.*;
+import com.dream.antlr.smt.Statement;
+import com.dream.antlr.smt.UpdateStatement;
 import com.dream.antlr.sql.ToSQL;
 import com.dream.mate.logic.invoker.LogicInvoker;
-import com.dream.mate.util.MateUtil;
 
 import java.util.List;
 
+/**
+ * 逻辑更新处理器。
+ * 为逻辑删除表的 UPDATE 追加未删除条件，并在多表或别名场景下正确限定逻辑列。
+ */
 public class LogicUpdateHandler extends AbstractHandler {
-    private LogicInvoker logicInvoker;
+    private final LogicInvoker logicInvoker;
 
     public LogicUpdateHandler(LogicInvoker logicInvoker) {
         this.logicInvoker = logicInvoker;
@@ -21,24 +25,14 @@ public class LogicUpdateHandler extends AbstractHandler {
     @Override
     protected Statement handlerBefore(Statement statement, Assist assist, ToSQL toSQL, List<Invoker> invokerList, int life) throws AntlrException {
         UpdateStatement updateStatement = (UpdateStatement) statement;
-        SymbolStatement tableSymbolStatement = (SymbolStatement) updateStatement.getTable();
-        String table = tableSymbolStatement.getValue();
-        if (logicInvoker.isLogicDelete(assist, table)) {
-            ConditionStatement whereConditionStatement = new ConditionStatement();
-            whereConditionStatement.setLeft(new SymbolStatement.SingleMarkStatement(logicInvoker.getLogicColumn(table)));
-            whereConditionStatement.setOper(new OperStatement.EQStatement());
-            whereConditionStatement.setRight(new SymbolStatement.LetterStatement(logicInvoker.getNormalValue()));
-            WhereStatement whereStatement = (WhereStatement) updateStatement.getWhere();
-            if (whereStatement == null) {
-                whereStatement = new WhereStatement();
-                whereStatement.setStatement(whereConditionStatement);
-                updateStatement.setWhere(whereStatement);
-            } else {
-                MateUtil.appendWhere(whereStatement, whereConditionStatement);
-            }
-            return updateStatement;
-        }
-        return statement;
+        LogicConditionUtil.inject(
+                assist,
+                logicInvoker,
+                updateStatement,
+                updateStatement.getTable(),
+                updateStatement.getJoinList()
+        );
+        return updateStatement;
     }
 
     @Override

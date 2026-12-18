@@ -10,7 +10,7 @@ description: "dream-orm-generator 的 GeneratorHandler 全部方法、生成内�
 <dependency>
     <groupId>io.github.dream-orm</groupId>
     <artifactId>dream-orm-generator</artifactId>
-    <version>1.4.3</version>
+    <version>1.5.0</version>
 </dependency>
 ```
 
@@ -49,7 +49,7 @@ new Generator(dataSource, new MyGeneratorHandler()).generate();
 | 模板 | `InputStream controllerTemplate()` | `./template/controller.ftl` | Controller 模板 |
 
 ::: info
-旧文档只列了 12 个方法，漏掉了 7 个 `xxxTemplate()`。要自定义生成内容的版式，覆写对应的 `InputStream` 方法即可。
+要自定义生成内容的版式，覆写对应的 `InputStream` 方法即可。
 :::
 
 ## AbstractGeneratorHandler

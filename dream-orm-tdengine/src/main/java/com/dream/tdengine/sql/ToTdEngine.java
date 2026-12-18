@@ -12,70 +12,98 @@ import com.dream.tdengine.statement.TdInsertStatement;
 import com.dream.tdengine.statement.TdQueryStatement;
 
 import java.util.List;
-import java.util.StringJoiner;
 
+/**
+ * TDengine 方言。
+ * 在公共 SQL 渲染之上增加时序表的 PARTITION BY、窗口、SLIMIT、TAG 等专用子句。
+ */
 public class ToTdEngine extends ToPubSQL {
     @Override
     protected String toString(QueryStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
         if (statement instanceof TdQueryStatement) {
-            String from = toStr(statement.getFromStatement(), assist, invokerList);
-            String where = toStr(statement.getWhereStatement(), assist, invokerList);
-            String partitionBy = toStr(((TdQueryStatement) statement).getPartitionBy(), assist, invokerList);
-            String window = toStr(((TdQueryStatement) statement).getWindnow(), assist, invokerList);
-            String groupBy = toStr(statement.getGroupStatement(), assist, invokerList);
-            String having = toStr(statement.getHavingStatement(), assist, invokerList);
-            String select = toStr(statement.getSelectStatement(), assist, invokerList);
-            String orderBy = toStr(statement.getOrderStatement(), assist, invokerList);
-            String sLimit = toStr(((TdQueryStatement) statement).getSlimit(), assist, invokerList);
-            String limit = toStr(statement.getLimitStatement(), assist, invokerList);
-            String union = toStr(statement.getUnionStatement(), assist, invokerList);
-            String forUpdate = toStr(statement.getForUpdateStatement(), assist, invokerList);
-            StringJoiner joiner = new StringJoiner(" ");
-            if (!select.isEmpty()) {
-                joiner.add(select);
-            }
-            if (!from.isEmpty()) {
-                joiner.add(from);
-            }
-            if (!where.isEmpty()) {
-                joiner.add(where);
-            }
-            if (!partitionBy.isEmpty()) {
-                joiner.add(partitionBy);
-            }
-            if (!window.isEmpty()) {
-                joiner.add(window);
-            }
-            if (!groupBy.isEmpty()) {
-                joiner.add(groupBy);
-            }
-            if (!having.isEmpty()) {
-                joiner.add(having);
-            }
-            if (!orderBy.isEmpty()) {
-                joiner.add(orderBy);
-            }
-            if (!sLimit.isEmpty()) {
-                joiner.add(sLimit);
-            }
-            if (!limit.isEmpty()) {
-                joiner.add(limit);
-            }
-            if (!union.isEmpty()) {
-                joiner.add(union);
-            }
-            if (!forUpdate.isEmpty()) {
-                joiner.add(forUpdate);
-            }
-            return joiner.toString();
+            // 时序扩展字段不在通用 QueryStatement 中，按 TDengine 要求的子句顺序单独拼接。
+            StringBuilder builder = new StringBuilder();
+            appendQueryPart(
+                    builder,
+                    toStr(statement.getSelectStatement(), assist, invokerList)
+            );
+            appendQueryPart(
+                    builder,
+                    toStr(statement.getFromStatement(), assist, invokerList)
+            );
+            appendQueryPart(
+                    builder,
+                    toStr(statement.getWhereStatement(), assist, invokerList)
+            );
+            appendQueryPart(
+                    builder,
+                    toStr(
+                            ((TdQueryStatement) statement).getPartitionBy(),
+                            assist,
+                            invokerList
+                    )
+            );
+            appendQueryPart(
+                    builder,
+                    toStr(
+                            ((TdQueryStatement) statement).getWindnow(),
+                            assist,
+                            invokerList
+                    )
+            );
+            appendQueryPart(
+                    builder,
+                    toStr(statement.getGroupStatement(), assist, invokerList)
+            );
+            appendQueryPart(
+                    builder,
+                    toStr(statement.getHavingStatement(), assist, invokerList)
+            );
+            appendQueryPart(
+                    builder,
+                    toStr(statement.getOrderStatement(), assist, invokerList)
+            );
+            appendQueryPart(
+                    builder,
+                    toStr(
+                            ((TdQueryStatement) statement).getSlimit(),
+                            assist,
+                            invokerList
+                    )
+            );
+            appendQueryPart(
+                    builder,
+                    toStr(statement.getLimitStatement(), assist, invokerList)
+            );
+            appendQueryPart(
+                    builder,
+                    toStr(statement.getUnionStatement(), assist, invokerList)
+            );
+            appendQueryPart(
+                    builder,
+                    toStr(statement.getForUpdateStatement(), assist, invokerList)
+            );
+            return builder.toString();
         } else {
+            // 普通查询仍复用公共方言规则，只有时序专用 AST 才走上面的分支。
             return super.toString(statement, assist, invokerList);
+        }
+    }
+
+    private void appendQueryPart(StringBuilder builder, String part) {
+        if (part != null && !part.isEmpty()) {
+            if (builder.length() > 0) {
+                builder.append(" ");
+            }
+            builder.append(part);
         }
     }
 
     @Override
     protected String toString(InsertStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
+        checkInsertStatement(statement);
         if (statement instanceof TdInsertStatement) {
+            // 超级表写入需要按 USING ... TAGS(...) 插入主子表映射和标签列。
             TdInsertStatement tdInsertStatement = (TdInsertStatement) statement;
             Statement stdTable = tdInsertStatement.getStdTable();
             Statement tagColumn = tdInsertStatement.getTagColumn();

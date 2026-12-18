@@ -1,6 +1,10 @@
 package com.dream.antlr.config;
 
 
+/**
+ * SQL 解析阶段使用的关键字与函数分类表。
+ * 集中定义哪些 token 作为函数、关键字或普通标识符处理，供词法器和语法解析器共同使用。
+ */
 public final class Constant {
     public static final ExprType[] FUNCTION = {
             ExprType.ASCII,
@@ -105,11 +109,19 @@ public final class Constant {
             ExprType.TO_NUMBER,
             ExprType.TO_DATE,
             ExprType.TO_TIMESTAMP,
+            ExprType.JSON_EXTRACT,
+            ExprType.JSON_UNQUOTE,
+            ExprType.JSON_OBJECT,
+            ExprType.JSON_ARRAY,
+            ExprType.JSON_ARRAYAGG,
+            ExprType.JSON_VALUE,
     };
 
     public static final ExprType[] KEYWORD = {
             ExprType.CHAR,
             ExprType.UNION,
+            ExprType.INTERSECT,
+            ExprType.EXCEPT,
             ExprType.FOR,
             ExprType.NOWAIT,
             ExprType.NOT,
@@ -136,6 +148,19 @@ public final class Constant {
             ExprType.TIME,
             ExprType.DATETIME,
             ExprType.ALL,
+            ExprType.XOR,
+            ExprType.REGEXP,
+            ExprType.USING,
+            ExprType.WINDOW,
+            ExprType.MATCH,
+            ExprType.AGAINST,
+            ExprType.BINARY,
+            ExprType.COLLATE,
+            ExprType.LATERAL,
+            ExprType.ESCAPE,
+            ExprType.SOUNDS,
+            ExprType.MEMBER,
+            ExprType.LOCK,
             ExprType.BETWEEN,
             ExprType.SET,
             ExprType.UPDATE,

@@ -4,7 +4,7 @@ description: "PermissionInject 与 PermissionHandler 的三参数 getPermission 
 
 # 数据权限
 
-`PermissionInject` 把你返回的条件 SQL 注入到查询/更新/删除的 where 条件里，常用于按部门、按组织范围过滤数据。
+`PermissionInject` 把你返回的条件 SQL 注入到查询、更新和删除语句中，常用于按部门、按组织范围过滤数据。
 
 ## Handler 接口
 
@@ -17,8 +17,8 @@ public interface PermissionHandler {
 }
 ```
 
-::: danger 第三个参数不能省
-`getPermission` 是 **3 个参数**：`(String table, String alias, ToSQL toSQL)`。旧文档/示例注释里的两参数版本 `getPermission(String table, String alias)` 与源码不符。
+::: warning 方法签名
+`getPermission` 必须实现为 `(String table, String alias, ToSQL toSQL)`。
 :::
 
 ## 启用
@@ -43,6 +43,8 @@ public Inject[] injects() {
 
 `alias` 是当前语句里该表的别名（无别名时为表名），拼接条件时务必带上它，多表 join 才不会歧义。`ToSQL` 参数可用于按目标方言生成不同条件表达式。
 
+主表权限写入 `WHERE`；显式 `JOIN` 的权限写入 `ON`，以保留外连接语义；逗号连接和无 `ON` 的 `CROSS JOIN` 写入 `WHERE`。权限条件会作为整体加括号，因此返回值中包含 `OR` 也不会改变外层条件优先级。
+
 ## 动态权限范围
 
 通常权限范围来自登录上下文，把它放进 Handler 实现里即可：
@@ -64,7 +66,7 @@ public class DeptPermissionHandler implements PermissionHandler {
 ```
 
 ::: warning
-返回的是**条件 SQL 字符串**，会被并入抽象树解析，请按 MySQL 语法书写；不要拼接未经校验的外部输入。
+返回的是**条件 SQL 片段**，会原样输出并由框架整体加括号，请按目标方言语法书写；不要拼接未经校验的外部输入。
 :::
 
 ## 相关

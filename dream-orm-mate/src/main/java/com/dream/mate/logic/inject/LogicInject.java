@@ -16,6 +16,11 @@ public class LogicInject implements Inject {
     }
 
     @Override
+    public int order() {
+        return 50;
+    }
+
+    @Override
     public void inject(MethodInfo methodInfo) {
         InvokerFactory invokerFactory = methodInfo.getConfiguration().getInvokerFactory();
         if (invokerFactory.getInvoker(LogicInvoker.FUNCTION) == null) {

@@ -73,7 +73,7 @@ ID：com.example.demo.mapper.AccountMapper.selectById
 | 打印内容 | `mappedStatement.getId()`、`getSql()`、`getMappedParamList()` 映射出的参数列表、耗时（带 `ms`） |
 
 ::: info
-旧文档示例首行写的是「方法：xxx」，当前代码输出的是「ID：」；SQL 是**插件注入 + 方言翻译之后**的最终语句。
+`DebugListener` 首行输出以 `ID：` 开头；SQL 是**插件注入 + 方言翻译之后**的最终语句。
 :::
 
 接到自己的日志框架：

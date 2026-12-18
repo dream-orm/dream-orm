@@ -1,18 +1,14 @@
 ---
-description: "dream-orm 1.4.3 的定位、设计支点、模块划分与阅读路径。"
+description: "dream-orm 1.5.0 的定位、设计支点、模块划分与阅读路径。"
 ---
 
 # 框架概览
 
 dream-orm 是一个 **零第三方依赖**的 Java 持久层框架，定位与 MyBatis 类似，但把 SQL 解析、方言翻译和插件化治理都做进了框架内核。
 
-- **当前版本**：`1.4.3`，Maven 坐标 `io.github.dream-orm`
+- **当前版本**：`1.5.0`，Maven 坐标 `io.github.dream-orm`
 - **运行环境**：JDK 8+，Spring Boot 2.7 / 3.x / 4.x，Solon 3.x
 - **许可证**：Apache-2.0
-
-::: info 文档口径
-本套文档按仓库 `master` 分支 1.4.3 源码整理，示例用法由 `dream-orm-tests` 回归验证。凡与旧版文档或历史博客不一致处，**一律以代码为准**。
-:::
 
 ## 它解决什么问题
 
@@ -34,7 +30,7 @@ SQL 按 MySQL 语法书写，运行期由 `ToSQL` 系列方言类改写。翻译
 
 | MySQL 写法 | PostgreSQL 渲染结果 |
 | --- | --- |
-| `group_concat(x)` | `STRING_AGG(x, ',')` |
+| `group_concat(x)` | `STRING_AGG(CAST(x AS TEXT), ',')` |
 | `ifnull(a, b)` | `COALESCE(a, b)` |
 | `limit 0, 10` | `LIMIT 10 OFFSET 0` |
 | `` `name` `` | `"name"` |
@@ -56,7 +52,7 @@ SQL 按 MySQL 语法书写，运行期由 `ToSQL` 系列方言类改写。翻译
 
 ## 模块划分
 
-根 `pom.xml` 共 12 个模块。`starter` 通过 `drive` 传递引入前 6 个核心模块，因此常规 Spring Boot 项目**只需引入一个 starter**：
+根 `pom.xml` 共 13 个模块，其中 12 个发布模块、1 个测试模块。`starter` 通过 `drive` 传递引入核心模块，因此常规 Spring Boot 项目**只需引入一个 starter**：
 
 | 模块 | 作用 | 引入方式 |
 | --- | --- | --- |
@@ -72,6 +68,7 @@ SQL 按 MySQL 语法书写，运行期由 `ToSQL` 系列方言类改写。翻译
 | `dream-orm-jdbc` | 不翻译 SQL 的 `JdbcMapper` | **需显式引入** |
 | `dream-orm-generator` | 代码生成器 | **需显式引入** |
 | `dream-orm-tdengine` | TDengine 时序库支持 | **需显式引入** |
+| `dream-orm-tests` | 统一自动化测试与 Spring Boot 冒烟测试 | **不发布** |
 
 ::: warning 注意
 `dream-orm-jdbc` 不在 starter 的传递依赖里，且自动装配不注册 `JdbcMapper` Bean。使用原始 SQL 能力时，需要额外引入该模块并自行注册 `DefaultJdbcMapper`，见 [不翻译的原始 SQL](/usage/jdbc)。
@@ -83,6 +80,8 @@ SQL 按 MySQL 语法书写，运行期由 `ToSQL` 系列方言类改写。翻译
 | --- | --- |
 | 先跑起来 | [快速开始](/guide/quick-start) → [Mapper 接口操作](/usage/mapper) |
 | 理解原理 | [架构与执行链路](/guide/architecture) → [字段映射规则](/core/mapping) → [方言与 SQL 翻译](/core/dialect) |
+| 查 SQL 能力 | [MySQL 风格 SQL 兼容](/reference/sql-compatibility) → [方言兼容矩阵](/reference/dialect-matrix) → [SQL 函数参考](/reference/sql-functions) |
 | 接入治理能力 | [插件启用方式](/plugin/) → 具体插件页 → [Listener 与 SQL 日志](/observe/listener) |
 | 查 API | [注解手册](/reference/annotations-model) · [内置 @函数](/reference/functions) · [配置项总表](/reference/config) |
-| 排查问题 | [最佳实践与常见问题](/question/) |
+| 做组合场景 | [组合场景](/guide/scenarios) → [测试指南](/guide/testing) |
+| 排查问题 | [最佳实践与常见问题](/question/) → [性能与压测](/guide/benchmark) |

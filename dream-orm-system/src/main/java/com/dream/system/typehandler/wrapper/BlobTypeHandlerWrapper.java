@@ -6,6 +6,10 @@ import com.dream.system.typehandler.util.TypeUtil;
 
 import java.sql.Types;
 
+/**
+ * byte[] 类型处理器注册器。
+ * 将二进制数组绑定到 BINARY/BLOB 等 JDBC 类型及 NULL 类型。
+ */
 public class BlobTypeHandlerWrapper implements TypeHandlerWrapper {
     @Override
     public TypeHandler<byte[]> getTypeHandler() {
@@ -17,9 +21,7 @@ public class BlobTypeHandlerWrapper implements TypeHandlerWrapper {
         return new Integer[]{
                 TypeUtil.hash(Object.class, Types.BLOB),
                 TypeUtil.hash(byte[].class, Types.BLOB),
-                TypeUtil.hash(Byte[].class, Types.BLOB),
                 TypeUtil.hash(byte[].class, Types.NULL),
-                TypeUtil.hash(Byte[].class, Types.NULL),
         };
     }
 

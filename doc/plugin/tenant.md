@@ -36,8 +36,8 @@ public interface TenantHandler {
 | `getTenantColumn(String table)` | `"tenant_id"` | **带 `String table` 参数** |
 | `getTenantObject()` | 必须实现 | 当前租户值 |
 
-::: warning 旧文档签名已过时
-旧资料写 `isTenant(MethodInfo, TableInfo)` 与 `getTenantColumn()`（无参），按当前源码编译不过。
+::: warning 方法签名
+`isTenant` 的第二个参数是 `String table`，`getTenantColumn` 必须接收 `String table`。
 :::
 
 ## 启用
@@ -94,12 +94,15 @@ new TenantInject(new TenantHandler() {
 
 | 操作 | 改写 |
 | --- | --- |
-| `select` | 追加 `tenant_id = ?` |
-| `insert` | 自动补齐租户字段 |
-| `update` / `delete` | 条件中带上租户值 |
+| `select` | 主表条件写入 `WHERE`，显式 JOIN 写入 `ON`，逗号连接和无 `ON` 的 `CROSS JOIN` 写入 `WHERE` |
+| `insert ... values` / `insert ... set` | 自动补齐租户列和租户值，并同步行别名列 |
+| `insert ... select` | 向目标列和每个 SELECT/集合运算分支追加租户值 |
+| `update` / `delete` | 主表条件写入 `WHERE`，显式 JOIN 写入 `ON`，逗号连接写入 `WHERE` |
 
 ::: tip
-因为插件不认识你手写 SQL 的意图，如果 `@Sql` 里已经写了 `tenant_id = ?`，会再追加一次条件 —— 结果正确但冗余。批量插入场景下框架已处理「租户字段重复指定」的问题。
+因为插件不认识你手写查询条件的意图，如果查询或更新条件里已经写了 `tenant_id = ?`，仍会追加一次租户限制。插入场景会检测已有租户列，避免重复补列。
+
+租户 `INSERT ... SELECT` 必须具备显式列清单，且 SELECT 不能包含 `*` 或 `table.*` 通配符；否则无法安全保持目标列与查询结果列数量一致，框架会直接抛出 `AntlrException`，不会静默生成缺少租户值的 SQL。
 :::
 
 ## 相关

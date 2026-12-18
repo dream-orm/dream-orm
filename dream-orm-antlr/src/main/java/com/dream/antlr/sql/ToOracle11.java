@@ -9,9 +9,24 @@ import com.dream.antlr.util.AntlrUtil;
 import java.util.List;
 
 /**
- * oracle11方言
+ * Oracle 11 及更早版本方言。
+ * 在 Oracle 公共转换规则上改用 ROWNUM 分页，并拒绝其不支持的命名窗口和 SKIP LOCKED。
  */
 public class ToOracle11 extends ToOracle {
+    @Override
+    protected void checkNamedWindows() throws AntlrException {
+        throw new AntlrException(getName() + "方言不支持命名窗口");
+    }
+
+    @Override
+    protected void checkForUpdateStatement(ForUpdateStatement statement)
+            throws AntlrException {
+        if (statement.isSkipLocked()) {
+            throw new AntlrException(getName() + "方言不支持SKIP LOCKED");
+        }
+        super.checkForUpdateStatement(statement);
+    }
+
     @Override
     protected String toString(QueryStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
         LimitStatement limitStatement = statement.getLimitStatement();

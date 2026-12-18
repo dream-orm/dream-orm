@@ -10,14 +10,15 @@ import com.dream.antlr.smt.PackageStatement;
 import com.dream.antlr.smt.Statement;
 
 /**
- * 语法编译器入口
+ * SQL 解析入口。
+ * 识别完整语句或多条语句，将输入解析为 PackageStatement 并作为方言翻译的根 AST。
  */
 public class PackageExpr extends SqlExpr {
     private final PackageStatement statement = new PackageStatement();
 
     public PackageExpr(ExprReader exprReader, MyFunctionFactory myFunctionFactory) {
         super(exprReader, myFunctionFactory);
-        setExprTypes(ExprType.LBRACE, ExprType.INVOKER, ExprType.SELECT, ExprType.INSERT, ExprType.UPDATE, ExprType.DELETE, ExprType.WITH, ExprType.REPLACE, ExprType.ACC);
+        setExprTypes(ExprType.LBRACE, ExprType.INVOKER, ExprType.SELECT, ExprType.INSERT, ExprType.UPDATE, ExprType.DELETE, ExprType.WITH, ExprType.REPLACE, ExprType.VALUES, ExprType.LETTER, ExprType.ACC);
     }
 
     @Override
@@ -75,6 +76,20 @@ public class PackageExpr extends SqlExpr {
 
     @Override
     protected Statement exprReplace(ExprInfo exprInfo) throws AntlrException {
+        return exprDML(exprInfo);
+    }
+
+    @Override
+    protected Statement exprValues(ExprInfo exprInfo) throws AntlrException {
+        statement.setStatement(
+                new TableValueExpr(exprReader, myFunctionFactory).expr()
+        );
+        setExprTypes(ExprType.SEMICOLON, ExprType.ACC);
+        return expr();
+    }
+
+    @Override
+    protected Statement exprLetter(ExprInfo exprInfo) throws AntlrException {
         return exprDML(exprInfo);
     }
 

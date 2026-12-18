@@ -23,6 +23,10 @@ import java.util.*;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * H2 端到端集成测试。
+ * 在真实 H2 MySQL 模式数据库上验证 Session、Mapper、模板、Flex、JDBC 和事务的完整执行链路。
+ */
 class H2EndToEndTest {
     private TemplateMapper templateMapper;
     private DefaultDriveFactory drive;
@@ -219,5 +223,93 @@ class H2EndToEndTest {
         assertEquals(Integer.valueOf(20), accounts.get(0).getAge());
         assertEquals(2, mapper.rename("Alice", "Alicia"));
         assertEquals(2, mapper.selectByName("Alicia").size());
+    }
+
+    @Test
+    void mysqlUpsertExecutesThroughTheDreamSqlPipeline() {
+        Map<String, Object> args = new HashMap<>();
+        args.put("id", 100L);
+        args.put("name", "Alice");
+        args.put("age", 28);
+        String sql = "INSERT INTO `account`(`id`,`name`,`age`)"
+                + "VALUES(@?(id),@?(name),@?(age))"
+                + "ON DUPLICATE KEY UPDATE `name`=@?(name),`age`=`age`+1";
+
+        assertEquals(1, drive.session().execute(sql, args));
+
+        args.put("name", "Alice Updated");
+        assertTrue((Integer) drive.session().execute(sql, args) >= 1);
+
+        DefaultJdbcMapper jdbcMapper = new DefaultJdbcMapper(drive.session());
+        assertEquals(
+                "Alice Updated",
+                jdbcMapper.queryForObject(
+                        "select name from account where id=?",
+                        String.class,
+                        100L
+                )
+        );
+        assertEquals(
+                Integer.valueOf(29),
+                jdbcMapper.queryForObject(
+                        "select age from account where id=?",
+                        Integer.class,
+                        100L
+                )
+        );
+    }
+
+    @Test
+    void mysqlInsertSetAndOrderedUpdateExecuteThroughDream() {
+        Map<String, Object> args = new HashMap<>();
+        args.put("id", 200L);
+        args.put("name", "Set Insert");
+        args.put("age", 18);
+
+        assertEquals(
+                1,
+                drive.session().execute(
+                        "INSERT INTO `account` SET `id`=@?(id),"
+                                + "`name`=@?(name),`age`=@?(age)",
+                        args
+                )
+        );
+
+        args.put("name", "Ordered Update");
+        assertEquals(
+                1,
+                drive.session().execute(
+                        "UPDATE `account` SET `name`=@?(name) "
+                                + "WHERE `id`=@?(id) ORDER BY `id` LIMIT 1",
+                        args
+                )
+        );
+
+        DefaultJdbcMapper jdbcMapper = new DefaultJdbcMapper(drive.session());
+        assertEquals(
+                "Ordered Update",
+                jdbcMapper.queryForObject(
+                        "select name from account where id=?",
+                        String.class,
+                        200L
+                )
+        );
+    }
+
+    @Test
+    void recursiveCteExecutesThroughDreamWithPositionalParameters() {
+        Map<String, Object> args = new HashMap<>();
+        args.put("seed", 1);
+        args.put("max", 4);
+        List<Integer> values = drive.session().selectList(
+                "WITH RECURSIVE seq(n) AS("
+                        + "SELECT @?(seed) UNION ALL "
+                        + "SELECT n+1 FROM seq WHERE n<@?(max)"
+                        + ")SELECT n FROM seq ORDER BY n",
+                args,
+                Integer.class
+        );
+
+        assertEquals(Arrays.asList(1, 2, 3, 4), values);
     }
 }

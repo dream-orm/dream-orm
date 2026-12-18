@@ -24,6 +24,9 @@ public class ShareConnection extends AbstractConnection {
 
     @Override
     protected Connection getConnection() throws SQLException {
+        if (close) {
+            throw new SQLException("连接已关闭");
+        }
         String dataSourceName = getDataSourceName();
         Connection connection = connectionMap.get(dataSourceName);
         if (connection == null) {
@@ -63,6 +66,7 @@ public class ShareConnection extends AbstractConnection {
         for (int i = connectionArray.length - 1; i >= 0; i--) {
             connectionArray[i].close();
         }
+        connectionMap.clear();
         close = true;
     }
 
@@ -73,13 +77,7 @@ public class ShareConnection extends AbstractConnection {
 
     @Override
     public DatabaseMetaData getMetaData() throws SQLException {
-        String dataSourceName = getDataSourceName();
-        Connection connection = connectionMap.get(dataSourceName);
-        if (connection != null) {
-            return connection.getMetaData();
-        } else {
-            return null;
-        }
+        return getConnection().getMetaData();
     }
 
     @Override
@@ -89,7 +87,7 @@ public class ShareConnection extends AbstractConnection {
 
     @Override
     public void setReadOnly(boolean readOnly) throws SQLException {
-        initializationList.add(connection -> connection.setReadOnly(readOnly));
+        addInitialization(connection -> connection.setReadOnly(readOnly));
         this.readOnly = readOnly;
     }
 
@@ -100,7 +98,7 @@ public class ShareConnection extends AbstractConnection {
 
     @Override
     public void setAutoCommit(boolean autoCommit) throws SQLException {
-        initializationList.add(connection -> connection.setAutoCommit(autoCommit));
+        addInitialization(connection -> connection.setAutoCommit(autoCommit));
         this.autoCommit = autoCommit;
     }
 
@@ -111,8 +109,19 @@ public class ShareConnection extends AbstractConnection {
 
     @Override
     public void setTransactionIsolation(int level) throws SQLException {
-        initializationList.add(connection -> connection.setTransactionIsolation(level));
+        addInitialization(
+                connection -> connection.setTransactionIsolation(level)
+        );
         this.level = level;
+    }
+
+    private void addInitialization(
+            Initialization initialization
+    ) throws SQLException {
+        initializationList.add(initialization);
+        for (Connection connection : connectionMap.values()) {
+            initialization.doInit(connection);
+        }
     }
 
     protected String getDataSourceName() {

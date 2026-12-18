@@ -13,6 +13,10 @@ import java.sql.ResultSet;
 import java.sql.Types;
 import java.util.*;
 
+/**
+ * ORM 代码生成器。
+ * 根据数据库元数据构造模板数据模型，并按配置生成 Table、BO、VO、DTO、Service 和 Controller 源码。
+ */
 public class Generator {
     public Map<Integer, DataType> dataTypeMap = new HashMap<>();
     private DataSource dataSource;
@@ -109,25 +113,25 @@ public class Generator {
                         dataModel.put("serviceImplName", getName(serviceImplClassName));
                     }
                     if (tableClassName != null && !tableClassName.isEmpty()) {
-                        generate(dataModel, generatorHandler.tableTemplate(), generatorHandler.sourceDir() + File.separator + tableClassName.replace(".", File.separator) + ".java");
+                        generate(dataModel, "table", generatorHandler.tableTemplate(), generatorHandler.sourceDir() + File.separator + tableClassName.replace(".", File.separator) + ".java");
                     }
                     if (boClassName != null && !boClassName.isEmpty()) {
-                        generate(dataModel, generatorHandler.boTemplate(), generatorHandler.sourceDir() + File.separator + boClassName.replace(".", File.separator) + ".java");
+                        generate(dataModel, "bo", generatorHandler.boTemplate(), generatorHandler.sourceDir() + File.separator + boClassName.replace(".", File.separator) + ".java");
                     }
                     if (voClassName != null && !voClassName.isEmpty()) {
-                        generate(dataModel, generatorHandler.voTemplate(), generatorHandler.sourceDir() + File.separator + voClassName.replace(".", File.separator) + ".java");
+                        generate(dataModel, "vo", generatorHandler.voTemplate(), generatorHandler.sourceDir() + File.separator + voClassName.replace(".", File.separator) + ".java");
                     }
                     if (dtoClassName != null && !dtoClassName.isEmpty()) {
-                        generate(dataModel, generatorHandler.dtoTemplate(), generatorHandler.sourceDir() + File.separator + dtoClassName.replace(".", File.separator) + ".java");
+                        generate(dataModel, "dto", generatorHandler.dtoTemplate(), generatorHandler.sourceDir() + File.separator + dtoClassName.replace(".", File.separator) + ".java");
                     }
                     if (serviceClassName != null && !serviceClassName.isEmpty()) {
-                        generate(dataModel, generatorHandler.serviceTemplate(), generatorHandler.sourceDir() + File.separator + serviceClassName.replace(".", File.separator) + ".java");
+                        generate(dataModel, "service", generatorHandler.serviceTemplate(), generatorHandler.sourceDir() + File.separator + serviceClassName.replace(".", File.separator) + ".java");
                     }
                     if (serviceImplClassName != null && !serviceImplClassName.isEmpty()) {
-                        generate(dataModel, generatorHandler.serviceImplTemplate(), generatorHandler.sourceDir() + File.separator + serviceImplClassName.replace(".", File.separator) + ".java");
+                        generate(dataModel, "serviceImpl", generatorHandler.serviceImplTemplate(), generatorHandler.sourceDir() + File.separator + serviceImplClassName.replace(".", File.separator) + ".java");
                     }
                     if (controllerClassName != null && !controllerClassName.isEmpty()) {
-                        generate(dataModel, generatorHandler.controllerTemplate(), generatorHandler.sourceDir() + File.separator + controllerClassName.replace(".", File.separator) + ".java");
+                        generate(dataModel, "controller", generatorHandler.controllerTemplate(), generatorHandler.sourceDir() + File.separator + controllerClassName.replace(".", File.separator) + ".java");
                     }
                 }
             }
@@ -145,7 +149,10 @@ public class Generator {
         return className.substring(className.lastIndexOf(".") + 1);
     }
 
-    private void generate(Map<String, Object> dataModel, InputStream inputStream, String sourceFile) throws IOException, TemplateException {
+    private void generate(Map<String, Object> dataModel, String templateName, InputStream inputStream, String sourceFile) throws IOException, TemplateException {
+        if (inputStream == null) {
+            throw new IOException("模板资源不存在：template/" + templateName + ".ftl");
+        }
         try (InputStreamReader reader = new InputStreamReader(inputStream, "UTF-8")) {
             File file = new File(sourceFile);
             if (!file.exists() || generatorHandler.override((String) dataModel.get("table"))) {
@@ -191,6 +198,10 @@ public class Generator {
         return columnList;
     }
 
+    /**
+     * 数据库列元数据模型。
+     * 保存列名、驼峰属性名、注释、JDBC/Java 类型以及主键标记，供模板渲染使用。
+     */
     public static class Column {
         private String columnName;
         private String attrName;
@@ -239,6 +250,9 @@ public class Generator {
         }
     }
 
+    /**
+     * 数据库类型到 JDBC、Java 类型的映射结果。
+     */
     static class DataType {
         private String jdbcType;
         private String javaType;

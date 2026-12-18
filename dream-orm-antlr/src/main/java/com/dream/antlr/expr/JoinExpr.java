@@ -9,7 +9,8 @@ import com.dream.antlr.smt.JoinStatement;
 import com.dream.antlr.smt.Statement;
 
 /**
- * 表连接语法解析器
+ * 表连接语法解析器。
+ * 解析连接类型、右侧表因子、ON 条件及 MySQL STRAIGHT_JOIN。
  */
 public class JoinExpr extends SqlExpr {
     private JoinStatement joinStatement;
@@ -17,7 +18,7 @@ public class JoinExpr extends SqlExpr {
 
     public JoinExpr(ExprReader exprReader, MyFunctionFactory myFunctionFactory) {
         super(exprReader, myFunctionFactory);
-        setExprTypes(ExprType.LEFT, ExprType.RIGHT, ExprType.CROSS, ExprType.INNER, ExprType.FULL, ExprType.JOIN, ExprType.NIL);
+        setExprTypes(ExprType.LEFT, ExprType.RIGHT, ExprType.CROSS, ExprType.INNER, ExprType.FULL, ExprType.JOIN, ExprType.LETTER, ExprType.NIL);
     }
 
     @Override
@@ -71,13 +72,39 @@ public class JoinExpr extends SqlExpr {
     @Override
     protected Statement exprJoin(ExprInfo exprInfo) throws AntlrException {
         push();
-        AliasColumnExpr aliasColumnExpr = new AliasColumnExpr(exprReader, myFunctionFactory);
-        aliasColumnExpr.setExprTypes(ExprType.HELP);
         if (joinStatement == null) {
             joinStatement = new JoinStatement.InnerJoinStatement();
         }
-        joinStatement.setJoinTable(aliasColumnExpr.expr());
+        joinStatement.setJoinTable(
+                new TableFactorExpr(exprReader, myFunctionFactory).expr()
+        );
         setExprTypes(ON);
+        return expr();
+    }
+
+    @Override
+    protected Statement exprLetter(ExprInfo exprInfo) throws AntlrException {
+        if (!"STRAIGHT_JOIN".equalsIgnoreCase(exprInfo.getInfo())) {
+            throw new AntlrException(
+                    AntlrException.format(
+                            "SQL语法错误：此处需要JOIN或STRAIGHT_JOIN",
+                            exprReader.getSource(),
+                            exprInfo.getStart()
+                    ),
+                    exprReader.getSource(),
+                    exprInfo.getStart()
+            );
+        }
+        push();
+        // STRAIGHT_JOIN 使用内连接的 AST 结构，通过独立标志控制目标方言渲染。
+        JoinStatement.InnerJoinStatement straightJoin =
+                new JoinStatement.InnerJoinStatement();
+        straightJoin.setStraightJoin(true);
+        straightJoin.setJoinTable(
+                new TableFactorExpr(exprReader, myFunctionFactory).expr()
+        );
+        joinStatement = straightJoin;
+        setExprTypes(ExprType.ON, ExprType.NIL);
         return expr();
     }
 
@@ -96,14 +123,15 @@ public class JoinExpr extends SqlExpr {
         return joinStatement;
     }
 
+    /**
+     * 逗号连接表因子解析器。
+     */
     public static class CommaJoinExpr extends HelperExpr {
         private JoinStatement joinStatement;
 
         public CommaJoinExpr(ExprReader exprReader, MyFunctionFactory myFunctionFactory) {
             this(exprReader, () -> {
-                AliasColumnExpr aliasColumnExpr = new AliasColumnExpr(exprReader, myFunctionFactory);
-                aliasColumnExpr.setExprTypes(ExprType.HELP);
-                return aliasColumnExpr;
+                return new TableFactorExpr(exprReader, myFunctionFactory);
             }, myFunctionFactory);
         }
 

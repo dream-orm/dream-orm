@@ -29,7 +29,7 @@ public class CurVersionGetInvoker extends AbstractInvoker {
     protected String invoker(InvokerStatement invokerStatement, Assist assist, ToSQL toSQL, List<Invoker> invokerList) throws AntlrException {
         ObjectWrapper objectWrapper = assist.getCustom(ObjectWrapper.class);
         Object versionObject = versionHandler.getCurVersion(objectWrapper);
-        return String.valueOf(versionObject);
+        return versionObject == null ? "NULL" : String.valueOf(versionObject);
     }
 
     @Override

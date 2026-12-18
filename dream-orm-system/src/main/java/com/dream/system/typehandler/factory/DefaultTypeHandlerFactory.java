@@ -12,6 +12,10 @@ import java.util.HashMap;
 import java.util.Map;
 
 
+/**
+ * 默认 JDBC 类型处理器工厂。
+ * 注册内置 Java 类型与 JDBC 类型组合，并负责精确匹配和 NULL 类型兜底查找。
+ */
 public class DefaultTypeHandlerFactory implements TypeHandlerFactory {
     protected Map<Integer, TypeHandler> typeHandlerMap = new HashMap<>(4);
 
@@ -56,8 +60,13 @@ public class DefaultTypeHandlerFactory implements TypeHandlerFactory {
                 new BigDecimalTypeHandlerWrapper(),
                 new BlobInputStreamTypeHandlerWrapper(),
                 new BlobTypeHandlerWrapper(),
+                new BoxedByteArrayTypeHandlerWrapper(),
                 new BooleanTypeHandlerWrapper(),
                 new ByteTypeHandlerWrapper(),
+                new CharacterTypeHandlerWrapper(),
+                new BigIntegerTypeHandlerWrapper(),
+                new ClobTypeHandlerWrapper(),
+                new NClobTypeHandlerWrapper(),
                 new SqlDateTypeHandlerWrapper(),
                 new UtilDateTypeHandlerWrapper(),
                 new DoubleTypeHandlerWrapper(),
@@ -72,7 +81,13 @@ public class DefaultTypeHandlerFactory implements TypeHandlerFactory {
                 new LongArrayTypeHandlerWrapper(),
                 new LocalDateTypeHandlerWrapper(),
                 new LocalDateTimeTypeHandlerWrapper(),
+                new LocalTimeTypeHandlerWrapper(),
                 new InstantTypeHandlerWrapper(),
+                new OffsetDateTimeTypeHandlerWrapper(),
+                new ZonedDateTimeTypeHandlerWrapper(),
+                new OffsetTimeTypeHandlerWrapper(),
+                new UUIDTypeHandlerWrapper(),
+                new YearMonthTypeHandlerWrapper(),
                 new ObjectTypeHandlerWrapper()
         };
     }

@@ -7,9 +7,15 @@ import com.dream.antlr.factory.MyFunctionFactory;
 import com.dream.antlr.read.ExprReader;
 import com.dream.antlr.smt.OverStatement;
 import com.dream.antlr.smt.Statement;
+import com.dream.antlr.smt.SymbolStatement;
+import com.dream.antlr.smt.WindowSpecificationStatement;
 
+/**
+ * OVER 窗口调用解析器。
+ * 支持直接引用命名窗口，或解析包含 PARTITION BY、ORDER BY 和 frame 的完整窗口定义。
+ */
 public class OverExpr extends SqlExpr {
-    private OverStatement overStatement;
+    private final OverStatement overStatement = new OverStatement();
 
     public OverExpr(ExprReader exprReader, MyFunctionFactory myFunctionFactory) {
         super(exprReader, myFunctionFactory);
@@ -18,83 +24,52 @@ public class OverExpr extends SqlExpr {
 
     @Override
     protected Statement exprOver(ExprInfo exprInfo) throws AntlrException {
-        overStatement = new OverStatement();
         push();
-        setExprTypes(ExprType.LBRACE);
-        return expr();
-    }
-
-    @Override
-    protected Statement exprLBrace(ExprInfo exprInfo) throws AntlrException {
-        push();
-        setExprTypes(ExprType.PARTITION, ExprType.ORDER, ExprType.RBRACE);
-        return expr();
-    }
-
-    @Override
-    protected Statement exprRBrace(ExprInfo exprInfo) throws AntlrException {
-        push();
+        ExprInfo current = exprReader.getLastInfo();
+        if (current == null) {
+            throw syntaxError(current, "OVER之后需要窗口名或窗口定义");
+        }
+        if (current.getExprType() == ExprType.LBRACE) {
+            overStatement.setSpecification(
+                    (WindowSpecificationStatement)
+                            new WindowSpecificationExpr(
+                                    exprReader,
+                                    myFunctionFactory
+                            ).expr()
+            );
+        } else if (current.getExprType() == ExprType.LETTER
+                || current.getExprType() == ExprType.SINGLE_MARK) {
+            overStatement.setWindowName(toSymbol(current));
+            push();
+        } else {
+            throw syntaxError(current, "OVER之后需要窗口名或窗口定义");
+        }
         setExprTypes(ExprType.NIL);
         return expr();
     }
 
-    @Override
-    protected Statement exprPartition(ExprInfo exprInfo) throws AntlrException {
-        overStatement.setPartitionStatement(new PartitionExpr(exprReader, myFunctionFactory).expr());
-        setExprTypes(ExprType.ORDER, ExprType.RBRACE);
-        return expr();
+    private Statement toSymbol(ExprInfo exprInfo) {
+        if (exprInfo.getExprType() == ExprType.SINGLE_MARK) {
+            return new SymbolStatement.SingleMarkStatement(exprInfo.getInfo());
+        }
+        return new SymbolStatement.LetterStatement(exprInfo.getInfo());
     }
 
-    @Override
-    protected Statement exprOrder(ExprInfo exprInfo) throws AntlrException {
-        overStatement.setOrderStatement(new OrderExpr(exprReader, myFunctionFactory).expr());
-        setExprTypes(ExprType.RBRACE);
-        return expr();
+    private AntlrException syntaxError(ExprInfo exprInfo, String message) {
+        int position = exprInfo == null ? -1 : exprInfo.getStart();
+        return new AntlrException(
+                AntlrException.format(
+                        "SQL语法错误：" + message,
+                        exprReader.getSource(),
+                        position
+                ),
+                exprReader.getSource(),
+                position
+        );
     }
 
     @Override
     protected Statement nil() {
         return overStatement;
-    }
-
-    public static class PartitionExpr extends HelperExpr {
-        private OverStatement.PartitionStatement partitionStatement;
-
-        public PartitionExpr(ExprReader exprReader, MyFunctionFactory myFunctionFactory) {
-            this(exprReader, () -> new ColumnExpr(exprReader, myFunctionFactory), myFunctionFactory);
-        }
-
-
-        public PartitionExpr(ExprReader exprReader, Helper helper, MyFunctionFactory myFunctionFactory) {
-            super(exprReader, helper, myFunctionFactory);
-            setExprTypes(ExprType.PARTITION);
-        }
-
-        @Override
-        protected Statement exprPartition(ExprInfo exprInfo) throws AntlrException {
-            partitionStatement = new OverStatement.PartitionStatement();
-            push();
-            setExprTypes(ExprType.BY);
-            return expr();
-        }
-
-        @Override
-        protected Statement exprBy(ExprInfo exprInfo) throws AntlrException {
-            push();
-            setExprTypes(ExprType.HELP);
-            return expr();
-        }
-
-        @Override
-        protected Statement exprHelp(Statement statement) throws AntlrException {
-            partitionStatement.setStatement(statement);
-            setExprTypes(ExprType.NIL);
-            return expr();
-        }
-
-        @Override
-        protected Statement nil() {
-            return partitionStatement;
-        }
     }
 }

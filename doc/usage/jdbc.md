@@ -14,7 +14,7 @@ description: "JdbcMapper 的引入与注册、完整方法清单、RowMapping �
 <dependency>
     <groupId>io.github.dream-orm</groupId>
     <artifactId>dream-orm-jdbc</artifactId>
-    <version>1.4.3</version>
+    <version>1.5.0</version>
 </dependency>
 ```
 

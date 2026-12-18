@@ -42,7 +42,7 @@ public class Account {
 | `value` | `String` | `""` | 列名；为空时按属性名驼峰转下划线推导 |
 | `jdbcType` | `int` | `Types.NULL` | JDBC 类型，影响类型处理器选择 |
 
-`@Id` 标注主键，可以标注多个字段形成复合主键。类型转换器由 `TypeHandlerFactory` 按字段类型选择，`@Column` 上**没有** `typeHandler` 属性（这是旧文档的错误）。
+`@Id` 标注主键，可以标注多个字段形成复合主键。类型转换器由 `TypeHandlerFactory` 按字段类型选择，`@Column` 上**没有** `typeHandler` 属性。
 
 表类还被治理插件使用：多租户、逻辑删除、乐观锁的「开关」默认都会查 `TableInfo` 里是否存在对应列。
 

@@ -5,7 +5,8 @@ import java.text.SimpleDateFormat;
 import java.util.Date;
 
 /**
- * 代码生成配置
+ * 代码生成配置接口。
+ * 集中定义包名、路径、模板资源、是否覆盖文件及生成结果处理等扩展点。
  */
 public interface GeneratorHandler {
     /**
@@ -111,7 +112,7 @@ public interface GeneratorHandler {
      * @return table模板
      */
     default InputStream tableTemplate() {
-        return getClass().getClassLoader().getResourceAsStream("./template/table.ftl");
+        return getClass().getClassLoader().getResourceAsStream("template/table.ftl");
     }
 
     /**
@@ -120,7 +121,7 @@ public interface GeneratorHandler {
      * @return vo模板
      */
     default InputStream voTemplate() {
-        return getClass().getClassLoader().getResourceAsStream("./template/vo.ftl");
+        return getClass().getClassLoader().getResourceAsStream("template/vo.ftl");
     }
 
     /**
@@ -129,7 +130,7 @@ public interface GeneratorHandler {
      * @return bo模板
      */
     default InputStream boTemplate() {
-        return getClass().getClassLoader().getResourceAsStream("./template/bo.ftl");
+        return getClass().getClassLoader().getResourceAsStream("template/bo.ftl");
     }
 
     /**
@@ -138,7 +139,7 @@ public interface GeneratorHandler {
      * @return dto模板
      */
     default InputStream dtoTemplate() {
-        return getClass().getClassLoader().getResourceAsStream("./template/dto.ftl");
+        return getClass().getClassLoader().getResourceAsStream("template/dto.ftl");
     }
 
     /**
@@ -147,7 +148,7 @@ public interface GeneratorHandler {
      * @return service模板
      */
     default InputStream serviceTemplate() {
-        return getClass().getClassLoader().getResourceAsStream("./template/service.ftl");
+        return getClass().getClassLoader().getResourceAsStream("template/service.ftl");
     }
 
     /**
@@ -156,7 +157,7 @@ public interface GeneratorHandler {
      * @return serviceImpl模板
      */
     default InputStream serviceImplTemplate() {
-        return getClass().getClassLoader().getResourceAsStream("./template/serviceImpl.ftl");
+        return getClass().getClassLoader().getResourceAsStream("template/serviceImpl.ftl");
     }
 
     /**
@@ -165,6 +166,6 @@ public interface GeneratorHandler {
      * @return controller模板
      */
     default InputStream controllerTemplate() {
-        return getClass().getClassLoader().getResourceAsStream("./template/controller.ftl");
+        return getClass().getClassLoader().getResourceAsStream("template/controller.ftl");
     }
 }

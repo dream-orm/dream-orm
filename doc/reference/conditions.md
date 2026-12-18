@@ -24,7 +24,7 @@ description: "@Conditional、@Sort 与 Order 枚举，15 个内置条件类生�
 | `value` | `Order` | `Order.ASC` | 排序方向 |
 | `column` | `String` | `""` | 显式指定排序列 |
 
-`Order` 枚举只有 `ASC("asc")` / `DESC("desc")`，提供 `getOrderType()`；**没有** `order` 序号属性（旧文档里的 `@Sort(order = 1)` 不存在）。
+`Order` 枚举只有 `ASC("asc")` / `DESC("desc")`，提供 `getOrderType()`；`@Sort` 没有 `order` 序号属性。
 
 ```java
 public class AccountCondition {
@@ -70,7 +70,7 @@ public class AccountCondition {
 
 ::: warning
 - `BetweenCondition` 要求字段类型是 `Collection` 或数组，否则抛「between字段类型必须是集合或数组」；集合长度必须为 2。
-- `StartWithCondition` 是 `'值%'`，`EndWithCondition` 是 `'%值'` —— 旧文档把两者写反了。
+- `StartWithCondition` 生成 `'值%'`，`EndWithCondition` 生成 `'%值'`。
 - `InStrCondition` 与 `@Value` 是 v1.4.2 新增；`tree` 相关能力已删除。
 :::
 
@@ -99,7 +99,7 @@ public class MyCondition implements Condition {
 }
 ```
 
-返回值是带 `@函数` 的 SQL 片段，由编译链统一解析。旧文档中的三参数签名 `getCondition(String table, String column, String field)` 与源码不符。
+返回值是带 `@函数` 的 SQL 片段，由编译链统一解析。
 
 ## 相关
 

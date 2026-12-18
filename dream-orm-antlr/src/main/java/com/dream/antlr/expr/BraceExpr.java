@@ -9,7 +9,8 @@ import com.dream.antlr.smt.BraceStatement;
 import com.dream.antlr.smt.Statement;
 
 /**
- * 括号语法解析器
+ * 括号表达式解析器。
+ * 解析普通括号表达式、子查询以及 VALUES ROW(...) 表值构造器，并生成对应 AST 节点。
  */
 public class BraceExpr extends HelperExpr {
     private final BraceStatement brace = new BraceStatement();
@@ -28,6 +29,19 @@ public class BraceExpr extends HelperExpr {
     @Override
     protected Statement exprLBrace(ExprInfo exprInfo) throws AntlrException {
         push();
+        ExprInfo current = exprReader.getLastInfo();
+        ExprInfo next = exprReader.next();
+        // 需要同时看到 VALUES 和 ROW 才能确认是表值构造器，避免误判普通 VALUES 列表。
+        if (current != null
+                && current.getExprType() == ExprType.VALUES
+                && next != null
+                && "ROW".equalsIgnoreCase(next.getInfo())) {
+            brace.setStatement(
+                    new TableValueExpr(exprReader, myFunctionFactory).expr()
+            );
+            setExprTypes(ExprType.RBRACE);
+            return expr();
+        }
         setExprTypes(ExprType.HELP, ExprType.SELECT);
         return expr();
     }

@@ -4,7 +4,7 @@ description: "dream-orm 与 MyBatis-Flex、MyBatis-Plus 在跨平台、治理能
 
 # 功能对比
 
-对比基于 1.4.3 的实现方式，重点看「能力落在哪一层」——这决定了手写 SQL 能否一并受益。
+对比基于 1.5.0 的实现方式，重点看「能力落在哪一层」——这决定了手写 SQL 能否一并受益。
 
 | 维度 | dream-orm | MyBatis-Flex | MyBatis-Plus |
 | --- | --- | --- | --- |
@@ -37,5 +37,5 @@ description: "dream-orm 与 MyBatis-Flex、MyBatis-Plus 在跨平台、治理能
 - **内置能力收在框架里**：校验、填充、审计、字段拦截都有对应扩展点，不必再拼一套拦截器链。
 
 ::: info
-本表描述实现机制，不构成性能或成熟度评价。性能对比见[性能对比](/guide/benchmark)。
+本表描述实现机制，不构成性能或成熟度评价。压测方法见[性能与压测](/guide/benchmark)。
 :::

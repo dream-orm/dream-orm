@@ -24,11 +24,16 @@ public final class DataSourceHolder {
     }
 
     public static <T> T use(String dataSourceName, Supplier<T> supplier) {
+        String previous = get();
         try {
             set(dataSourceName);
             return supplier.get();
         } finally {
-            remove();
+            if (previous == null) {
+                remove();
+            } else {
+                set(previous);
+            }
         }
     }
 }

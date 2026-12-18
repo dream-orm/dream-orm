@@ -5,16 +5,19 @@ import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Proxy;
 import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.sql.Types;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.List;
+import java.util.*;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.*;
 
+/**
+ * 标量类型转换测试。
+ * 覆盖 BigInteger、Character、UUID、Byte[] 等类型的合法值、NULL 和非法输入处理。
+ */
 class ScalarTypeHandlerTest {
 
     @Test
@@ -33,6 +36,12 @@ class ScalarTypeHandlerTest {
         assertRead(new BooleanTypeHandler(), "getBoolean", true, false, true);
         assertRead(new BigDecimalTypeHandler(), "getBigDecimal",
                 new BigDecimal("12.34"), false, new BigDecimal("12.34"));
+        assertRead(new BigIntegerTypeHandler(), "getBigDecimal",
+                new BigDecimal("12345678901234567890"), false,
+                new BigInteger("12345678901234567890"));
+        assertRead(new CharacterTypeHandler(), "getString", "A", false, 'A');
+        UUID uuid = UUID.fromString("123e4567-e89b-12d3-a456-426614174000");
+        assertRead(new UUIDTypeHandler(), "getObject", uuid, false, uuid);
         assertRead(new ObjectTypeHandler(), "getObject", Collections.singletonMap("key", "value"),
                 false, Collections.singletonMap("key", "value"));
         assertRead(new StringTypeHandler(), "getString", null, true, null);
@@ -48,6 +57,47 @@ class ScalarTypeHandlerTest {
         assertWrite(new DoubleTypeHandler(), 1.25D, "setDouble", 1, 1.25D);
         assertWrite(new FloatTypeHandler(), 2.5F, "setFloat", 1, 2.5F);
         assertWrite(new BooleanTypeHandler(), true, "setBoolean", 1, true);
+        assertWrite(new CharacterTypeHandler(), 'A', "setString", 1, "A");
+        assertWrite(new BigIntegerTypeHandler(), new BigInteger("12345678901234567890"),
+                "setBigDecimal", 1, new BigDecimal("12345678901234567890"));
+        UUID uuid = UUID.fromString("123e4567-e89b-12d3-a456-426614174000");
+        assertWrite(new UUIDTypeHandler(), uuid, "setObject", 1, uuid);
+    }
+
+    @Test
+    void boxedByteArraysAreConvertedWithoutUnsafeGenericCasts() throws Exception {
+        RecordingStatement statement = new RecordingStatement();
+        BoxedByteArrayTypeHandler handler = new BoxedByteArrayTypeHandler();
+
+        handler.setParam(
+                statement.proxy(),
+                1,
+                new Byte[]{1, 2, 3},
+                Types.BLOB
+        );
+
+        assertEquals("setBytes", statement.lastMethod);
+        assertArrayEquals(
+                new byte[]{1, 2, 3},
+                (byte[]) statement.lastArguments().get(1)
+        );
+        assertThrows(
+                SQLException.class,
+                () -> handler.setParam(
+                        statement.proxy(),
+                        1,
+                        new Byte[]{1, null},
+                        Types.BLOB
+                )
+        );
+        assertArrayEquals(
+                new Byte[]{4, 5},
+                handler.getResult(
+                        resultSet("getBytes", new byte[]{4, 5}, false),
+                        1,
+                        Types.BLOB
+                )
+        );
     }
 
     @Test
@@ -65,12 +115,12 @@ class ScalarTypeHandlerTest {
         assertEquals(Arrays.<Object>asList(4, Types.OTHER), statement.lastArguments());
     }
 
-    private <T> void assertRead(
-            TypeHandler<T> handler,
+    private void assertRead(
+            TypeHandler<?> handler,
             String getter,
-            T returned,
+            Object returned,
             boolean wasNull,
-            T expected
+            Object expected
     ) throws Exception {
         ResultSet resultSet = resultSet(getter, returned, wasNull);
         assertEquals(expected, handler.getResult(resultSet, 1, Types.OTHER));
@@ -128,6 +178,9 @@ class ScalarTypeHandlerTest {
         return null;
     }
 
+    /**
+     * 记录 PreparedStatement 最后一次调用方法及参数的测试代理。
+     */
     private static class RecordingStatement {
         private String lastMethod;
         private List<Object> lastArguments;

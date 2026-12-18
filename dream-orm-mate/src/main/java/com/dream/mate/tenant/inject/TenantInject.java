@@ -18,6 +18,11 @@ public class TenantInject implements Inject {
     }
 
     @Override
+    public int order() {
+        return 20;
+    }
+
+    @Override
     public void inject(MethodInfo methodInfo) {
         Configuration configuration = methodInfo.getConfiguration();
         InvokerFactory invokerFactory = configuration.getInvokerFactory();

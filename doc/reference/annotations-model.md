@@ -43,7 +43,7 @@ private Integer createTime;   // create_time
 
 ::: warning
 - 表类字段**必须**标注 `@Column` 才会被注册为表字段（`DefaultTableFactory` 遇到无注解字段直接返回 `null`）。
-- `@Column` **没有** `typeHandler` 属性，类型处理器由 `TypeHandlerFactory` 按字段类型选择。
+- `@Column` **没有** `typeHandler` 属性，类型处理器由 `TypeHandlerFactory` 按字段类型选择，内置映射与自定义方式见[类型处理器](/reference/type-handler)。
 :::
 
 ## @Value

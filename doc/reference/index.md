@@ -1,13 +1,18 @@
 ---
-description: "注解手册、内置 @函数与配置项速查表总览。"
+description: "SQL 语法、方言矩阵、SQL 函数、注解手册与配置项速查表总览。"
 ---
 
 # 参考手册
 
-需要查某个注解属性、某个 `@函数` 的参数形式，或者某个配置项时来这里。
+需要查 MySQL 风格语法、目标方言边界、SQL 函数映射、注解属性、`@函数` 参数或配置项时来这里。
 
 | 页面 | 内容 |
 | --- | --- |
+| [MySQL 风格 SQL 兼容](/reference/sql-compatibility) | 查询、DML、表达式、JSON、锁、`LOAD DATA`、`SELECT INTO` 与当前边界 |
+| [方言兼容矩阵](/reference/dialect-matrix) | MySQL、SQLite、PostgreSQL、Oracle、SQL Server、达梦、ClickHouse、Doris、StarRocks 与时序方言的功能边界 |
+| [SQL 函数参考](/reference/sql-functions) | 专门函数节点、常用方言映射、JSON/全文函数与通用函数透传 |
+| [类型处理器](/reference/type-handler) | 内置 Java/JDBC 类型、NULL 绑定、日期时间、数组编码与自定义处理器 |
+| [全量注解索引](/reference/annotations-index) | 全部公开注解、所属包、用途与详细页面入口 |
 | [表与视图注解](/reference/annotations-model) | `@Table` / `@View` / `@Id` / `@Column` / `@Value` / `@Fetch` |
 | [Mapper 接口注解](/reference/annotations-mapper) | `@Mapper` / `@Sql` / `@Param` / `@Provider` / `@PageQuery` / `@Processor` |
 | [条件与排序](/reference/conditions) | `@Conditional` / `@Sort` 与 15 个内置条件类 |
@@ -15,12 +20,12 @@ description: "注解手册、内置 @函数与配置项速查表总览。"
 | [内置 @函数](/reference/functions) | 13 个 `@函数` 的实现、参数形式与注意事项 |
 | [配置项总表](/reference/config) | 全部 9 个 `dream.*` 配置项与完整 YAML 示例 |
 
-## 最常见的三个「写错」
+## 当前类名与入口
 
 ```text
-@FlexAPT          → @EnableFlexAPT
-ToMYSQL           → ToMySQL
-@Column(typeHandler=...) → 不存在，用 TypeHandlerFactory
+@EnableFlexAPT  com.dream.flex.annotation.EnableFlexAPT
+ToMySQL         com.dream.antlr.sql.ToMySQL
+TypeHandler     由 TypeHandlerFactory 按字段类型选择
 ```
 
-完整对照见[最佳实践与常见问题](/question/)。
+完整排错见[最佳实践与常见问题](/question/)。

@@ -4,6 +4,10 @@ import com.dream.antlr.config.ExprInfo;
 import com.dream.antlr.config.ExprType;
 import com.dream.antlr.util.ExprUtil;
 
+/**
+ * SQL 字符读取与词法分析器。
+ * 把原始 SQL 切分为带位置信息的 {@link ExprInfo}，并处理注释、字面量、多字符运算符和前瞻读取。
+ */
 public class ExprReader extends StringReader {
     private ExprInfo lastInfo;
 
@@ -29,7 +33,14 @@ public class ExprReader extends StringReader {
                 lastInfo = pushNumber();
                 break;
             case 38:
-                lastInfo = new ExprInfo(ExprType.BITAND, "&", getStart(), getEnd());
+                mark();
+                c = read();
+                if (c == 38) {
+                    lastInfo = new ExprInfo(ExprType.AND, "&&", getStart(), getEnd());
+                } else {
+                    reset();
+                    lastInfo = new ExprInfo(ExprType.BITAND, "&", getStart(), getEnd());
+                }
                 break;
             case 39:
                 reset();
@@ -108,7 +119,7 @@ public class ExprReader extends StringReader {
                     lastInfo = new ExprInfo(ExprType.NEQ, "<>", getStart(), getEnd());
                 } else {
                     reset();
-                    lastInfo = new ExprInfo(ExprType.ERR, "!", getStart(), getEnd());
+                    lastInfo = new ExprInfo(ExprType.NOT, "!", getStart(), getEnd());
                 }
                 break;
             case 37:
@@ -137,7 +148,51 @@ public class ExprReader extends StringReader {
                 lastInfo = new ExprInfo(ExprType.DOT, ".", getStart(), getEnd());
                 break;
             case 47:
-                lastInfo = new ExprInfo(ExprType.DIVIDE, "/", getStart(), getEnd());
+                int slashStart = getStart();
+                mark();
+                c = read();
+                if (c == 42) {
+                    StringBuilder raw = new StringBuilder("/*");
+                    boolean closed = false;
+                    while ((c = read()) != -1) {
+                        raw.append((char) c);
+                        if (c == 42 && value() == 47) {
+                            read();
+                            raw.append('/');
+                            closed = true;
+                            break;
+                        }
+                    }
+                    if (!closed) {
+                        lastInfo = new ExprInfo(
+                                ExprType.ERR,
+                                raw.toString(),
+                                slashStart,
+                                getEnd()
+                        );
+                    } else if (raw.length() > 2
+                            && (raw.charAt(2) == '+'
+                            || raw.charAt(2) == '!')) {
+                        // 优化器提示和 MySQL 版本注释必须保留，不能当作普通块注释丢弃。
+                        lastInfo = new ExprInfo(
+                                ExprType.HINT,
+                                raw.toString(),
+                                slashStart,
+                                getEnd()
+                        );
+                    } else {
+                        // 普通块注释直接跳过并继续读取下一个 token。
+                        lastInfo = push();
+                    }
+                } else {
+                    reset();
+                    lastInfo = new ExprInfo(
+                            ExprType.DIVIDE,
+                            "/",
+                            slashStart,
+                            slashStart + 1
+                    );
+                }
                 break;
             case 44:
                 lastInfo = new ExprInfo(ExprType.COMMA, ",", getStart(), getEnd());
@@ -153,7 +208,17 @@ public class ExprReader extends StringReader {
                         lastInfo = new ExprInfo(ExprType.LLM, "<<", getStart(), getEnd());
                         break;
                     case 61:
-                        lastInfo = new ExprInfo(ExprType.LEQ, "<=", getStart(), getEnd());
+                        if (value() == 62) {
+                            read();
+                            lastInfo = new ExprInfo(
+                                    ExprType.NULL_SAFE_EQ,
+                                    "<=>",
+                                    getStart(),
+                                    getEnd()
+                            );
+                        } else {
+                            lastInfo = new ExprInfo(ExprType.LEQ, "<=", getStart(), getEnd());
+                        }
                         break;
                     case 62:
                         lastInfo = new ExprInfo(ExprType.NEQ, "<>", getStart(), getEnd());
@@ -197,7 +262,14 @@ public class ExprReader extends StringReader {
                 lastInfo = pushSingleMark();
                 break;
             case 124:
-                lastInfo = new ExprInfo(ExprType.BITOR, "|", getStart(), getEnd());
+                mark();
+                c = read();
+                if (c == 124) {
+                    lastInfo = new ExprInfo(ExprType.OR, "||", getStart(), getEnd());
+                } else {
+                    reset();
+                    lastInfo = new ExprInfo(ExprType.BITOR, "|", getStart(), getEnd());
+                }
                 break;
             case -1: {
                 // 文件结束符：StringReader.read() 到达末尾时不更新 start，
@@ -230,6 +302,7 @@ public class ExprReader extends StringReader {
 
     private ExprInfo pushLetter() {
         mark();
+        int tokenStart = getStart();
         int count = 0;
         int c;
         while ((c = read()) != -1 && (ExprUtil.isLetter(c) || ExprUtil.isNumber(c))) {
@@ -242,6 +315,16 @@ public class ExprReader extends StringReader {
         char[] chars = new char[count];
         int len = read(chars, 0, count);
         String info = new String(chars, 0, len);
+        // X'..'、B'..'、N'..' 以及 _charset'..' 是带前缀的单个 MySQL 字面量。
+        if (c == 39 && isStringIntroducer(info)) {
+            ExprInfo string = pushStr();
+            return new ExprInfo(
+                    ExprType.LITERAL,
+                    info + "'" + string.getInfo() + "'",
+                    tokenStart,
+                    string.getEnd()
+            );
+        }
         ExprType exprType = ExprUtil.getExprTypeInLetter(info);
         if (!ExprUtil.isLBrace(c) && !ExprUtil.isKeyWord(exprType) && ExprUtil.isFunction(exprType)) {
             exprType = ExprType.LETTER;
@@ -301,10 +384,29 @@ public class ExprReader extends StringReader {
 
     private ExprInfo pushNumber() {
         mark();
+        int tokenStart = getStart();
         int c;
         int count = 0;
         while ((c = read()) != -1 && (ExprUtil.isNumber(c) || ExprUtil.isDot(c))) {
             count++;
+        }
+        // 只有前缀为单个 0 时才按 0x.../0b... 解析十六进制或二进制字面量。
+        if (count == 1 && (c == 120 || c == 88 || c == 98 || c == 66)) {
+            boolean hex = c == 120 || c == 88;
+            int total = count + 1;
+            while ((c = read()) != -1
+                    && (hex ? isHexDigit(c) : c == 48 || c == 49)) {
+                total++;
+            }
+            reset();
+            char[] literalChars = new char[total];
+            int literalLen = read(literalChars, 0, total);
+            return new ExprInfo(
+                    ExprType.LITERAL,
+                    new String(literalChars, 0, literalLen),
+                    tokenStart,
+                    getEnd()
+            );
         }
         if (ExprUtil.isLetter(c)) {
             reset();
@@ -318,31 +420,59 @@ public class ExprReader extends StringReader {
 
     }
 
+    private boolean isStringIntroducer(String info) {
+        return "X".equalsIgnoreCase(info)
+                || "B".equalsIgnoreCase(info)
+                || "N".equalsIgnoreCase(info)
+                || (info.startsWith("_") && info.length() > 1);
+    }
+
+    private boolean isHexDigit(int c) {
+        return c >= 48 && c <= 57
+                || c >= 65 && c <= 70
+                || c >= 97 && c <= 102;
+    }
+
     private ExprInfo pushComment() {
         mark();
-        if (read() == 45) {
-            if (read() == 45) {
-                if (read() == 32) {
-                    int count = 3;
-                    int c = read();
-                    while (c != -1 && c != 10) {
-                        c = read();
-                        count++;
-                    }
-                    reset();
-                    char[] chars = new char[count];
-                    int len = read(chars, 0, count);
-                    String comment = new String(chars, 0, len);
-                    return new ExprInfo(ExprType.COMMENT, comment, getStart(), getEnd());
-                }
+        read();
+        int second = read();
+        // 当前只把带空格的 "-- " 识别为注释，避免把连续减号误判为注释。
+        if (second == 45 && value() == 32) {
+            read();
+            int count = 3;
+            int c = read();
+            while (c != -1 && c != 10) {
+                c = read();
+                count++;
             }
             reset();
-            read();
-            return new ExprInfo(ExprType.SUB, "-", getStart(), getEnd());
-        } else {
-            reset();
-            return push();
+            char[] chars = new char[count];
+            int len = read(chars, 0, count);
+            String comment = new String(chars, 0, len);
+            return new ExprInfo(ExprType.COMMENT, comment, getStart(), getEnd());
         }
+        if (second == 62) {
+            // '->>' 必须先于 '->' 识别，避免 JSON 运算符被拆成两个 token。
+            if (value() == 62) {
+                read();
+                return new ExprInfo(
+                        ExprType.JSON_UNQUOTE_ARROW,
+                        "->>",
+                        getStart(),
+                        getEnd()
+                );
+            }
+            return new ExprInfo(
+                    ExprType.JSON_ARROW,
+                    "->",
+                    getStart(),
+                    getEnd()
+            );
+        }
+        reset();
+        read();
+        return new ExprInfo(ExprType.SUB, "-", getStart(), getEnd());
     }
 
     public ExprInfo getLastInfo() {

@@ -18,6 +18,11 @@ public class VersionInject implements Inject {
     }
 
     @Override
+    public int order() {
+        return 40;
+    }
+
+    @Override
     public void inject(MethodInfo methodInfo) {
         InvokerFactory invokerFactory = methodInfo.getConfiguration().getInvokerFactory();
         if (invokerFactory.getInvoker(VersionInvoker.FUNCTION) == null) {
@@ -34,7 +39,15 @@ public class VersionInject implements Inject {
         statement.setStatement(invokerStatement);
     }
 
-    public VersionHandler getLogicHandler() {
+    public VersionHandler getVersionHandler() {
         return versionHandler;
+    }
+
+    /**
+     * @deprecated 使用 {@link #getVersionHandler()}。
+     */
+    @Deprecated
+    public VersionHandler getLogicHandler() {
+        return getVersionHandler();
     }
 }

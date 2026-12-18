@@ -1,7 +1,8 @@
 package com.dream.antlr.config;
 
 /**
- * 单词类型
+ * SQL 词法与语法解析使用的 token 类型枚举。
+ * 枚举关键字、运算符、函数名及专用字面量，供词法器分类和解析器分发使用。
  */
 public enum ExprType {
     INT,
@@ -26,6 +27,7 @@ public enum ExprType {
     HAVING,
     LIMIT,
     LIKE,
+    REGEXP,
     INTO,
     VALUES,
     LEFT,
@@ -47,6 +49,8 @@ public enum ExprType {
     COMMA,
     INTERVAL,
     UNION,
+    INTERSECT,
+    EXCEPT,
     ALL,
     FOR,
     NOWAIT,
@@ -168,7 +172,9 @@ public enum ExprType {
     NULL,
     EXISTS,
     BETWEEN,
+    NULL_SAFE_EQ,
     AND,
+    XOR,
     OR,
     EQ,
     IN,
@@ -198,5 +204,26 @@ public enum ExprType {
     TO_CHAR,
     TO_NUMBER,
     TO_DATE,
-    TO_TIMESTAMP
+    TO_TIMESTAMP,
+    JSON_EXTRACT,
+    JSON_UNQUOTE,
+    JSON_OBJECT,
+    JSON_ARRAY,
+    JSON_ARRAYAGG,
+    JSON_VALUE,
+    JSON_ARROW,
+    JSON_UNQUOTE_ARROW,
+    USING,
+    WINDOW,
+    MATCH,
+    AGAINST,
+    HINT,
+    BINARY,
+    COLLATE,
+    LATERAL,
+    ESCAPE,
+    SOUNDS,
+    MEMBER,
+    LITERAL,
+    LOCK
 }

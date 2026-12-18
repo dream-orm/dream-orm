@@ -7,7 +7,9 @@ import com.dream.antlr.invoker.AbstractInvoker;
 import com.dream.antlr.invoker.Invoker;
 import com.dream.antlr.smt.InvokerStatement;
 import com.dream.antlr.sql.ToSQL;
+import com.dream.mate.permission.handler.PermissionDeleteHandler;
 import com.dream.mate.permission.handler.PermissionQueryHandler;
+import com.dream.mate.permission.handler.PermissionUpdateHandler;
 import com.dream.mate.permission.inject.PermissionHandler;
 import com.dream.system.config.MethodInfo;
 
@@ -35,7 +37,11 @@ public class PermissionInjectInvoker extends AbstractInvoker {
 
     @Override
     protected Handler[] handler() {
-        return new Handler[]{new PermissionQueryHandler(this)};
+        return new Handler[]{
+                new PermissionQueryHandler(this),
+                new PermissionUpdateHandler(this),
+                new PermissionDeleteHandler(this)
+        };
     }
 
     public boolean isPermissionInject(Assist assist, String table) {

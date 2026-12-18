@@ -16,6 +16,10 @@ import java.util.List;
 import java.util.Map;
 
 
+/**
+ * SQL 表扫描调用器。
+ * 聚合查询、插入、更新、删除和 LOAD DATA 的扫描结果，形成统一命令类型与表访问信息。
+ */
 public class ScanInvoker extends AbstractInvoker {
 
     public static final String FUNCTION = "scan";
@@ -28,6 +32,8 @@ public class ScanInvoker extends AbstractInvoker {
 
     private final DeleteScanHandler deleteScanHandler;
 
+    private final LoadDataScanHandler loadDataScanHandler;
+
     private final InvokerScanHandler invokerScanHandler;
 
     private final ScanInfo scanInfo = new ScanInfo();
@@ -37,6 +43,7 @@ public class ScanInvoker extends AbstractInvoker {
         insertScanHandler = new InsertScanHandler(scanInfo);
         updateScanHandler = new UpdateScanHandler(scanInfo);
         deleteScanHandler = new DeleteScanHandler(scanInfo);
+        loadDataScanHandler = new LoadDataScanHandler(scanInfo);
         invokerScanHandler = new InvokerScanHandler(scanInfo);
     }
 
@@ -76,7 +83,7 @@ public class ScanInvoker extends AbstractInvoker {
 
     @Override
     public Handler[] handler() {
-        return new Handler[]{queryScanHandler, insertScanHandler, updateScanHandler, deleteScanHandler, invokerScanHandler};
+        return new Handler[]{queryScanHandler, insertScanHandler, updateScanHandler, deleteScanHandler, loadDataScanHandler, invokerScanHandler};
     }
 
     public ScanInfo getScanInfo() {
@@ -88,6 +95,10 @@ public class ScanInvoker extends AbstractInvoker {
         return FUNCTION;
     }
 
+    /**
+     * 单次 SQL 扫描结果。
+     * 汇总命令类型、涉及表、调用器参数以及可缓存的最终 SQL。
+     */
     public static class ScanInfo {
         private final Map<String, TableScanInfo> tableScanInfoMap = new LowHashMap<>();
         private final List<InvokerStatement> invokerStatementList = new ArrayList<>();
@@ -135,6 +146,10 @@ public class ScanInvoker extends AbstractInvoker {
         }
     }
 
+    /**
+     * 单个表引用信息。
+     * 保存数据库、真实表名、有效别名及是否为主表的标记。
+     */
     public static class TableScanInfo {
         private final String database;
         private final String table;

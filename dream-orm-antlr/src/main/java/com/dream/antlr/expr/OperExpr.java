@@ -10,10 +10,25 @@ import com.dream.antlr.smt.OperStatement;
 import com.dream.antlr.smt.Statement;
 
 /**
- * 运算语法解析器
+ * 运算符优先级解析器。
+ * 按优先级解析算术、取模、位运算、DIV 和 JSON 路径提取运算符。
  */
 public class OperExpr extends TreeExpr {
-    public static final ExprType[] OPER = {ExprType.ADD, ExprType.SUB, ExprType.STAR, ExprType.DIVIDE, ExprType.MOD, ExprType.LLM, ExprType.RRM, ExprType.BITAND, ExprType.BITOR, ExprType.BITXOR};
+    public static final ExprType[] OPER = {
+            ExprType.ADD,
+            ExprType.SUB,
+            ExprType.STAR,
+            ExprType.DIVIDE,
+            ExprType.DIV,
+            ExprType.MOD,
+            ExprType.LLM,
+            ExprType.RRM,
+            ExprType.BITAND,
+            ExprType.BITOR,
+            ExprType.BITXOR,
+            ExprType.JSON_ARROW,
+            ExprType.JSON_UNQUOTE_ARROW
+    };
     private CompareExpr compareExpr;
 
     public OperExpr(ExprReader exprReader, MyFunctionFactory myFunctionFactory) {
@@ -89,10 +104,52 @@ public class OperExpr extends TreeExpr {
     }
 
     @Override
+    protected Statement exprDiv(ExprInfo exprInfo) throws AntlrException {
+        push();
+        exprTree(new OperStatement.DIVStatement());
+        setExprTypes(
+                ExprType.SUB,
+                ExprType.JSON_ARROW,
+                ExprType.JSON_UNQUOTE_ARROW,
+                ExprType.LBRACE,
+                ExprType.HELP
+        );
+        return expr();
+    }
+
+    @Override
     protected Statement exprMod(ExprInfo exprInfo) throws AntlrException {
         push();
         exprTree(new OperStatement.MODStatement());
         setExprTypes(ExprType.LBRACE, ExprType.HELP);
+        return expr();
+    }
+
+    @Override
+    protected Statement exprJsonArrow(ExprInfo exprInfo) throws AntlrException {
+        push();
+        exprTree(new OperStatement.JsonExtractOperatorStatement());
+        setExprTypes(
+                ExprType.SUB,
+                ExprType.JSON_ARROW,
+                ExprType.JSON_UNQUOTE_ARROW,
+                ExprType.LBRACE,
+                ExprType.HELP
+        );
+        return expr();
+    }
+
+    @Override
+    protected Statement exprJsonUnquoteArrow(ExprInfo exprInfo) throws AntlrException {
+        push();
+        exprTree(new OperStatement.JsonUnquoteOperatorStatement());
+        setExprTypes(
+                ExprType.SUB,
+                ExprType.JSON_ARROW,
+                ExprType.JSON_UNQUOTE_ARROW,
+                ExprType.LBRACE,
+                ExprType.HELP
+        );
         return expr();
     }
 

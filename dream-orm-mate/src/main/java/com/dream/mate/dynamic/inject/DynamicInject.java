@@ -17,6 +17,11 @@ public class DynamicInject implements Inject {
     }
 
     @Override
+    public int order() {
+        return 100;
+    }
+
+    @Override
     public void inject(MethodInfo methodInfo) {
         InvokerFactory invokerFactory = methodInfo.getConfiguration().getInvokerFactory();
         if (invokerFactory.getInvoker(DynamicInvoker.FUNCTION) == null) {

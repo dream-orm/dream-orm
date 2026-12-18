@@ -9,7 +9,8 @@ import com.dream.antlr.read.ExprReader;
 import com.dream.antlr.smt.*;
 
 /**
- * 函数语法解析器
+ * SQL 函数调用解析器。
+ * 根据函数 token 分发到对应 FunctionStatement，并统一解析参数、计算函数及其可选修饰符。
  */
 public class FunctionExpr extends SqlExpr {
 
@@ -814,6 +815,57 @@ public class FunctionExpr extends SqlExpr {
         return expr();
     }
 
+    @Override
+    protected Statement exprJsonExtract(ExprInfo exprInfo) throws AntlrException {
+        FunctionStatement func = new FunctionStatement.JsonExtractStatement();
+        functionStatement = new FunctionParamExpr(exprReader, func, myFunctionFactory).expr();
+        setExprTypes(ExprType.NIL);
+        return expr();
+    }
+
+    @Override
+    protected Statement exprJsonUnquote(ExprInfo exprInfo) throws AntlrException {
+        FunctionStatement func = new FunctionStatement.JsonUnquoteStatement();
+        functionStatement = new FunctionParamExpr(exprReader, func, myFunctionFactory).expr();
+        setExprTypes(ExprType.NIL);
+        return expr();
+    }
+
+    @Override
+    protected Statement exprJsonObject(ExprInfo exprInfo) throws AntlrException {
+        FunctionStatement func = new FunctionStatement.JsonObjectStatement();
+        functionStatement = new FunctionParamExpr(exprReader, func, myFunctionFactory).expr();
+        setExprTypes(ExprType.NIL);
+        return expr();
+    }
+
+    @Override
+    protected Statement exprJsonArray(ExprInfo exprInfo) throws AntlrException {
+        FunctionStatement func = new FunctionStatement.JsonArrayStatement();
+        functionStatement = new FunctionParamExpr(exprReader, func, myFunctionFactory).expr();
+        setExprTypes(ExprType.NIL);
+        return expr();
+    }
+
+    @Override
+    protected Statement exprJsonArrayAgg(ExprInfo exprInfo) throws AntlrException {
+        FunctionStatement func = new FunctionStatement.JsonArrayAggStatement();
+        functionStatement = new FunctionParamExpr(exprReader, func, myFunctionFactory).expr();
+        setExprTypes(ExprType.NIL);
+        return expr();
+    }
+
+    @Override
+    protected Statement exprJsonValue(ExprInfo exprInfo) throws AntlrException {
+        functionStatement = new JsonValueExpr(exprReader, myFunctionFactory).expr();
+        setExprTypes(ExprType.NIL);
+        return expr();
+    }
+
+    /**
+     * 函数参数列表解析器。
+     * 解析逗号分隔的表达式并写入对应 FunctionStatement。
+     */
     public static class FunctionParamExpr extends HelperExpr {
         private final FunctionStatement func;
 
@@ -866,6 +918,9 @@ public class FunctionExpr extends SqlExpr {
             return expr();
         }
 
+        /**
+         * 函数参数前的 DISTINCT/ALL 修饰符解析器。
+         */
         public static class DistinctAllExpr extends HelperExpr {
             private final ListColumnStatement listColumnStatement = new ListColumnStatement(" ");
 
@@ -907,6 +962,10 @@ public class FunctionExpr extends SqlExpr {
             }
         }
 
+        /**
+         * CONVERT 函数参数解析器。
+         * 区分目标类型转换和 MySQL CONVERT(expr USING charset) 两种形式。
+         */
         public static class ConvertExpr extends HelperExpr {
             private ConvertTypeStatement convertTypeStatement;
             private Statement statement;
@@ -1015,11 +1074,33 @@ public class FunctionExpr extends SqlExpr {
             @Override
             protected Statement exprHelp(Statement statement) throws AntlrException {
                 this.statement = statement;
-                setExprTypes(ExprType.COMMA);
+                setExprTypes(ExprType.COMMA, ExprType.USING);
+                return expr();
+            }
+
+            @Override
+            protected Statement exprUsing(ExprInfo exprInfo) throws AntlrException {
+                push();
+                ExprInfo characterSet = exprReader.getLastInfo();
+                if (characterSet == null
+                        || (characterSet.getExprType() != ExprType.LETTER
+                        && characterSet.getExprType() != ExprType.SINGLE_MARK)) {
+                    throw new AntlrException("CONVERT USING之后需要字符集名称");
+                }
+                push();
+                convertTypeStatement = new ConvertTypeStatement.UsingConvertStatement(
+                        statement,
+                        characterSet.getInfo()
+                );
+                setExprTypes(ExprType.NIL);
                 return expr();
             }
         }
 
+        /**
+         * CAST 函数参数解析器。
+         * 解析源表达式和标准 SQL 类型，并额外支持 CAST(... AS JSON)。
+         */
         public static class CastExpr extends HelperExpr {
             private CastTypeStatement castTypeStatement;
             private Statement statement;
@@ -1035,7 +1116,19 @@ public class FunctionExpr extends SqlExpr {
             @Override
             protected Statement exprAs(ExprInfo exprInfo) throws AntlrException {
                 push();
-                setExprTypes(ExprType.CHAR, ExprType.SIGNED, ExprType.UNSIGNED, ExprType.FLOAT, ExprType.DOUBLE, ExprType.DATE, ExprType.TIME, ExprType.DATETIME, ExprType.DECIMAL);
+                setExprTypes(ExprType.CHAR, ExprType.SIGNED, ExprType.UNSIGNED, ExprType.FLOAT, ExprType.DOUBLE, ExprType.DATE, ExprType.TIME, ExprType.DATETIME, ExprType.DECIMAL, ExprType.LETTER);
+                return expr();
+            }
+
+            @Override
+            protected Statement exprLetter(ExprInfo exprInfo) throws AntlrException {
+                // JSON 不是普通 SQL 类型关键字，只在 CAST(... AS JSON) 中按单独类型处理。
+                if (!"JSON".equalsIgnoreCase(exprInfo.getInfo())) {
+                    throw new AntlrException("CAST不支持类型：" + exprInfo.getInfo());
+                }
+                castTypeStatement = new CastTypeStatement.JsonCastStatement(statement);
+                push();
+                setExprTypes(ExprType.NIL);
                 return expr();
             }
 
@@ -1133,6 +1226,9 @@ public class FunctionExpr extends SqlExpr {
             }
         }
 
+        /**
+         * GROUP_CONCAT 参数、排序和分隔符解析器。
+         */
         public static class GroupConcatExpr extends HelperExpr {
             private FunctionStatement.GroupConcatStatement groupConcatStatement;
 
@@ -1192,6 +1288,9 @@ public class FunctionExpr extends SqlExpr {
             }
         }
 
+        /**
+         * EXTRACT(unit FROM expr) 单位与源表达式解析器。
+         */
         public static class ExtractExpr extends HelperExpr {
             private FunctionStatement.ExtractStatement extractStatement;
 
@@ -1289,6 +1388,10 @@ public class FunctionExpr extends SqlExpr {
         }
     }
 
+    /**
+     * 普通函数名和参数列表解析器。
+     * 为没有专用语法节点的函数生成通用 FunctionStatement。
+     */
     public static class MyFunctionExpr extends HelperExpr {
         private MyFunctionStatement myFunctionStatement;
 

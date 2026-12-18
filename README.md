@@ -25,7 +25,7 @@
 
 ## 核心能力
 
-- **SQL 方言翻译**：以 MySQL 语法描述查询，统一转换为 PostgreSQL、Oracle、SQL Server、达梦、ClickHouse、IoTDB 或 TDengine 方言。
+- **SQL 方言翻译**：以 MySQL 语法描述查询，统一转换为 SQLite、PostgreSQL、Oracle、SQL Server、达梦、ClickHouse、Doris、StarRocks、IoTDB 或 TDengine 方言。
 - **统一 SQL 执行链路**：Mapper、模板、Flex 链式 API 与原生 JDBC 共用 SQL 解析、参数绑定、执行、映射和事务能力。
 - **轻量内核**：核心解析、模板和系统模块不依赖 Spring、MyBatis 等第三方运行时库，容器能力由独立 starter 提供。
 - **多种开发方式**：支持 `@Mapper` 接口、`TemplateMapper`、编译期生成的链式字段 API，以及 `JdbcMapper` 原生 SQL。
@@ -58,7 +58,7 @@ Spring Boot 项目引入 starter：
 <dependency>
     <groupId>io.github.dream-orm</groupId>
     <artifactId>dream-orm-spring-boot-starter</artifactId>
-    <version>1.4.3</version>
+    <version>1.5.0</version>
 </dependency>
 ```
 
@@ -68,7 +68,7 @@ Solon 项目使用：
 <dependency>
     <groupId>io.github.dream-orm</groupId>
     <artifactId>dream-orm-solon-plugin</artifactId>
-    <version>1.4.3</version>
+    <version>1.5.0</version>
 </dependency>
 ```
 
@@ -98,7 +98,7 @@ public class DemoApplication {
 }
 ```
 
-`@EnableFlexAPT` 的完整类名是 `com.dream.flex.annotation.EnableFlexAPT`，旧名称 `@FlexAPT` 已不存在。
+`@EnableFlexAPT` 的完整类名是 `com.dream.flex.annotation.EnableFlexAPT`。
 
 ### 2. DreamConfig
 
@@ -231,6 +231,76 @@ List<String> selectNames(@Param("age") int age);
 
 同一段 MySQL 风格语法会在 PostgreSQL、Oracle、SQL Server 等目标方言中生成对应函数、标识符引用和分页语句。
 
+## MySQL 风格 SQL 兼容
+
+解析器会把 MySQL 风格 SQL 转换为明确 AST，再由目标方言重新渲染；不会通过字符串替换拼接 SQL。
+
+- **插入与 UPSERT**：支持 `LOW_PRIORITY` / `DELAYED` / `HIGH_PRIORITY`、`IGNORE`、可选 `INTO`、`VALUE` 别名、`INSERT ... SET`、`INSERT ... SELECT`、`VALUES(column)`、MySQL 8 行别名（包括 `SET ... AS row_alias`）以及 `ON DUPLICATE KEY UPDATE`；`REPLACE` 支持可选 `INTO`、优先级修饰符、`PARTITION`、`SET`、`VALUE` 和 `SELECT`。
+- **查询结构**：支持 `WITH RECURSIVE` 和 CTE 列清单、`TABLE table ORDER BY ... LIMIT ...` 简写、`DISTINCTROW` 与 `HIGH_PRIORITY` / `STRAIGHT_JOIN` / `SQL_*` 查询修饰符、`STRAIGHT_JOIN` 表连接符、命名窗口及窗口继承 `WINDOW w2 AS (w1 ...)`、`GROUP BY ... WITH ROLLUP`、`MATCH(...) AGAINST(...)` 全文检索、`CONVERT(expr USING charset)` 以及 `DEFAULT` 值。
+- **现代查询与表函数**：支持 `INTERSECT` / `EXCEPT`（含 `ALL`）、`LATERAL` 派生表和结构化 `JSON_TABLE(... COLUMNS(... NESTED PATH ...))`，包括列级 `CHARACTER SET` / `COLLATE`、`EXISTS PATH`、`ON EMPTY` 与 `ON ERROR`；同时支持 `JSON_VALUE(... RETURNING ... ON EMPTY/ERROR)` 和带分区、别名列清单的派生表。
+- **表达式与提示**：支持 MySQL 十六进制/位/字符集引导字面量、`LIKE ... ESCAPE`、`NOT BETWEEN`、`NOT REGEXP`、`SOUNDS LIKE`、`MEMBER OF`、行值比较、量词比较 `ANY` / `SOME` / `ALL`、组合 `INTERVAL` 单位、`BINARY expr`、`expr COLLATE collation`、MySQL optimizer hints `/*+ ... */` 与版本化注释 `/*! ... */`；普通 `/* ... */` 块注释会在解析时安全忽略。
+- **窗口函数**：支持 `PARTITION BY`、`ORDER BY` 以及完整的 `ROWS` / `RANGE` / `GROUPS` 帧、`BETWEEN ... AND ...`、`UNBOUNDED`、`CURRENT ROW` 和绑定参数偏移量。
+- **更新与删除**：支持 `LOW_PRIORITY` / `IGNORE` / `QUICK`、表分区选择、多表 `UPDATE ... JOIN ... SET`、`UPDATE ... ORDER BY ... LIMIT`、单表 `DELETE ... ORDER BY ... LIMIT`，以及 `DELETE targets FROM ...`、`DELETE FROM targets USING ...`。
+- **批量导入与查询导出**：支持 `LOAD DATA [LOW_PRIORITY | CONCURRENT] [LOCAL] INFILE`、`REPLACE` / `IGNORE`、导入分区、`CHARACTER SET`、`FIELDS` / `LINES` 格式、`IGNORE ... LINES/ROWS`、列清单和 `SET`；`SELECT ... INTO` 支持用户变量、`OUTFILE`、`DUMPFILE` 及导出格式选项。
+- **MySQL 运算符**：支持 `DIV`、`<=>`、`REGEXP` / `RLIKE`、`XOR`、`&&`、`||`、一元 `!`，以及 JSON 路径运算符 `->`、`->>` 和 `CAST(... AS JSON)`。
+- **查询锁**：支持 `FOR SHARE`、旧式 `LOCK IN SHARE MODE`、`FOR UPDATE OF table`、`NOWAIT` 和 `SKIP LOCKED`。
+- **JSON 函数**：支持 `JSON_EXTRACT`、`JSON_UNQUOTE`、`JSON_OBJECT`、`JSON_ARRAY`、`JSON_ARRAYAGG`、`JSON_VALUE`，字符串 JSON Path 会完整保留。
+- **方言边界**：MySQL 专有 UPSERT、`LOAD DATA`、`SELECT INTO`、分区选择、查询修饰符和 `STRAIGHT_JOIN` 只输出到 MySQL 方言；其他方言会在无法保持语义时明确报错。`GROUPS` 窗口帧由 PostgreSQL 和 SQLite 支持，`JSON_OBJECT` / `JSON_ARRAY` / `JSON_ARRAYAGG` 会翻译为对应方言函数。
+
+例如：
+
+```sql
+INSERT INTO `account`(`id`,`name`,`age`)
+VALUES(@?(id),@?(name),@?(age))
+ON DUPLICATE KEY UPDATE
+  `name`=VALUES(`name`),
+  `age`=`age`+1;
+
+SELECT SUM(`amount`) OVER(
+  PARTITION BY `dept_id`
+  ORDER BY `created_at`
+  ROWS BETWEEN 6 PRECEDING AND CURRENT ROW
+)
+FROM `account`;
+
+UPDATE `account` AS `a`
+JOIN `profile` AS `p` ON `a`.`id`=`p`.`account_id`
+SET `a`.`name`=@?(name),`p`.`bio`=@?(bio)
+WHERE `a`.`id`=@?(id)
+ORDER BY `a`.`id`
+LIMIT 1;
+
+SELECT `payload`->>'$.user.name'
+FROM `account`
+WHERE `id`=@?(id)
+FOR UPDATE OF `account` SKIP LOCKED;
+
+WITH RECURSIVE cte(n) AS (
+  SELECT 1
+  UNION ALL
+  SELECT n+1 FROM cte WHERE n<3
+)
+SELECT n FROM cte;
+
+SELECT `id` FROM `article`
+WHERE MATCH(`title`,`body`) AGAINST(@?(keyword) IN BOOLEAN MODE);
+
+SELECT `id` FROM `left_table`
+EXCEPT
+SELECT `id` FROM `right_table`;
+
+SELECT `jt`.`id`
+FROM `account` AS `a`,
+JSON_TABLE(
+  `a`.`payload`, '$[*]' COLUMNS(
+    `id` INT PATH '$.id',
+    NESTED PATH '$.items[*]' COLUMNS(
+      `item` VARCHAR(32) PATH '$.item'
+    )
+  )
+) AS `jt`;
+```
+
 ## 无容器接入
 
 不使用 Spring 或 Solon 时，可以直接使用 `DefaultDriveFactory`：
@@ -293,6 +363,13 @@ mvn -Pspring-boot-4 -pl dream-orm-tests -am \
 - [框架概览](doc/guide/index.md)
 - [快速开始](doc/guide/quick-start.md)
 - [集成方式](doc/guide/integration.md)
+- [测试指南](doc/guide/testing.md)
+- [组合场景](doc/guide/scenarios.md)
+- [性能与压测](doc/guide/benchmark.md)
+- [MySQL 风格 SQL 兼容](doc/reference/sql-compatibility.md)
+- [方言兼容矩阵](doc/reference/dialect-matrix.md)
+- [SQL 函数参考](doc/reference/sql-functions.md)
+- [全量注解索引](doc/reference/annotations-index.md)
 - [链式操作](doc/usage/flex.md)
 - [模板操作](doc/usage/template.md)
 - [原生 JDBC](doc/usage/jdbc.md)

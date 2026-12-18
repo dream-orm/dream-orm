@@ -104,6 +104,8 @@ public class DreamConfig {
 
 启动链路已由 `dream-orm-tests` 中的 `SpringBootStarterSmokeTest` 覆盖：默认使用 Spring Boot 2.7，`-Pspring-boot-3` 使用 JDK 17 和 Spring Boot 3.2，`-Pspring-boot-4` 使用 JDK 17 和 Spring Boot 4.2，执行同一套 `DreamConfig + H2 + Mapper + Spring 事务` 场景。
 
+测试结构与命令见 [测试指南](/guide/testing)，组合使用多租户、逻辑删除、事务和缓存见 [组合场景](/guide/scenarios)。
+
 ### Mapper 接口
 
 `mapperPackages` 扫描到的 `@Mapper` 接口会被注册为 Bean，可直接注入：

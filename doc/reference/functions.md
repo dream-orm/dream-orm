@@ -4,7 +4,9 @@ description: "13 个内置 @函数的实现、参数形式与注意事项，含 
 
 # 内置 @函数
 
-`@函数` 在 SQL 编译阶段展开，由 `DefaultInvokerFactory` 注册，源码中共 **13 个**。旧文档只列了 9 个，遗漏了 `@between`、`@limit`、`@offset` 与内部函数 `@scan`。
+`@函数` 在 SQL 编译阶段展开，由 `DefaultInvokerFactory` 注册，源码中共 **13 个**，包括 `@between`、`@limit`、`@offset` 与内部函数 `@scan`。
+
+本页介绍的是框架 `@函数`。数据库普通函数及其方言映射见 [SQL 函数参考](/reference/sql-functions)。
 
 | 函数 | 实现类（`com.dream.system.antlr.invoker`） | 参数形式 | 说明 |
 | --- | --- | --- | --- |
@@ -54,10 +56,16 @@ insert into account @insertMap(account, map)
 
 ## 扩展函数库
 
-自定义 @函数可通过 `dream.myFunctionFactory` 指定 `MyFunctionFactory` 实现类，或注册同类型 Bean 覆盖 `DefaultMyFunctionFactory`。链式函数库见 [链式操作](/usage/flex)。
+两种扩展入口不要混淆：
+
+- 自定义 SQL 函数节点：通过 `dream.myFunctionFactory` 指定 `MyFunctionFactory` 实现类，或注册同类型 Bean 覆盖 `DefaultMyFunctionFactory`；
+- 自定义 `@函数`：通过 `InvokerFactory.addInvoker(function, supplier)` 注册新的 `Invoker`。
+
+SQL 函数与方言映射见 [SQL 函数参考](/reference/sql-functions)，链式函数库见 [链式操作](/usage/flex)。
 
 ## 相关
 
 - [Mapper 接口操作](/usage/mapper)
 - [分页](/core/page)
+- [SQL 函数参考](/reference/sql-functions)
 - [方言与 SQL 翻译](/core/dialect)

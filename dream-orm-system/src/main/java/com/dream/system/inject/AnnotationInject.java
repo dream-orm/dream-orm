@@ -7,6 +7,12 @@ import java.lang.annotation.Annotation;
 import java.lang.reflect.Method;
 
 public class AnnotationInject implements Inject {
+
+    @Override
+    public int order() {
+        return 10;
+    }
+
     @Override
     public void inject(MethodInfo methodInfo) {
         Method method = methodInfo.getMethod();

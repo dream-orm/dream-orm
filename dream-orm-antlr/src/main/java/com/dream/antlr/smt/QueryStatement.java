@@ -1,11 +1,17 @@
 package com.dream.antlr.smt;
 
+/**
+ * SELECT 查询语句 AST。
+ * 汇总 SELECT、INTO、FROM、WHERE、GROUP、HAVING、WINDOW、ORDER、LIMIT、集合运算和锁定子句。
+ */
 public class QueryStatement extends Statement {
     private SelectStatement selectStatement;
+    private SelectIntoStatement selectIntoStatement;
     private FromStatement fromStatement;
     private WhereStatement whereStatement;
     private GroupStatement groupStatement;
     private HavingStatement havingStatement;
+    private WindowStatement windowStatement;
     private OrderStatement orderStatement;
     private LimitStatement limitStatement;
     private UnionStatement unionStatement;
@@ -17,6 +23,14 @@ public class QueryStatement extends Statement {
 
     public void setSelectStatement(SelectStatement selectStatement) {
         this.selectStatement = selectStatement;
+    }
+
+    public SelectIntoStatement getSelectIntoStatement() {
+        return selectIntoStatement;
+    }
+
+    public void setSelectIntoStatement(SelectIntoStatement selectIntoStatement) {
+        this.selectIntoStatement = selectIntoStatement;
     }
 
     public FromStatement getFromStatement() {
@@ -49,6 +63,14 @@ public class QueryStatement extends Statement {
 
     public void setHavingStatement(HavingStatement havingStatement) {
         this.havingStatement = havingStatement;
+    }
+
+    public WindowStatement getWindowStatement() {
+        return windowStatement;
+    }
+
+    public void setWindowStatement(WindowStatement windowStatement) {
+        this.windowStatement = windowStatement;
     }
 
     public OrderStatement getOrderStatement() {
@@ -85,17 +107,19 @@ public class QueryStatement extends Statement {
 
     @Override
     protected Boolean isNeedInnerCache() {
-        return isNeedInnerCache(selectStatement, fromStatement, whereStatement, groupStatement, havingStatement, orderStatement, limitStatement, unionStatement, forUpdateStatement);
+        return isNeedInnerCache(selectStatement, selectIntoStatement, fromStatement, whereStatement, groupStatement, havingStatement, windowStatement, orderStatement, limitStatement, unionStatement, forUpdateStatement);
     }
 
     @Override
     public QueryStatement clone() {
         QueryStatement queryStatement = (QueryStatement) super.clone();
         queryStatement.setSelectStatement((SelectStatement) clone(selectStatement));
+        queryStatement.setSelectIntoStatement((SelectIntoStatement) clone(selectIntoStatement));
         queryStatement.setFromStatement((FromStatement) clone(fromStatement));
         queryStatement.setWhereStatement((WhereStatement) clone(whereStatement));
         queryStatement.setGroupStatement((GroupStatement) clone(groupStatement));
         queryStatement.setHavingStatement((HavingStatement) clone(havingStatement));
+        queryStatement.setWindowStatement((WindowStatement) clone(windowStatement));
         queryStatement.setOrderStatement((OrderStatement) clone(orderStatement));
         queryStatement.setLimitStatement((LimitStatement) clone(limitStatement));
         queryStatement.setUnionStatement((UnionStatement) clone(unionStatement));

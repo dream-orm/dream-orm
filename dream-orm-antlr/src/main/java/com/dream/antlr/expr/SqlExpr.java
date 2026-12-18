@@ -12,7 +12,8 @@ import com.dream.antlr.util.ExprUtil;
 import java.util.*;
 
 /**
- * 翻译顶级抽象语法解析类
+ * 语法表达式解析基类。
+ * 根据当前可接受的 ExprType 集合分发表达式节点，并提供子句解析器的统一遍历框架。
  */
 public abstract class SqlExpr {
     //单词读取流
@@ -92,6 +93,18 @@ public abstract class SqlExpr {
                 break;
             case LIKE:
                 statement = exprLike(exprInfo);
+                break;
+            case SOUNDS:
+                statement = exprSounds(exprInfo);
+                break;
+            case MEMBER:
+                statement = exprMember(exprInfo);
+                break;
+            case ESCAPE:
+                statement = exprEscape(exprInfo);
+                break;
+            case REGEXP:
+                statement = exprRegExp(exprInfo);
                 break;
             case BETWEEN:
                 statement = exprBetween(exprInfo);
@@ -435,6 +448,12 @@ public abstract class SqlExpr {
             case UNION:
                 statement = exprUnion(exprInfo);
                 break;
+            case INTERSECT:
+                statement = exprIntersect(exprInfo);
+                break;
+            case EXCEPT:
+                statement = exprExcept(exprInfo);
+                break;
             case FOR:
                 statement = exprFor(exprInfo);
                 break;
@@ -480,6 +499,9 @@ public abstract class SqlExpr {
             case AND:
                 statement = exprAnd(exprInfo);
                 break;
+            case XOR:
+                statement = exprXor(exprInfo);
+                break;
             case BITAND://&
                 statement = exprBitAnd(exprInfo);
                 break;
@@ -494,6 +516,9 @@ public abstract class SqlExpr {
                 break;
             case EQ:
                 statement = exprEq(exprInfo);
+                break;
+            case NULL_SAFE_EQ:
+                statement = exprNullSafeEq(exprInfo);
                 break;
             case IS:
                 statement = exprIs(exprInfo);
@@ -570,8 +595,17 @@ public abstract class SqlExpr {
             case DIVIDE:
                 statement = exprDivide(exprInfo);
                 break;
+            case DIV:
+                statement = exprDiv(exprInfo);
+                break;
             case MOD:
                 statement = exprMod(exprInfo);
+                break;
+            case JSON_ARROW:
+                statement = exprJsonArrow(exprInfo);
+                break;
+            case JSON_UNQUOTE_ARROW:
+                statement = exprJsonUnquoteArrow(exprInfo);
                 break;
             case INSERT:
                 statement = exprInsert(exprInfo);
@@ -581,6 +615,21 @@ public abstract class SqlExpr {
                 break;
             case VALUES:
                 statement = exprValues(exprInfo);
+                break;
+            case BINARY:
+                statement = exprBinary(exprInfo);
+                break;
+            case COLLATE:
+                statement = exprCollate(exprInfo);
+                break;
+            case LATERAL:
+                statement = exprLateral(exprInfo);
+                break;
+            case LITERAL:
+                statement = exprLiteral(exprInfo);
+                break;
+            case LOCK:
+                statement = exprLock(exprInfo);
                 break;
             case DELETE:
                 statement = exprDelete(exprInfo);
@@ -621,6 +670,33 @@ public abstract class SqlExpr {
             case TO_TIMESTAMP:
                 statement = exprToTimeStamp(exprInfo);
                 break;
+            case JSON_EXTRACT:
+                statement = exprJsonExtract(exprInfo);
+                break;
+            case JSON_UNQUOTE:
+                statement = exprJsonUnquote(exprInfo);
+                break;
+            case JSON_OBJECT:
+                statement = exprJsonObject(exprInfo);
+                break;
+            case JSON_ARRAY:
+                statement = exprJsonArray(exprInfo);
+                break;
+            case JSON_ARRAYAGG:
+                statement = exprJsonArrayAgg(exprInfo);
+                break;
+            case JSON_VALUE:
+                statement = exprJsonValue(exprInfo);
+                break;
+            case MATCH:
+                statement = exprMatch(exprInfo);
+                break;
+            case WINDOW:
+                statement = exprWindow(exprInfo);
+                break;
+            case USING:
+                statement = exprUsing(exprInfo);
+                break;
             case ACC:
                 statement = exprAcc(exprInfo);
                 break;
@@ -640,6 +716,14 @@ public abstract class SqlExpr {
     }
 
     protected Statement exprUnion(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprIntersect(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprExcept(ExprInfo exprInfo) throws AntlrException {
         return exprKeyWord(exprInfo);
     }
 
@@ -765,6 +849,22 @@ public abstract class SqlExpr {
 
     protected Statement exprLike(ExprInfo exprInfo) throws AntlrException {
         return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprSounds(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprMember(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprEscape(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprRegExp(ExprInfo exprInfo) throws AntlrException {
+        return exprOper(exprInfo);
     }
 
     protected Statement exprAcc(ExprInfo exprInfo) throws AntlrException {
@@ -1051,6 +1151,18 @@ public abstract class SqlExpr {
         return exprFunction(exprInfo);
     }
 
+    protected Statement exprDiv(ExprInfo exprInfo) throws AntlrException {
+        return exprOper(exprInfo);
+    }
+
+    protected Statement exprJsonArrow(ExprInfo exprInfo) throws AntlrException {
+        return exprOper(exprInfo);
+    }
+
+    protected Statement exprJsonUnquoteArrow(ExprInfo exprInfo) throws AntlrException {
+        return exprOper(exprInfo);
+    }
+
     protected Statement exprMin(ExprInfo exprInfo) throws AntlrException {
         return exprFunction(exprInfo);
     }
@@ -1264,7 +1376,15 @@ public abstract class SqlExpr {
         return exprOper(exprInfo);
     }
 
+    protected Statement exprNullSafeEq(ExprInfo exprInfo) throws AntlrException {
+        return exprOper(exprInfo);
+    }
+
     protected Statement exprOr(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprXor(ExprInfo exprInfo) throws AntlrException {
         return exprKeyWord(exprInfo);
     }
 
@@ -1478,6 +1598,62 @@ public abstract class SqlExpr {
 
     protected Statement exprToTimeStamp(ExprInfo exprInfo) throws AntlrException {
         return exprFunction(exprInfo);
+    }
+
+    protected Statement exprJsonExtract(ExprInfo exprInfo) throws AntlrException {
+        return exprFunction(exprInfo);
+    }
+
+    protected Statement exprJsonUnquote(ExprInfo exprInfo) throws AntlrException {
+        return exprFunction(exprInfo);
+    }
+
+    protected Statement exprJsonObject(ExprInfo exprInfo) throws AntlrException {
+        return exprFunction(exprInfo);
+    }
+
+    protected Statement exprJsonArray(ExprInfo exprInfo) throws AntlrException {
+        return exprFunction(exprInfo);
+    }
+
+    protected Statement exprJsonArrayAgg(ExprInfo exprInfo) throws AntlrException {
+        return exprFunction(exprInfo);
+    }
+
+    protected Statement exprJsonValue(ExprInfo exprInfo) throws AntlrException {
+        return exprFunction(exprInfo);
+    }
+
+    protected Statement exprMatch(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprBinary(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprCollate(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprLateral(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprLiteral(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprLock(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprWindow(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprUsing(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
     }
 
     protected abstract Statement nil();

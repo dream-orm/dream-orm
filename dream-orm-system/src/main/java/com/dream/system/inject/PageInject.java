@@ -12,10 +12,16 @@ import com.dream.system.config.MethodInfo;
 import com.dream.util.common.ObjectUtil;
 
 public class PageInject implements Inject {
+
     private final boolean offset;
 
     public PageInject(boolean offset) {
         this.offset = offset;
+    }
+
+    @Override
+    public int order() {
+        return 1000;
     }
 
     @Override

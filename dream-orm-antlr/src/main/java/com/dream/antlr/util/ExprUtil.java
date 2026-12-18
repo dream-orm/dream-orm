@@ -7,6 +7,10 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
 
+/**
+ * SQL 表达式解析工具。
+ * 提供字符分类、token 到 {@link ExprType} 的映射、关键字判断和函数识别能力。
+ */
 public class ExprUtil {
     private static final Set<ExprType> keywordSet = new HashSet<>(Arrays.asList(Constant.KEYWORD));
     private static final Set<ExprType> functionSet = new HashSet<>(Arrays.asList(Constant.FUNCTION));
@@ -331,6 +335,10 @@ public class ExprUtil {
                 return ExprType.OFFSET;
             case 80895663:
                 return ExprType.UNION;
+            case -1005357825:
+                return ExprType.INTERSECT;
+            case 2058746137:
+                return ExprType.EXCEPT;
             case 69801:
                 return ExprType.FOR;
             case -1986278730:
@@ -361,6 +369,45 @@ public class ExprUtil {
                 return ExprType.TO_DATE;
             case -914382798:
                 return ExprType.TO_TIMESTAMP;
+            case 2022804490:
+                return ExprType.JSON_EXTRACT;
+            case -1245964532:
+                return ExprType.JSON_UNQUOTE;
+            case -777463178:
+                return ExprType.JSON_OBJECT;
+            case -2115734494:
+                return ExprType.JSON_ARRAY;
+            case -1201177217:
+                return ExprType.JSON_ARRAYAGG;
+            case -2096852166:
+                return ExprType.JSON_VALUE;
+            case 87099:
+                return ExprType.XOR;
+            case -1881469687:
+            case 78065385:
+                return ExprType.REGEXP;
+            case 81044580:
+                return ExprType.USING;
+            case -1734422544:
+                return ExprType.WINDOW;
+            case 73130405:
+                return ExprType.MATCH;
+            case -346851935:
+                return ExprType.AGAINST;
+            case 1959329793:
+                return ExprType.BINARY;
+            case 1667424262:
+                return ExprType.COLLATE;
+            case 671410071:
+                return ExprType.LATERAL;
+            case 2054124673:
+                return ExprType.ESCAPE;
+            case -1843180220:
+                return ExprType.SOUNDS;
+            case -2024440166:
+                return ExprType.MEMBER;
+            case 2342187:
+                return ExprType.LOCK;
             default:
                 return ExprType.LETTER;
         }

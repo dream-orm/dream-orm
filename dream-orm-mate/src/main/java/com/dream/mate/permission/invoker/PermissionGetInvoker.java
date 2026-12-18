@@ -31,6 +31,16 @@ public class PermissionGetInvoker extends AbstractInvoker {
         Statement[] columnList = ((ListColumnStatement) invokerStatement.getParamStatement()).getColumnList();
         String table = ((SymbolStatement.LetterStatement) columnList[0]).getValue();
         String alias = ((SymbolStatement.LetterStatement) columnList[1]).getValue();
-        return permissionHandler.getPermission(table, alias, toSQL);
+        String permission = permissionHandler.getPermission(
+                table,
+                alias,
+                toSQL
+        );
+        if (permission == null || permission.trim().isEmpty()) {
+            throw new AntlrException(
+                    "表" + table + "的数据权限条件不能为空"
+            );
+        }
+        return permission;
     }
 }

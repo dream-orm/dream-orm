@@ -4,12 +4,19 @@ import com.dream.antlr.config.Assist;
 import com.dream.antlr.exception.AntlrException;
 import com.dream.antlr.handler.AbstractHandler;
 import com.dream.antlr.handler.Handler;
+import com.dream.antlr.invoker.Invoker;
 import com.dream.antlr.smt.*;
 import com.dream.antlr.sql.ToNativeSQL;
 import com.dream.antlr.sql.ToSQL;
 import com.dream.system.antlr.invoker.ScanInvoker;
 
+import java.util.List;
 
+
+/**
+ * SELECT 查询表扫描处理器。
+ * 在 SQL 渲染前收集 FROM、JOIN、子查询和派生表信息，并支持从复杂表节点解析真实表名与别名。
+ */
 public class QueryScanHandler extends AbstractHandler {
     private final FromScanHandler fromScanHandler = new FromScanHandler(this);
     private final JoinScanHandler joinScanHandler = new JoinScanHandler(this);
@@ -18,6 +25,35 @@ public class QueryScanHandler extends AbstractHandler {
 
     public QueryScanHandler(ScanInvoker.ScanInfo scanInfo) {
         this.scanInfo = scanInfo;
+    }
+
+    @Override
+    protected Statement handlerBefore(
+            Statement statement,
+            Assist assist,
+            ToSQL toSQL,
+            List<Invoker> invokerList,
+            int life
+    ) throws AntlrException {
+        // SELECT 列表中的 @*() 需要先知道 FROM/JOIN 对应的表信息。
+        // 查询按 SELECT、FROM 顺序渲染，因此在此预扫描当前查询直接引用的表。
+        FromStatement fromStatement =
+                ((QueryStatement) statement).getFromStatement();
+        if (fromStatement != null) {
+            scanStatement(fromStatement.getMainTable(), true);
+            if (fromStatement.getJoinList() instanceof ListColumnStatement) {
+                for (Statement join : ((ListColumnStatement) fromStatement.getJoinList())
+                        .getColumnList()) {
+                    if (join instanceof JoinStatement) {
+                        scanStatement(
+                                ((JoinStatement) join).getJoinTable(),
+                                false
+                        );
+                    }
+                }
+            }
+        }
+        return statement;
     }
 
     @Override
@@ -48,6 +84,9 @@ public class QueryScanHandler extends AbstractHandler {
                     ? ((SymbolStatement) aliasNode).getValue()
                     : toSQL.toStr(aliasNode, null, null);
         }
+        while (statement instanceof TablePartitionStatement) {
+            statement = ((TablePartitionStatement) statement).getTable();
+        }
         if (statement instanceof ListColumnStatement) {
             Statement[] columnList = ((ListColumnStatement) statement).getColumnList();
             database = ((SymbolStatement) columnList[columnList.length - 2]).getValue();
@@ -68,6 +107,10 @@ public class QueryScanHandler extends AbstractHandler {
         }
     }
 
+    /**
+     * FROM 主表扫描处理器。
+     * 将 FROM 中直接引用的主表作为查询主表加入扫描结果。
+     */
     static class FromScanHandler extends AbstractHandler {
         private final QueryScanHandler queryScanHandler;
 
@@ -88,6 +131,10 @@ public class QueryScanHandler extends AbstractHandler {
         }
     }
 
+    /**
+     * JOIN 表扫描处理器。
+     * 将连接右侧引用的表作为非主表加入扫描结果。
+     */
     static class JoinScanHandler extends AbstractHandler {
         QueryScanHandler queryScanHandler;
 

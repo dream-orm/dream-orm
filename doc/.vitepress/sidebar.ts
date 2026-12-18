@@ -12,12 +12,16 @@ const sidebar: DefaultTheme.Sidebar = {
             ['框架概览', '/guide/'],
             ['快速开始', '/guide/quick-start'],
             ['架构与执行链路', '/guide/architecture'],
-            ['集成方式', '/guide/integration']
+            ['集成方式', '/guide/integration'],
+            ['测试指南', '/guide/testing']
         ]),
         group('了解能力', [
             ['支持的数据库', '/guide/database'],
+            ['方言兼容矩阵', '/reference/dialect-matrix'],
+            ['MySQL 风格 SQL', '/reference/sql-compatibility'],
+            ['组合场景', '/guide/scenarios'],
             ['功能对比', '/guide/comparison'],
-            ['性能对比', '/guide/benchmark'],
+            ['性能与压测', '/guide/benchmark'],
             ['交流群', '/guide/exchange']
         ])
     ],
@@ -70,8 +74,15 @@ const sidebar: DefaultTheme.Sidebar = {
         group('插件与治理', [['全部插件', '/plugin/']])
     ],
     '/reference/': [
+        group('SQL 参考', [
+            ['MySQL 风格 SQL', '/reference/sql-compatibility'],
+            ['方言兼容矩阵', '/reference/dialect-matrix'],
+            ['SQL 函数参考', '/reference/sql-functions'],
+            ['类型处理器', '/reference/type-handler']
+        ]),
         group('注解手册', [
             ['参考手册总览', '/reference/'],
+            ['全量注解索引', '/reference/annotations-index'],
             ['表与视图注解', '/reference/annotations-model'],
             ['Mapper 接口注解', '/reference/annotations-mapper'],
             ['条件与排序', '/reference/conditions'],
@@ -80,7 +91,7 @@ const sidebar: DefaultTheme.Sidebar = {
         group('速查表', [
             ['内置 @函数', '/reference/functions'],
             ['配置项总表', '/reference/config'],
-            ['方言类清单', '/core/dialect'],
+            ['方言类清单', '/guide/database'],
             ['常见问题', '/question/']
         ])
     ],
@@ -102,7 +113,8 @@ const sidebar: DefaultTheme.Sidebar = {
             ['框架概览', '/guide/'],
             ['快速开始', '/guide/quick-start'],
             ['架构与执行链路', '/guide/architecture'],
-            ['集成方式', '/guide/integration']
+            ['集成方式', '/guide/integration'],
+            ['测试指南', '/guide/testing']
         ])
     ]
 }

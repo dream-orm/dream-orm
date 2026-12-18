@@ -17,6 +17,12 @@ import java.util.Map;
  * 行为注入
  */
 public class ActionInject implements Inject {
+
+    @Override
+    public int order() {
+        return 0;
+    }
+
     @Override
     public void inject(MethodInfo methodInfo) {
         Class colType = methodInfo.getColType();

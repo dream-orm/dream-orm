@@ -16,6 +16,11 @@ public class TransformInject implements Inject {
     }
 
     @Override
+    public int order() {
+        return 60;
+    }
+
+    @Override
     public void inject(MethodInfo methodInfo) {
         InvokerFactory invokerFactory = methodInfo.getConfiguration().getInvokerFactory();
         if (invokerFactory.getInvoker(TransformInvoker.FUNCTION) == null) {

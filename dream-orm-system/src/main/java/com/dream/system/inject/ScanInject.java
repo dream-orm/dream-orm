@@ -9,6 +9,12 @@ import com.dream.system.antlr.invoker.ScanInvoker;
 import com.dream.system.config.MethodInfo;
 
 public class ScanInject implements Inject {
+
+    @Override
+    public int order() {
+        return 1100;
+    }
+
     @Override
     public void inject(MethodInfo methodInfo) {
         InvokerFactory invokerFactory = methodInfo.getConfiguration().getInvokerFactory();

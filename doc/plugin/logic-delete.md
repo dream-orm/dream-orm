@@ -4,7 +4,7 @@ description: "LogicInject 的真实 Handler 签名、delete 改 update 的实现
 
 # 逻辑删除
 
-开启后：查询自动追加未删除条件，`delete` 语句被改写成 `update`（把删除标识置为删除值）。
+开启后：查询和更新自动追加未删除条件，`delete` 语句被改写成单表 `update`（把删除标识置为删除值）。
 
 ## Handler 接口
 
@@ -85,6 +85,8 @@ deleteStatement.setActualStatement(updateStatement);
 ```
 
 也就是说，抽象树上的 `DeleteStatement` 被替换成了等价的 `UpdateStatement`，方言翻译器只看到更新语句。
+
+查询和更新会同时过滤主表与直接 JOIN 的逻辑删除表：主表条件写入 `WHERE`，显式 JOIN 写入 `ON`，逗号连接和无 `ON` 的 `CROSS JOIN` 写入 `WHERE`。多表 DELETE 无法等价改写为一条单表 UPDATE，因此会明确拒绝。
 
 ## 注意
 

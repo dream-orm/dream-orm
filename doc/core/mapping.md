@@ -32,8 +32,8 @@ if (ObjectUtil.isNull(column)) {
 
 `columnInfoMap` 同时以**属性名**和**列名**为 key 存同一列，所以按任一名称都能查到。
 
-::: warning 与旧文档不同
-早期资料写「表类里字段名与列名不同才需要 `@Column`，否则自动推导」——按 1.4.3 源码，**`@Column` 注解本身是必需的**，可省略的只是它的 `value`。
+::: warning 注解要求
+表类字段必须标注 `@Column`，可省略的只是它的 `value`。未标注 `@Column` 的字段不会注册为数据库列。
 :::
 
 ## 视图类 / 条件对象：按名字匹配
@@ -52,7 +52,8 @@ if (ObjectUtil.isNull(column)) {
 | `@Value` | **是**（作为常量/SQL 表达式列） | 编译 SQL 时 |
 | `@Fetch` | 否 | 结果集映射时逐行执行 |
 
-::: info 旧文档写「`@Value` / `@Fetch` 都不参与 `@*` 推导」，前半句与源码不符。`@Value("123")` 会真实出现在 select 列表里。
+::: info
+`@Value("123")` 会作为常量或 SQL 表达式列出现在 `@*` 推导出的 select 列表中；`@Fetch` 字段不参与列推导。
 :::
 
 ## 可以放心放业务字段
@@ -77,7 +78,7 @@ private Integer delFlag;
 
 ## 已删除的注解
 
-| 旧写法 | 现状 |
+| 已移除写法 | 状态 |
 | --- | --- |
 | `@Ignore` | v1.4.0 已删除，源码中不存在 |
 | `@EasyFetch` | v1.4.0 已删除 |
