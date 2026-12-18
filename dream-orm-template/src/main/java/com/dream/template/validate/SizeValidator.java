@@ -4,6 +4,9 @@ package com.dream.template.validate;
 import java.util.Collection;
 import java.util.Map;
 
+/**
+ * 集合大小校验器，检查 Collection 或 Map 的元素数量是否处于上下界。
+ */
 public class SizeValidator implements Validator<Object> {
     @Override
     public String validate(Object value, Map<String, Object> paramMap) {

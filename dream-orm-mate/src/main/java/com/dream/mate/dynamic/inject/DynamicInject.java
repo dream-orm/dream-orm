@@ -9,6 +9,10 @@ import com.dream.mate.dynamic.invoker.DynamicInvoker;
 import com.dream.system.config.MethodInfo;
 import com.dream.system.inject.Inject;
 
+/**
+ * 动态表名注入器。
+ * 在 MappedStatement 编译前为整棵 SQL AST 包裹动态表名 Invoker，并注册查询、写入和删除阶段使用的处理器。
+ */
 public class DynamicInject implements Inject {
     private DynamicHandler dynamicHandler;
 

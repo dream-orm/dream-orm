@@ -7,6 +7,10 @@ import com.dream.system.typehandler.util.TypeUtil;
 import java.math.BigDecimal;
 import java.sql.Types;
 
+/**
+ * {@link BigDecimal} 类型转换器注册包装。
+ * 提供 DECIMAL、NUMERIC 等 JDBC 类型查找键，并返回 {@link BigDecimalTypeHandler}。
+ */
 public class BigDecimalTypeHandlerWrapper implements TypeHandlerWrapper {
     @Override
     public TypeHandler<BigDecimal> getTypeHandler() {

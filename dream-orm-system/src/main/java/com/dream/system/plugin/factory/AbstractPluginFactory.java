@@ -7,6 +7,10 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
 
+/**
+ * 插件工厂公共基类。
+ * 以拦截器类型去重保存扩展点，并维持拦截器注册顺序逐层包装目标对象；具体代理技术由子类实现。
+ */
 public abstract class AbstractPluginFactory implements PluginFactory {
     private Map<Class, Interceptor> interceptorMap = new HashMap<>(4);
 

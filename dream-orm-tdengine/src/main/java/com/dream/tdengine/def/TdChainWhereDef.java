@@ -6,6 +6,10 @@ import com.dream.flex.def.WhereDef;
 import com.dream.flex.factory.FlexQueryFactory;
 import com.dream.flex.mapper.FlexMapper;
 
+/**
+ * TDengine 链式查询的 WHERE 阶段。
+ * 在普通过滤之后提供 PARTITION BY、INTERVAL、会话/状态窗口和 SLIMIT 等时序查询扩展入口。
+ */
 public class TdChainWhereDef extends AbstractTdChainQueryDef implements WhereDef<TdChainGroupByDef, TdChainHavingDef, TdChainOrderByDef, TdChainLimitDef, TdChainUnionDef, TdChainForUpdateDef, TdChainQueryDef> {
     public TdChainWhereDef(QueryStatement queryStatement, FlexQueryFactory flexQueryFactory, FlexMapper flexMapper) {
         super(queryStatement, flexQueryFactory, flexMapper);

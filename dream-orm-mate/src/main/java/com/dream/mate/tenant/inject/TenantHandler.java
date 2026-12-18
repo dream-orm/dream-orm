@@ -3,6 +3,10 @@ package com.dream.mate.tenant.inject;
 import com.dream.system.config.MethodInfo;
 import com.dream.system.table.TableInfo;
 
+/**
+ * 多租户策略回调。
+ * 默认通过目标表是否存在租户列来判定是否启用，并提供租户列名与当前请求的租户值。
+ */
 public interface TenantHandler {
     /**
      * 是否应用多租户

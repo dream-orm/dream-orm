@@ -6,6 +6,9 @@ import com.dream.util.reflection.factory.ObjectFactory;
 
 import java.util.concurrent.ConcurrentHashMap;
 
+/**
+ * {@link ConcurrentHashMap} 对象工厂选择器。
+ */
 public class ConcurrentHashMapObjectFactoryWrapper implements ObjectFactoryWrapper {
 
     @Override

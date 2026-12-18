@@ -8,6 +8,11 @@ import javax.sql.DataSource;
 import java.sql.Connection;
 import java.sql.SQLException;
 
+/**
+ * Spring JDBC 连接管理适配的事务实现。
+ * 通过 DataSourceUtils 加入已有 Spring 事务；仅在连接不受 Spring 事务托管且非自动提交时自行提交或回滚，
+ * 关闭时只把连接归还给 Spring 数据源资源管理器。
+ */
 public class SpringTransaction implements Transaction {
 
     private DataSource dataSource;

@@ -1,5 +1,9 @@
 package com.dream.antlr.smt;
 
+/**
+ * 二元条件表达式 AST。
+ * 保存左操作数、运算符与右操作数，并维护嵌套条件的父节点引用，便于动态条件处理器从子节点向上识别和裁剪。
+ */
 public class ConditionStatement extends Statement {
     protected ConditionStatement parentStatement;
     private Statement left;

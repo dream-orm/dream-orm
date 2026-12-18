@@ -26,6 +26,10 @@ import java.sql.SQLException;
 import java.sql.Types;
 import java.util.*;
 
+/**
+ * 默认结果集映射器。
+ * 支持标量、集合、单层 Bean、嵌套对象和关联集合映射，并在单次查询内复用重复主对象。
+ */
 public class DefaultResultSetHandler implements ResultSetHandler {
 
     @Override

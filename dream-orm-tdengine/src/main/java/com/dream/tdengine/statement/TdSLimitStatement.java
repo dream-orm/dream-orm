@@ -9,6 +9,10 @@ import com.dream.antlr.sql.ToSQL;
 
 import java.util.List;
 
+/**
+ * TDengine 结果集分页 AST。
+ * 根据 offset 模式分别渲染 {@code SLIMIT n,offset} 或 {@code SLIMIT n SOFFSET offset}。
+ */
 public class TdSLimitStatement extends MyFunctionStatement {
     private Statement first;
     private Statement second;

@@ -12,6 +12,10 @@ import com.dream.tdengine.statement.TdInsertStatement;
 
 import java.util.*;
 
+/**
+ * TDengine 链式插入的列声明阶段。
+ * 支持为子表指定 USING 超级表、TAGS 标签值，以及按列名或 Map 组织 VALUES 数据。
+ */
 public class TdChainInsertIntoColumnsDef extends AbstractTdChainInsertDef implements InsertIntoColumnsDef<TdChainInsertIntoValuesDef, TdChainInsertDef> {
     public TdChainInsertIntoColumnsDef(InsertStatement statement, FlexInsertFactory creatorFactory, FlexMapper flexMapper) {
         super(statement, creatorFactory, flexMapper);

@@ -1,5 +1,8 @@
 package com.dream.antlr.smt;
 
+/**
+ * WHERE 子句 AST，包装查询、更新或删除语句的过滤条件。
+ */
 public class WhereStatement extends Statement {
     private Statement statement;
 

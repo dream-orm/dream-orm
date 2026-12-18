@@ -7,6 +7,10 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
+/**
+ * 字段关联查询注解。
+ * 对查询结果的每一行执行指定 SQL，并把结果写入当前字段；{@code reuse=true} 时会复用按字段编译的查询结构。
+ */
 @Processor(FetchActionProcessor.class)
 @Retention(RetentionPolicy.RUNTIME)
 @Target(ElementType.FIELD)

@@ -10,6 +10,10 @@ import java.sql.ResultSet;
 import java.sql.ResultSetMetaData;
 import java.sql.SQLException;
 
+/**
+ * 单列标量行映射器。
+ * 从 ResultSet 第一列读取并转换为调用方指定的 Java 类型。
+ */
 public class SingleColumnRowMapping<T> implements RowMapping<T> {
     private TypeHandler typeHandler;
     private Class<T> javaType;

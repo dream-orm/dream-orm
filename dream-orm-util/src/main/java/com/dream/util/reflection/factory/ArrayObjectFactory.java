@@ -2,6 +2,10 @@ package com.dream.util.reflection.factory;
 
 import java.lang.reflect.Array;
 
+/**
+ * 数组类型对象工厂。
+ * 支持通过数字属性读取对应下标元素，超出范围返回 null；数组结构不可变，因此不支持通过属性写入。
+ */
 public class ArrayObjectFactory implements ObjectFactory {
     private Object target;
 

@@ -4,6 +4,9 @@ import com.dream.system.util.SystemUtil;
 
 import java.lang.reflect.Field;
 
+/**
+ * 非空条件，生成字段 IS NOT NULL 判断。
+ */
 public class NotNullCondition implements Condition {
 
     @Override

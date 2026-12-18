@@ -14,6 +14,10 @@ import com.dream.system.util.SystemUtil;
 
 import java.util.Collection;
 
+/**
+ * SELECT 操作基类。
+ * 统一构造查询列、目标表并设置结果集合/元素类型，具体 WHERE、排序和分页由子类扩展。
+ */
 public abstract class SelectMapper extends ValidateMapper {
 
     public SelectMapper(Session session) {

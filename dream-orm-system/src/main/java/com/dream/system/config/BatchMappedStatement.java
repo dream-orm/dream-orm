@@ -3,6 +3,10 @@ package com.dream.system.config;
 import java.util.*;
 import java.util.stream.Collectors;
 
+/**
+ * 批量映射语句。
+ * 作为批量 MappedStatement 的迭代器，按 batchSize 把内部语句列表切分为多批供 JDBC batch 执行。
+ */
 public class BatchMappedStatement extends MappedStatement implements Iterator<BatchMappedStatement> {
     protected List<MappedStatement> mappedStatementList;
     protected int batchSize = 1000;

@@ -3,6 +3,10 @@ package com.dream.flex.factory;
 import com.dream.antlr.smt.QueryStatement;
 import com.dream.flex.def.*;
 
+/**
+ * Flex 查询链的阶段工厂。
+ * 按 SQL 子句顺序声明全部节点创建方法；方言模块可通过返回自定义 Def 类型增加专有语法，同时复用 Flex 接口契约。
+ */
 public interface FlexQueryFactory
         <Select extends SelectDef<From, Where, GroupBy, Having, OrderBy, Limit, Union, ForUpdate, Query>,
                 From extends FromDef<Where, GroupBy, Having, OrderBy, Limit, Union, ForUpdate, Query>,

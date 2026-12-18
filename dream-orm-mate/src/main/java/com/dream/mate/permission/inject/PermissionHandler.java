@@ -3,6 +3,10 @@ package com.dream.mate.permission.inject;
 import com.dream.antlr.sql.ToSQL;
 import com.dream.system.config.MethodInfo;
 
+/**
+ * 数据权限策略回调。
+ * 针对具体 Mapper 方法和表判断是否启用权限过滤，并返回与当前数据库方言兼容的条件 SQL。
+ */
 public interface PermissionHandler {
 
     /**

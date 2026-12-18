@@ -1,5 +1,9 @@
 package com.dream.antlr.read;
 
+/**
+ * 递归下降解析器使用的轻量字符串游标。
+ * 在输入文本上维护读取、回退和当前区间位置，不复制子串；访问器面向同包子类，便于各 Expr 分层推进字符。
+ */
 public class StringReader {
     private final int length;
     protected String value;

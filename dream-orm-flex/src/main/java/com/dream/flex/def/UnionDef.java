@@ -2,6 +2,9 @@ package com.dream.flex.def;
 
 import com.dream.antlr.smt.UnionStatement;
 
+/**
+ * Flex 集合运算声明，用于追加 UNION 或 UNION ALL 子查询。
+ */
 public interface UnionDef<
         ForUpdate extends ForUpdateDef<Query>,
         Query extends QueryDef>

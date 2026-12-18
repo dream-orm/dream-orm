@@ -6,6 +6,10 @@ import com.dream.util.common.ObjectUtil;
 import java.lang.annotation.Annotation;
 import java.lang.reflect.Method;
 
+/**
+ * Mapper 方法注解注入器。
+ * 将方法上声明的自定义注解写入 MethodInfo，供后续编译和插件读取。
+ */
 public class AnnotationInject implements Inject {
 
     @Override

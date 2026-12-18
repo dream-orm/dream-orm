@@ -6,6 +6,10 @@ import com.dream.util.reflection.wrapper.CollectionObjectFactoryWrapper;
 import java.util.Collection;
 import java.util.List;
 
+/**
+ * 集合类型对象工厂。
+ * 属性写入按集合语义追加元素；读取数字属性时按 List 索引取元素，非数字属性返回集合本身。
+ */
 public class CollectionObjectFactory implements ObjectFactory {
 
     protected CollectionObjectFactoryWrapper factoryWrapper;

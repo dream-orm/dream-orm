@@ -13,6 +13,10 @@ import com.dream.antlr.sql.ToSQL;
 
 import java.util.List;
 
+/**
+ * 可扩展 SQL 函数 AST 基类。
+ * 为数据库专用函数提供自定义渲染入口，并默认按表达式列表解析函数参数，供方言构建扩展函数节点。
+ */
 public abstract class MyFunctionStatement extends FunctionStatement {
 
     @Override

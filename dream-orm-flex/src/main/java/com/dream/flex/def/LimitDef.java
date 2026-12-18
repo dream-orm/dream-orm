@@ -3,6 +3,9 @@ package com.dream.flex.def;
 import com.dream.antlr.smt.LimitStatement;
 import com.dream.flex.statement.TakeMarkInvokerStatement;
 
+/**
+ * Flex LIMIT 分页声明，可继续构建集合运算或查询锁定子句。
+ */
 public interface LimitDef<
         Union extends UnionDef<ForUpdate, Query>,
         ForUpdate extends ForUpdateDef<Query>,

@@ -12,6 +12,10 @@ import java.lang.reflect.Proxy;
 import java.util.*;
 import java.util.stream.Collectors;
 
+/**
+ * 基于 JDK 动态代理的插件工厂。
+ * 为每个原目标类型与拦截器组合缓存需要代理的接口和命中方法；只拦截声明了拦截方法的接口，其余方法原样转发。
+ */
 public class ProxyPluginFactory extends AbstractPluginFactory {
     Map<Integer, Interface> interfaceMap = new HashMap<>(4);
 
@@ -81,6 +85,9 @@ public class ProxyPluginFactory extends AbstractPluginFactory {
         });
     }
 
+    /**
+     * 缓存代理所需的接口集合以及交由此拦截器处理的方法集合。
+     */
     class Interface {
         private Class[] interfaces;
         private Set<Method> methods;

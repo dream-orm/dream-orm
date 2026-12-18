@@ -1,5 +1,9 @@
 package com.dream.antlr.smt;
 
+/**
+ * 井号前缀表达式的通用包装 AST。
+ * 保存单个子 Statement 并支持深克隆，作为专有或扩展语法的结构占位。
+ */
 public class SharpStatement extends Statement {
     protected Statement statement;
 

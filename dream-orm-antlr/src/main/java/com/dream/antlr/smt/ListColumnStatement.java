@@ -4,6 +4,10 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
+/**
+ * 有序列或参数表达式列表 AST。
+ * 由分隔符节点连接多个子 Statement，可用于 SELECT 列表、函数参数、VALUES 行以及条件分组列表。
+ */
 public class ListColumnStatement extends Statement {
     private SymbolStatement.LetterStatement cut;
     private List<Statement> columnList = new ArrayList<>(4);

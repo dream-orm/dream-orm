@@ -8,6 +8,10 @@ import com.dream.flex.def.defaults.DefaultUpdateColumnDef;
 import com.dream.flex.def.defaults.DefaultUpdateDef;
 import com.dream.flex.def.defaults.DefaultUpdateTable0Def;
 
+/**
+ * 默认 Flex 更新工厂。
+ * 使用标准节点串联目标表、SET 字段和最终更新语句。
+ */
 public class DefaultFlexUpdateFactory implements FlexUpdateFactory {
     @Override
     public UpdateTableDef newUpdateTableDef() {

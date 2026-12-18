@@ -6,6 +6,10 @@ import com.dream.system.typehandler.util.TypeUtil;
 
 import java.sql.Types;
 
+/**
+ * {@link Float} 类型转换器注册包装。
+ * 声明浮点与数值类 JDBC 类型注册键，并返回 {@link FloatTypeHandler}。
+ */
 public class FloatTypeHandlerWrapper implements TypeHandlerWrapper {
     @Override
     public TypeHandler<Float> getTypeHandler() {

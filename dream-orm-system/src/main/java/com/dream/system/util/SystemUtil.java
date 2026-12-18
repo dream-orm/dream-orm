@@ -12,6 +12,10 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.util.List;
 
+/**
+ * ORM 核心静态工具。
+ * 统一提供实体表名解析、字段忽略判断、列名驼峰转换、SQL 缓存键归一化、标识符引用以及参数化 INSERT AST 构建。
+ */
 public class SystemUtil {
     private static final TableUtil tableUtil = new TableUtil();
 

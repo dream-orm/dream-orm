@@ -8,6 +8,10 @@ import com.dream.util.common.ObjectUtil;
 
 import java.sql.SQLException;
 
+/**
+ * 监听器执行器。
+ * 在真实 SQL 执行前、成功返回后和异常时依次通知已注册 Listener。
+ */
 public class ListenerExecutor implements Executor {
     protected ListenerFactory listenerFactory;
     protected Executor nextExecutor;

@@ -4,6 +4,10 @@ import com.dream.antlr.smt.QueryStatement;
 import com.dream.flex.def.*;
 import com.dream.flex.def.defaults.DefaultQueryDef;
 
+/**
+ * 默认 Flex 查询工厂。
+ * 各个查询阶段都返回共享 AST 的 {@link DefaultQueryDef}，由通用 FlexMapper 完成编译和执行。
+ */
 public class DefaultFlexQueryFactory implements FlexQueryFactory {
 
     @Override

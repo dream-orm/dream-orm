@@ -18,6 +18,11 @@ import com.dream.tdengine.statement.TdWindowStatement;
 
 import java.util.List;
 
+/**
+ * TDengine 链式查询定义的公共基类。
+ * 复用 Flex 的查询执行入口，并补充 SLIMIT/SOFFSET、PARTITION BY、INTERVAL、SLIDING 以及 SESSION/STATE_WINDOW
+ * 等 TDengine 时序查询子句的 AST 构建能力。
+ */
 public abstract class AbstractTdChainQueryDef extends AbstractQueryDef implements QueryDef, TdChainQuery {
     protected FlexMapper flexMapper;
 

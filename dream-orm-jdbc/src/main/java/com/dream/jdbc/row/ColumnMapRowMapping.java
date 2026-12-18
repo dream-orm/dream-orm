@@ -14,6 +14,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * 列名 Map 行映射器。
+ * 将每列按 JDBC 标签写入 Map，并保留数据库驱动返回的原始对象类型。
+ */
 public class ColumnMapRowMapping implements RowMapping<Map<String, Object>> {
     private List<Column> columnList;
 

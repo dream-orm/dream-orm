@@ -8,6 +8,10 @@ import com.dream.antlr.util.AntlrUtil;
 import com.dream.system.antlr.invoker.ScanInvoker;
 import com.dream.system.config.MethodInfo;
 
+/**
+ * 表扫描注入器。
+ * 在每个 SQL 外层注册 ScanInvoker，用于提取命令类型、表访问集合、参数和最终 SQL。
+ */
 public class ScanInject implements Inject {
 
     @Override

@@ -7,6 +7,10 @@ import java.lang.reflect.Field;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 
+/**
+ * 结果集列映射配置。
+ * 保存列位置、列标签、来源表、TypeHandler、目标 Field 和 JDBC 类型，供结果映射器读取并赋值。
+ */
 public class MappedColumn {
     private int index;
     private int jdbcType;

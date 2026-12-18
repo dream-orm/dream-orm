@@ -5,6 +5,10 @@ import java.util.List;
 import java.util.Objects;
 import java.util.StringJoiner;
 
+/**
+ * 缓存键。
+ * 按加入顺序保存每个对象的增量摘要，支持 equals/hashCode、字符串化和浅层列表复制的 clone。
+ */
 public class CacheKey implements Cloneable {
 
 

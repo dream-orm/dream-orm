@@ -14,6 +14,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * 批量 INSERT 操作。
+ * 复用单条插入的字段解析和主键序列，将实体集合展开为多行写入语句。
+ */
 public class BatchInsertMapper extends InsertMapper {
     public BatchInsertMapper(Session session, SequenceWrapper sequence) {
         super(session, sequence);

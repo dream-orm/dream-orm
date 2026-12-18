@@ -11,6 +11,11 @@ import com.dream.system.antlr.invoker.MarkInvoker;
 
 import java.util.List;
 
+/**
+ * Flex 字面量参数登记 Invoker。
+ * 将链式 API 中传入的常量登记到 {@link MarkInvoker} 的参数列表，并在 SQL 中输出占位符 {@code ?}，
+ * 使 Flex 条件值与原生 PreparedStatement 参数绑定保持一致。
+ */
 public class TakeMarkInvoker extends AbstractInvoker {
     public static final String FUNCTION = "dream_flex_take_mark";
 

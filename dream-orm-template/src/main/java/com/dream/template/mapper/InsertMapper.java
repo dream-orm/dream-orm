@@ -28,6 +28,10 @@ import java.sql.Types;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * 单条 INSERT 操作。
+ * 依据实体字段生成列和值表达式，支持主键策略、回填及写入前后包装。
+ */
 public class InsertMapper extends WrapMapper {
     protected SequenceWrapper sequence;
 

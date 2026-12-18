@@ -4,6 +4,10 @@ package com.dream.util.common;
 import java.util.HashMap;
 import java.util.Locale;
 
+/**
+ * 键大小写不敏感的字符串 Map。
+ * 存取和包含判断都会按 {@link Locale#ENGLISH} 转为小写，非字符串键不参与匹配。
+ */
 public class LowHashMap<T> extends HashMap<String, T> {
     public LowHashMap() {
 

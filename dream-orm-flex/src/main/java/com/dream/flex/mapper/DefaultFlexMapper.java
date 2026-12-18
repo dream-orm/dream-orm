@@ -19,6 +19,11 @@ import com.dream.util.exception.DreamRunTimeException;
 
 import java.util.*;
 
+/**
+ * Flex 链式 SQL 的默认执行器。
+ * 将 {@link com.dream.flex.def.QueryDef}、{@link UpdateDef}、{@link InsertDef} 和 {@link DeleteDef} 转为临时 MappedStatement，
+ * 通过当前 Session 执行单条、分页、批量或存在性检查，无需预定义 Mapper 方法。
+ */
 public class DefaultFlexMapper implements FlexMapper {
     private final Session session;
     private final Configuration configuration;

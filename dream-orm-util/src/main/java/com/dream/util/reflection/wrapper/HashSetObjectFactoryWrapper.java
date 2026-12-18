@@ -6,6 +6,9 @@ import com.dream.util.reflection.factory.ObjectFactory;
 
 import java.util.HashSet;
 
+/**
+ * {@link HashSet} 对象工厂选择器。
+ */
 public class HashSetObjectFactoryWrapper implements ObjectFactoryWrapper {
 
     @Override

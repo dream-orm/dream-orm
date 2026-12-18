@@ -13,6 +13,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * 批量按主键更新操作，将同结构实体集合转换为批量更新参数。
+ */
 public class BatchUpdateByIdMapper extends UpdateByIdMapper {
 
     public BatchUpdateByIdMapper(Session session) {

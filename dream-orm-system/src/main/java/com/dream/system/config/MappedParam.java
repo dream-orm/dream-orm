@@ -5,6 +5,10 @@ import com.dream.system.typehandler.handler.TypeHandler;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
 
+/**
+ * SQL 绑定参数描述。
+ * 保存参数路径、JDBC 类型、值以及对应 TypeHandler；实际占位符位置在 PreparedStatement 绑定时传入。
+ */
 public class MappedParam {
     private int jdbcType;
     private String paramName;

@@ -5,6 +5,10 @@ import com.dream.antlr.invoker.Invoker;
 import java.util.List;
 
 
+/**
+ * SQL 标识符拦截策略。
+ * 判断解析得到的字段或表名是否需要按关键字规则处理，并可参考当前调用链上的 Invoker 上下文。
+ */
 public interface TransformHandler {
 
     /**

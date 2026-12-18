@@ -15,6 +15,10 @@ import java.util.Collection;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
+/**
+ * Mapper 方法或原始 SQL 的编译信息。
+ * 缓存解析后的 AST、参数定义、返回类型、分页信息和插件自定义变量，避免重复编译。
+ */
 public class MethodInfo {
     protected Map<Class, Object> builtMap = new ConcurrentHashMap<>(8);
     protected Configuration configuration;

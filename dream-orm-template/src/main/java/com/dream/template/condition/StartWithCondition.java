@@ -6,6 +6,9 @@ import com.dream.system.util.SystemUtil;
 
 import java.lang.reflect.Field;
 
+/**
+ * 前缀匹配条件，将参数转换为以该值开头的 LIKE 表达式。
+ */
 public class StartWithCondition implements Condition {
 
     @Override

@@ -6,6 +6,9 @@ import com.dream.antlr.smt.Statement;
 
 import java.util.Arrays;
 
+/**
+ * Flex ORDER BY 排序声明，可追加一个或多个升序、降序排序项。
+ */
 public interface OrderByDef<
         Limit extends LimitDef<Union, ForUpdate, Query>,
         Union extends UnionDef<ForUpdate, Query>,

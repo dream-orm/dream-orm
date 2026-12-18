@@ -19,6 +19,10 @@ import com.dream.util.exception.DreamRunTimeException;
 
 import java.util.*;
 
+/**
+ * {@code @insertMap} 单 Map 插入 Invoker。
+ * 以 Map 键作为列名、Map 值作为绑定参数，按表元数据校验并生成 INSERT 语句。
+ */
 public class InsertMapInvoker extends AbstractInvoker {
     public static final String FUNCTION = "insertMap";
 

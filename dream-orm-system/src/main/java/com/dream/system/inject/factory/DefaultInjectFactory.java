@@ -6,6 +6,10 @@ import com.dream.util.common.ObjectUtil;
 
 import java.util.*;
 
+/**
+ * 默认注入器工厂。
+ * 注册内置 Action、Annotation、Page、Scan 注入器，并按 {@link Inject#order()} 稳定排序执行。
+ */
 public class DefaultInjectFactory implements InjectFactory {
     private Map<Class<? extends Inject>, Inject> injectMap = new LinkedHashMap<>();
 

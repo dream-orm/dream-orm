@@ -17,6 +17,10 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * 默认方言工厂。
+ * 使用已配置的 ToSQL 渲染 SQL，绑定 MarkInvoker 参数与 TypeHandler，并构建带命令和表信息的 MappedStatement。
+ */
 public class DefaultDialectFactory extends AbstractDialectFactory {
     protected ToSQL toSQL;
 

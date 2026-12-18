@@ -10,6 +10,10 @@ import java.lang.reflect.Field;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * 模板查询元数据解析器。
+ * 扫描实体字段上的 {@code @Conditional} 和 {@code @Sort}，转换为查询条件描述与固定排序描述。
+ */
 class ConditionUtil {
     public List<ConditionObject> getCondition(Class<?> type) {
         List<Field> fieldList = ReflectUtil.findField(type);

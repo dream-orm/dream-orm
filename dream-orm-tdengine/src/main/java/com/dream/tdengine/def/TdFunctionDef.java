@@ -8,6 +8,11 @@ import static com.dream.flex.def.FunctionDef.col;
 import static com.dream.flex.def.FunctionDef.functionDef;
 
 
+/**
+ * TDengine 专用函数构建器。
+ * 以 Flex {@link ColumnDef} 表达数据库函数，覆盖版本/状态查询、JSON 与时区转换、时间差、分位数、
+ * 统计、位点选择和数据采样等 TDengine 时序分析函数。
+ */
 public class TdFunctionDef {
 
     public static ColumnDef database() {

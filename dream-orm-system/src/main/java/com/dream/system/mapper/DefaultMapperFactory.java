@@ -23,6 +23,10 @@ import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
 
+/**
+ * 默认 Mapper 代理工厂。
+ * 根据接口方法和注解创建动态代理，将 Mapper 调用转换为 Session 的 SQL 执行请求。
+ */
 public class DefaultMapperFactory implements MapperFactory {
     private static final Method PRIVATE_LOOKUP_IN;
 

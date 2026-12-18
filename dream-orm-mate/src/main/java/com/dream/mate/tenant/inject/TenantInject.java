@@ -10,6 +10,10 @@ import com.dream.system.config.Configuration;
 import com.dream.system.config.MethodInfo;
 import com.dream.system.inject.Inject;
 
+/**
+ * 多租户注入器。
+ * 为 SQL AST 包裹租户 Invoker，并注册查询、插入、更新、删除处理器和租户值读取器。
+ */
 public class TenantInject implements Inject {
     private TenantHandler tenantHandler;
 

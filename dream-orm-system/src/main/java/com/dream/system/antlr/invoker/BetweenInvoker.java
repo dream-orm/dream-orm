@@ -13,6 +13,10 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 
+/**
+ * {@code @between} 区间条件 Invoker。
+ * 将长度为 2 的集合或数组展开为 {@code column BETWEEN ? AND ?}，并保持上下界参数的绑定顺序。
+ */
 public class BetweenInvoker extends AbstractInvoker {
     public static final String FUNCTION = "between";
 

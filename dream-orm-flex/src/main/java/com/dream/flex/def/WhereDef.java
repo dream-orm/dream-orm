@@ -3,6 +3,10 @@ package com.dream.flex.def;
 import com.dream.antlr.smt.ConditionStatement;
 import com.dream.antlr.smt.WhereStatement;
 
+/**
+ * Flex WHERE 条件声明。
+ * 接收条件表达式并开放 GROUP BY、HAVING、ORDER BY、LIMIT、UNION 和锁定子句。
+ */
 public interface WhereDef<
         Group extends GroupByDef<Having, OrderBy, Limit, Union, ForUpdate, Query>,
         Having extends HavingDef<OrderBy, Limit, Union, ForUpdate, Query>,

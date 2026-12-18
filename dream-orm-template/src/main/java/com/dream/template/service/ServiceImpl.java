@@ -9,6 +9,11 @@ import java.lang.reflect.Type;
 import java.util.Collection;
 import java.util.List;
 
+/**
+ * 通用模板 Service 基类。
+ * 通过泛型区分列表视图和编辑模型，把常用增删改查委托给 {@link TemplateMapper}；
+ * 子类既可在构造时显式传入类型，也可由运行期解析父类泛型参数获得实体类型。
+ */
 public abstract class ServiceImpl<ListView, EditView> implements IService<ListView, EditView> {
     protected TemplateMapper templateMapper;
     private Class listViewType;

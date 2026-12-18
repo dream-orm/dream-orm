@@ -11,6 +11,10 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 
+/**
+ * 默认模板 Mapper。
+ * 将 TemplateMapper 接口调用分派给对应的插入、查询、更新、删除或批量操作类。
+ */
 public class DefaultTemplateMapper implements TemplateMapper {
     private final String baseName = TemplateMapper.class.getName();
     private final String selectById = baseName + ".selectById";

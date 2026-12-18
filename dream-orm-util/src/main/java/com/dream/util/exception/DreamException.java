@@ -4,6 +4,10 @@ import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.Set;
 
+/**
+ * Dream ORM 受检异常基类。
+ * 除异常构造外，还提供异常根因提取与上下文拼装能力，避免 SQL 编译、反射和驱动层重复处理异常链。
+ */
 public class DreamException extends Exception {
     public DreamException(String msg) {
         super(msg);

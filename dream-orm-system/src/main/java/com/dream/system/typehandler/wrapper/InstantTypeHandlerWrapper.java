@@ -7,6 +7,10 @@ import com.dream.system.typehandler.util.TypeUtil;
 import java.sql.Types;
 import java.time.Instant;
 
+/**
+ * {@link Instant} 类型转换器注册包装。
+ * 将时间点映射到 DATE、TIMESTAMP 等 JDBC 类型，并返回 {@link InstantTypeHandler}。
+ */
 public class InstantTypeHandlerWrapper implements TypeHandlerWrapper {
     @Override
     public TypeHandler<Instant> getTypeHandler() {

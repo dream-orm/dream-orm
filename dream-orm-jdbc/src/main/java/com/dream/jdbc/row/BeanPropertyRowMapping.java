@@ -20,6 +20,10 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Bean 属性行映射器。
+ * 根据列标签或下划线转驼峰后的名称匹配 Bean setter，并调用 TypeHandler 转换列值。
+ */
 public class BeanPropertyRowMapping<T> implements RowMapping<T> {
     Constructor<T> constructor;
     private List<Column> columnList;

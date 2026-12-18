@@ -10,6 +10,10 @@ import com.dream.system.antlr.invoker.NonInvoker;
 
 import java.util.List;
 
+/**
+ * 动态参数标记后置处理器。
+ * 当 MarkInvoker 绑定的参数值按 NonInvoker 规则视为空时，移除对应绑定参数，并删除 SQL 中的占位符。
+ */
 public class MarkHandler extends AbstractHandler {
     private NonInvoker nonInvoker;
 

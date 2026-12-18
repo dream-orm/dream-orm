@@ -15,6 +15,10 @@ import java.util.List;
 import java.util.Set;
 import java.util.StringTokenizer;
 
+/**
+ * 基于关键字集合的标识符拦截器。
+ * 关键字可从空白分隔的资源文件或外部 Set 加载；已处于参数标记、重复或循环 Invoker 中的文本不会被误判为普通标识符。
+ */
 public class InterceptTransformHandler implements TransformHandler {
     private Set<String> filterSet;
 

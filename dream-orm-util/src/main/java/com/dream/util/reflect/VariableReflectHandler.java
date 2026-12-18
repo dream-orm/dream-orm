@@ -10,6 +10,10 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * 父类型泛型变量绑定收集器。
+ * 沿目标父类或接口方向扫描参数化声明，将类型变量名映射为具体 Class，支持 Mapper 泛型返回值解析。
+ */
 public class VariableReflectHandler implements ReflectHandler {
     private final Class rootClass;
     private final Map<String, Class> variableMap = new HashMap<>(4);

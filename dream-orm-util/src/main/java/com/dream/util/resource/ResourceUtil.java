@@ -5,6 +5,10 @@ import com.dream.util.exception.DreamRunTimeException;
 import java.io.InputStream;
 import java.util.List;
 
+/**
+ * 资源加载静态门面。
+ * 委托给可替换的 {@link ResourceLoader}，并把扫描过程中的受检异常统一转换为运行时异常。
+ */
 public class ResourceUtil {
 
     private static ResourceLoader resourceLoader = new DefaultResourceLoader();

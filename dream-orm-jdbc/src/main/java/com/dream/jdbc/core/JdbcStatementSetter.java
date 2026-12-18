@@ -10,6 +10,10 @@ import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.sql.Types;
 
+/**
+ * 原生 JDBC 参数绑定器。
+ * 按位置将参数委托给匹配的 TypeHandler；null 参数使用 Types.NULL 语义绑定，缺少转换器时抛出明确错误。
+ */
 public class JdbcStatementSetter implements StatementSetter {
     private Object[] args;
 

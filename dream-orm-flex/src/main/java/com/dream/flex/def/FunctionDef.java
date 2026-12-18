@@ -11,6 +11,10 @@ import com.dream.flex.factory.DefaultFlexUpdateFactory;
 import java.util.Arrays;
 
 
+/**
+ * Flex 函数与表达式工厂。
+ * 提供字符串、数值、日期、JSON 和聚合函数的链式构造方法，统一生成 AST 函数节点。
+ */
 public class FunctionDef {
     public static ColumnDef ascii(String column) {
         return ascii(column(column));

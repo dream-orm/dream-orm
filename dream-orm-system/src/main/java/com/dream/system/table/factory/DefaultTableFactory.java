@@ -16,6 +16,10 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * 默认表元数据工厂。
+ * 扫描实体类与注解，建立 TableInfo/ColumnInfo 缓存，并解析字段名称与表映射关系。
+ */
 public class DefaultTableFactory implements TableFactory {
     private final Map<String, TableInfo> tableInfoMap = new LowHashMap<>();
 

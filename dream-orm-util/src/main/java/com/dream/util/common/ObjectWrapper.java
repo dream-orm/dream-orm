@@ -7,6 +7,11 @@ import java.util.Map;
 import java.util.StringTokenizer;
 import java.util.concurrent.ConcurrentHashMap;
 
+/**
+ * 对象属性读写门面。
+ * 按目标类型选择并缓存 {@link ObjectFactoryWrapper}，支持普通属性及 {@code a.b.c} 形式的嵌套路径访问，
+ * 为模板变量、结果行和动态参数提供统一的反射读写入口。
+ */
 public class ObjectWrapper {
     static Map<Class, ObjectFactoryWrapper> factoryWrapperMap = new ConcurrentHashMap<>(4);
     private final ObjectFactory objectFactory;

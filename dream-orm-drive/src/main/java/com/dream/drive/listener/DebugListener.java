@@ -10,6 +10,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
+/**
+ * 调试监听器。
+ * 将最终 SQL、绑定参数、执行耗时和异常信息打印到标准输出/错误输出，便于本地排查翻译与执行问题。
+ */
 public class DebugListener implements Listener {
     final String START_DATE = "startDate";
 

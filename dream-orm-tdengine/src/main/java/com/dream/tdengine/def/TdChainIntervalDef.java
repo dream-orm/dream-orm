@@ -9,6 +9,10 @@ import com.dream.tdengine.statement.TdIntervalStatement;
 import com.dream.tdengine.statement.TdQueryStatement;
 import com.dream.tdengine.statement.TdWindowStatement;
 
+/**
+ * TDengine 时序查询的 INTERVAL 子句阶段。
+ * 创建时间窗口并携带窗口步长，之后可继续声明 SLIDING、FILL、ORDER BY 或 SLIMIT。
+ */
 public class TdChainIntervalDef extends TdChainSlidingDef {
     public TdChainIntervalDef(QueryStatement queryStatement, FlexQueryFactory flexQueryFactory, FlexMapper flexMapper) {
         super(queryStatement, flexQueryFactory, flexMapper);

@@ -2,6 +2,10 @@ package com.dream.system.inject;
 
 import com.dream.system.config.MethodInfo;
 
+/**
+ * SQL 编译期注入扩展。
+ * 实现类可改写 MethodInfo 的抽象树、注册 Invoker 或添加自定义参数，用于多租户、权限、动态表名等治理能力。
+ */
 public interface Inject {
     /**
      * 功能扩展核心，对methodInfo进行自定义注入

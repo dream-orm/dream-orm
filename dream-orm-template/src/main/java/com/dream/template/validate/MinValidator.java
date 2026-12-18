@@ -3,6 +3,9 @@ package com.dream.template.validate;
 
 import java.util.Map;
 
+/**
+ * 最小值校验器，要求数值不小于声明下界。
+ */
 public class MinValidator implements Validator<Double> {
     @Override
     public String validate(Double value, Map<String, Object> paramMap) {

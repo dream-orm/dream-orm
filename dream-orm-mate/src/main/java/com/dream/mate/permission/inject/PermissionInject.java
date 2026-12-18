@@ -9,6 +9,10 @@ import com.dream.mate.permission.invoker.PermissionInjectInvoker;
 import com.dream.system.config.MethodInfo;
 import com.dream.system.inject.Inject;
 
+/**
+ * 数据权限注入器。
+ * 将 SQL AST 包裹在权限 Invoker 中，并注册权限条件生成器与查询、更新、删除处理器。
+ */
 public class PermissionInject implements Inject {
     private PermissionHandler permissionHandler;
 

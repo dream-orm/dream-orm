@@ -33,6 +33,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+/**
+ * {@code @*} 查询列展开 Invoker。
+ * 根据扫描得到的表与别名，把星号替换为结果 Map 或实体字段对应的显式列和别名；
+ * 实体字段还可递归映射关联表，并用 {@code @Value} 表达式生成计算列。
+ */
 public class StarInvoker extends AbstractInvoker {
 
     public static final String FUNCTION = "*";

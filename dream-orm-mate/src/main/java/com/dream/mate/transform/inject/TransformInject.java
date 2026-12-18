@@ -8,6 +8,10 @@ import com.dream.mate.transform.invoker.TransformInvoker;
 import com.dream.system.config.MethodInfo;
 import com.dream.system.inject.Inject;
 
+/**
+ * 标识符关键字保护注入器。
+ * 为 SQL AST 包裹转换 Invoker，使编译阶段可以统一检查并引用命中关键字集合的标识符。
+ */
 public class TransformInject implements Inject {
     private TransformHandler transformHandler;
 

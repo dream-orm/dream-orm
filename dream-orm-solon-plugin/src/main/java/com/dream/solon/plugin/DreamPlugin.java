@@ -11,6 +11,11 @@ import org.noear.solon.core.Plugin;
 import java.util.Collection;
 import java.util.List;
 
+/**
+ * Dream ORM 的 Solon 启动插件。
+ * 依次读取 {@code dream} 配置、构建并发布 Configuration、扫描自动配置 Bean，最后把 Mapper 接口代理注册到容器，
+ * 使 Solon 应用可以通过依赖注入直接使用 Mapper 和 SessionTemplate。
+ */
 public class DreamPlugin implements Plugin {
     @Override
     public void start(AppContext context) {

@@ -2,6 +2,11 @@ package com.dream.generator;
 
 import com.dream.system.util.SystemUtil;
 
+/**
+ * 代码生成处理器抽象基类。
+ * 根据基础包、可选模块名和表名推导 Controller、Service、实体及视图类的全限定名；
+ * 模板资源和覆盖策略等由 {@link GeneratorHandler} 的默认方法提供。
+ */
 public abstract class AbstractGeneratorHandler implements GeneratorHandler {
 
     protected abstract String basePackage();

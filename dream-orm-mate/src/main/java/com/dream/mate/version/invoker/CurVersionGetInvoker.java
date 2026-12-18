@@ -12,6 +12,10 @@ import com.dream.util.common.ObjectWrapper;
 
 import java.util.List;
 
+/**
+ * 当前版本值 Invoker。
+ * 从调用参数中读取乐观锁旧值并输出为 SQL 字面量，用于 UPDATE 的版本匹配条件。
+ */
 public class CurVersionGetInvoker extends AbstractInvoker {
     public static final String FUNCTION = "dream_mate_cur_version_get";
     private VersionHandler versionHandler;

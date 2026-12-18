@@ -1,6 +1,10 @@
 package com.dream.util.reflection.factory;
 
 
+/**
+ * 标量对象的对象工厂。
+ * 不解析属性名，读取时返回原值，写入时直接替换所承载的对象。
+ */
 public class BasicObjectFactory implements ObjectFactory {
     private Object result;
 

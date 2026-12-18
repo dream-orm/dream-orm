@@ -8,6 +8,10 @@ import com.dream.flex.def.defaults.DefaultDeleteDef;
 import com.dream.flex.def.defaults.DefaultDeleteTableDef;
 import com.dream.flex.def.defaults.DefaultDeleteWhereDef;
 
+/**
+ * 默认 Flex 删除工厂。
+ * 为目标表、WHERE 和最终删除阶段创建标准链节点，不附加数据库专用语法。
+ */
 public class DefaultFlexDeleteFactory implements FlexDeleteFactory {
     @Override
     public DeleteTableDef newDeleteTableDef() {

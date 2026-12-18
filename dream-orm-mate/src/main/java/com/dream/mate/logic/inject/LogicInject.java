@@ -8,6 +8,10 @@ import com.dream.mate.logic.invoker.LogicInvoker;
 import com.dream.system.config.MethodInfo;
 import com.dream.system.inject.Inject;
 
+/**
+ * 逻辑删除注入器。
+ * 为 SQL AST 包裹逻辑删除 Invoker，并注册查询、删除和更新处理器以注入正常数据过滤或软删除赋值。
+ */
 public class LogicInject implements Inject {
     private LogicHandler logicHandler;
 

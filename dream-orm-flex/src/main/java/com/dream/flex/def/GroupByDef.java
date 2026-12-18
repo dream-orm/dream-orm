@@ -6,6 +6,9 @@ import com.dream.antlr.smt.Statement;
 
 import java.util.Arrays;
 
+/**
+ * Flex GROUP BY 分组声明，接收分组字段并继续构建 HAVING 或排序分页。
+ */
 public interface GroupByDef<
         Having extends HavingDef<OrderBy, Limit, Union, ForUpdate, Query>,
         OrderBy extends OrderByDef<Limit, Union, ForUpdate, Query>,

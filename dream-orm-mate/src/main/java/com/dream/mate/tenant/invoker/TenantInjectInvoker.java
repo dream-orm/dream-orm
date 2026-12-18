@@ -16,6 +16,10 @@ import com.dream.system.config.MethodInfo;
 
 import java.util.List;
 
+/**
+ * 多租户总控 Invoker。
+ * 注册四类 DML/查询处理器，在表引用位置按租户策略注入过滤或租户列赋值。
+ */
 public class TenantInjectInvoker extends AbstractInvoker {
     public static final String FUNCTION = "dream_mate_tenant_inject";
     private TenantHandler tenantHandler;

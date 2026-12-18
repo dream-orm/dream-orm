@@ -3,6 +3,9 @@ package com.dream.template.validate;
 
 import java.util.Map;
 
+/**
+ * 长度校验器，按参数对象转换后的文本长度检查上下界。
+ */
 public class LengthValidator implements Validator<Object> {
     @Override
     public String validate(Object value, Map<String, Object> paramMap) {

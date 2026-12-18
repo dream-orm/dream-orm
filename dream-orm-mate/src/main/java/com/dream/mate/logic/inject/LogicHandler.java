@@ -6,6 +6,10 @@ import com.dream.system.table.TableInfo;
 
 import java.util.List;
 
+/**
+ * 逻辑删除策略回调。
+ * 定义逻辑列、正常值与删除值，并可按 Mapper 方法和表名决定是否启用逻辑删除及附带更新字段。
+ */
 public interface LogicHandler {
 
     /**

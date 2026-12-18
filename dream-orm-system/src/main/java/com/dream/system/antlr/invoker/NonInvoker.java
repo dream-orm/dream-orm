@@ -15,6 +15,10 @@ import com.dream.system.antlr.handler.non.MarkHandler;
 
 import java.util.List;
 
+/**
+ * {@code @non} 空值条件消除 Invoker。
+ * 参数仅将 null 视为空：命中时移除占位参数和所在表达式；整个条件都被消去时输出 {@code 1=1} 保持语法有效。
+ */
 public class NonInvoker extends AbstractInvoker {
 
     public static final String FUNCTION = "non";

@@ -23,6 +23,10 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
+/**
+ * 默认数据库会话。
+ * 负责 Mapper 获取、MethodInfo 编译缓存、原始 SQL 参数包装、执行器链调用以及事务和资源生命周期委托。
+ */
 public class DefaultSession implements Session {
     protected final Configuration configuration;
     private final Map<String, MethodInfo> methodInfoMap;

@@ -2,6 +2,9 @@ package com.dream.system.typehandler.handler;
 
 import java.sql.*;
 
+/**
+ * Time 类型处理器，以 JDBC Time 读写仅包含时分秒的数据库时间。
+ */
 public class TimeTypeHandler extends BaseTypeHandler<Time> {
     @Override
     public void setParameter(PreparedStatement ps, int index, Time parameter, int jdbcType) throws SQLException {

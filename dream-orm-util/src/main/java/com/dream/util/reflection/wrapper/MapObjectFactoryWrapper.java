@@ -7,6 +7,10 @@ import com.dream.util.reflection.factory.ObjectFactory;
 
 import java.util.Map;
 
+/**
+ * 通用 Map 类型对象工厂选择器。
+ * 目标为空时实例化声明的 Map 类型，否则复用现有 Map，并创建 {@link MapObjectFactory}。
+ */
 public class MapObjectFactoryWrapper implements ObjectFactoryWrapper {
     private Class<? extends Map> type;
 

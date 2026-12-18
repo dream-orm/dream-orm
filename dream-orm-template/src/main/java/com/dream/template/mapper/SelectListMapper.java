@@ -21,6 +21,9 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+/**
+ * 条件列表查询操作，将 Query 条件对象转换为 WHERE 并执行结果集合查询。
+ */
 public class SelectListMapper extends SelectMapper {
 
     public SelectListMapper(Session session) {

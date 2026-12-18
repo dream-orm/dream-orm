@@ -5,6 +5,10 @@ import java.io.PrintWriter;
 import java.sql.SQLException;
 import java.util.logging.Logger;
 
+/**
+ * 数据源适配基类。
+ * 提供 JDBC 包装类型识别和默认日志器，其余连接池管理能力由具体数据源实现。
+ */
 public abstract class AbstractDataSource implements DataSource {
 
     @Override

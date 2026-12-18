@@ -5,6 +5,9 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
 
+/**
+ * Short 类型处理器，通过 JDBC smallint 读写 16 位整数。
+ */
 public class ShortTypeHandler extends BaseTypeHandler<Short> {
     @Override
     public void setParameter(PreparedStatement ps, int index, Short parameter, int jdbcType) throws SQLException {

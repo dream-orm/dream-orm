@@ -8,6 +8,11 @@ import java.util.function.BiConsumer;
 import java.util.function.BiFunction;
 import java.util.function.Function;
 
+/**
+ * 属性对象与 {@link Map} 视图之间的适配器。
+ * 写入项保存在内部 Map 中；读取时优先返回显式写入值，未命中再委托给默认对象的属性读取器，
+ * 使模板参数解析可以同时使用额外变量和对象属性。
+ */
 public class ObjectMap implements Map<String, Object> {
     private ObjectWrapper valueWrapper;
     private Map<String, Object> builtMap;

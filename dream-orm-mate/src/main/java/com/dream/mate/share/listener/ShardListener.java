@@ -11,6 +11,10 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.Optional;
 
+/**
+ * 分片数据源执行监听器。
+ * 在 SQL 执行前按策略压入数据源选择，在成功或异常退出时恢复上一层值，保证嵌套调用和线程复用下的上下文正确。
+ */
 public class ShardListener implements Listener {
     private final ShardStrategy shardStrategy;
     private final ThreadLocal<Deque<Optional<String>>> previousValues =

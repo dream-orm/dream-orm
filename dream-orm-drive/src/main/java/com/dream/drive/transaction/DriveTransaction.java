@@ -7,6 +7,10 @@ import javax.sql.DataSource;
 import java.sql.Connection;
 import java.sql.SQLException;
 
+/**
+ * 驱动事务实现。
+ * 从 TransManager 获取当前传播上下文对应的连接；仅对未受管理器托管且非自动提交的连接执行提交、回滚和关闭。
+ */
 public class DriveTransaction implements Transaction {
 
     private DataSource dataSource;

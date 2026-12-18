@@ -11,6 +11,10 @@ import java.sql.SQLException;
 import java.util.HashSet;
 import java.util.Set;
 
+/**
+ * 缓存执行器模板。
+ * 在委托真实执行器之前查询缓存，之后按读写出入更新或清理缓存。
+ */
 public abstract class AbstractCacheExecutor implements Executor {
     protected Executor nextExecutor;
     protected Set<CacheKey> nullSet = new HashSet<>();

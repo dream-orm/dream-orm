@@ -5,6 +5,9 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
 
+/**
+ * Object 兜底类型处理器，优先使用 JDBC getObject/setObject 保留驱动原生数据类型。
+ */
 public class ObjectTypeHandler extends BaseTypeHandler<Object> {
     @Override
     public void setParameter(PreparedStatement ps, int index, Object parameter, int jdbcType) throws SQLException {

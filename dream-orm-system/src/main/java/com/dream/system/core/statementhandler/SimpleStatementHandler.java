@@ -10,6 +10,10 @@ import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * 普通 Statement 语句处理器。
+ * 适用于没有绑定参数的 SQL，直接创建并执行 Statement。
+ */
 public class SimpleStatementHandler implements StatementHandler<Statement> {
     @Override
     public Statement prepare(Connection connection, MappedStatement mappedStatement) throws SQLException {

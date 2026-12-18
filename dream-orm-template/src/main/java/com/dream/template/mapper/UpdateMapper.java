@@ -19,6 +19,10 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+/**
+ * UPDATE 操作基类。
+ * 构造 SET 赋值、更新条件、校验和写入前后包装逻辑。
+ */
 public abstract class UpdateMapper extends WrapMapper {
 
     public UpdateMapper(Session session) {

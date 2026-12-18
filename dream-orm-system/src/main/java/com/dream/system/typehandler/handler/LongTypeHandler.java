@@ -5,6 +5,9 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
 
+/**
+ * Long 类型处理器，使用 JDBC long 读写 64 位整数。
+ */
 public class LongTypeHandler extends BaseTypeHandler<Long> {
     @Override
     public void setParameter(PreparedStatement ps, int index, Long parameter, int jdbcType) throws SQLException {

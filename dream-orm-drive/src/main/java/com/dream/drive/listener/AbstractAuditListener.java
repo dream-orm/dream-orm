@@ -14,6 +14,10 @@ import com.dream.util.common.ObjectUtil;
 import java.util.*;
 import java.util.stream.Collectors;
 
+/**
+ * 审计监听器抽象基类。
+ * 在 SQL 执行前根据参数和主键准备新旧值变化，执行成功后通过 {@link #handle} 交由子类输出或持久化审计记录。
+ */
 public abstract class AbstractAuditListener implements Listener {
 
     @Override
@@ -161,6 +165,9 @@ public abstract class AbstractAuditListener implements Listener {
         return !oldValue.equals(newValue);
     }
 
+    /**
+     * 一次数据变更所涉及的审计上下文。
+     */
     static class AuditColumnList {
         private final TableInfo tableInfo;
         private final Map<String, Object> primValueMap;
@@ -185,6 +192,9 @@ public abstract class AbstractAuditListener implements Listener {
         }
     }
 
+    /**
+     * 单个数据库列的审计变更，记录列名及变更前后的值。
+     */
     public static class AuditColumn {
         private final String column;
         private final Object oldValue;

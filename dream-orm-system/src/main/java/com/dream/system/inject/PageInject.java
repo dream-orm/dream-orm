@@ -11,6 +11,10 @@ import com.dream.system.antlr.invoker.OffSetInvoker;
 import com.dream.system.config.MethodInfo;
 import com.dream.util.common.ObjectUtil;
 
+/**
+ * 分页语句注入器。
+ * 根据 MethodInfo 的分页配置包裹 LIMIT/OFFSET Invoker，使分页参数在运行时按目标方言计算。
+ */
 public class PageInject implements Inject {
 
     private final boolean offset;

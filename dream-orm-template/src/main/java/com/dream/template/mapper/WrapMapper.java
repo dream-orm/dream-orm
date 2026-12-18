@@ -16,6 +16,10 @@ import com.dream.util.reflect.ReflectUtil;
 import java.lang.reflect.Field;
 import java.util.*;
 
+/**
+ * 带写入包装器的 Mapper 基类。
+ * 在插入或更新前调用 Wrapper 改写参数对象，再交由具体 SQL 构造逻辑使用。
+ */
 public abstract class WrapMapper extends ValidateMapper {
 
     public WrapMapper(Session session) {

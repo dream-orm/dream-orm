@@ -9,6 +9,10 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * JDBC 类型编码辅助工具。
+ * 启动时反射建立 {@link Types} 常量值到名称的索引，并生成 Java 类型与 JDBC 类型组合的 TypeHandler 注册键。
+ */
 public class TypeUtil {
     static Map<Integer, String> typeMap = new HashMap<>(4);
 

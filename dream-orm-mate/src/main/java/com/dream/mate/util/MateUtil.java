@@ -2,6 +2,10 @@ package com.dream.mate.util;
 
 import com.dream.antlr.smt.*;
 
+/**
+ * Mate 模块的 SQL AST 条件拼装工具。
+ * 向查询、更新、删除语句追加 WHERE 条件，或向 JOIN 追加 ON 条件，并对原有 OR 条件自动加括号以保持逻辑优先级。
+ */
 public class MateUtil {
     public static void appendWhere(WhereStatement whereStatement, Statement statement) {
         Statement condition = whereStatement.getStatement();

@@ -6,6 +6,10 @@ import com.dream.flex.def.GroupByDef;
 import com.dream.flex.factory.FlexQueryFactory;
 import com.dream.flex.mapper.FlexMapper;
 
+/**
+ * TDengine 链式查询的 GROUP BY 阶段。
+ * 作为常规分组与 PARTITION BY、INTERVAL 时序窗口链之间的衔接节点。
+ */
 public class TdChainGroupByDef extends AbstractTdChainQueryDef implements GroupByDef<TdChainHavingDef, TdChainOrderByDef, TdChainLimitDef, TdChainUnionDef, TdChainForUpdateDef, TdChainQueryDef> {
     public TdChainGroupByDef(QueryStatement queryStatement, FlexQueryFactory flexQueryFactory, FlexMapper flexMapper) {
         super(queryStatement, flexQueryFactory, flexMapper);

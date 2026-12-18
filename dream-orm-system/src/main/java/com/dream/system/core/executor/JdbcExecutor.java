@@ -14,6 +14,10 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.sql.Types;
 
+/**
+ * JDBC 执行器。
+ * 根据 SQL 命令选择查询、更新、自增主键读取或批量执行，并负责语句和结果集关闭。
+ */
 public class JdbcExecutor implements Executor {
     protected Transaction transaction;
     protected StatementHandler statementHandler;

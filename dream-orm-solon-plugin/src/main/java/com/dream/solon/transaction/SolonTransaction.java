@@ -8,6 +8,10 @@ import javax.sql.DataSource;
 import java.sql.Connection;
 import java.sql.SQLException;
 
+/**
+ * Solon 事务环境下的连接适配实现。
+ * 通过 TranUtils 获取和识别事务连接；只有连接不受 Solon 事务托管且非自动提交时才自行提交或回滚。
+ */
 public class SolonTransaction implements Transaction {
 
     private DataSource dataSource;

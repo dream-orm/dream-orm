@@ -7,6 +7,10 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
 
+/**
+ * JDBC Statement 创建与执行策略。
+ * 抽离 PreparedStatement 与 Statement 的差异，供 JdbcExecutor 统一调用。
+ */
 public interface StatementHandler<T extends Statement> {
 
     ResultSet query(T statement, MappedStatement mappedStatement) throws SQLException;

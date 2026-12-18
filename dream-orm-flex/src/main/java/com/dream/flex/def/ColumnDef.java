@@ -7,6 +7,10 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.function.Predicate;
 
+/**
+ * Flex 列表达式。
+ * 将表字段名构造成 AST 列节点，并支持别名、条件比较、聚合和函数参数用法。
+ */
 public class ColumnDef {
     private Statement statement;
     private String column;

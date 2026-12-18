@@ -14,6 +14,11 @@ import java.lang.reflect.Field;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * 字段关联查询动作处理器。
+ * 对主查询的每一行结果，以当前行属性编译并执行字段关联查询，再把结果写回目标字段；
+ * 开启复用时会缓存按字段生成的 MappedStatement，仅刷新每次调用变化的参数值。
+ */
 public class FetchActionProcessor implements ActionProcessor {
     private String fieldName;
     private MethodInfo methodInfo;

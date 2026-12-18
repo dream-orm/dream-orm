@@ -6,6 +6,10 @@ import com.dream.system.typehandler.util.TypeUtil;
 
 import java.sql.Types;
 
+/**
+ * 通用对象类型转换器注册包装。
+ * 将 OTHER、NULL 等未知 JDBC 类型交给 {@link ObjectTypeHandler} 处理。
+ */
 public class ObjectTypeHandlerWrapper implements TypeHandlerWrapper {
     @Override
     public TypeHandler<Object> getTypeHandler() {

@@ -23,6 +23,10 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 
+/**
+ * TemplateMapper 操作类基类。
+ * 封装实体表元数据、主键条件、参数对象和 Session 执行链，为各类增删改查映射器提供公共能力。
+ */
 public abstract class AbstractMapper {
     protected final MapperFactory mapperFactory;
     protected Session session;

@@ -1,5 +1,9 @@
 package com.dream.antlr.smt;
 
+/**
+ * FROM 子句 AST。
+ * 保存主表引用和后续 JOIN 链，供解析器、表扫描器及方言翻译器统一访问。
+ */
 public class FromStatement extends Statement {
     private Statement mainTable;
     private Statement joinList;

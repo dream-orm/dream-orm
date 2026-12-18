@@ -1,5 +1,9 @@
 package com.dream.antlr.smt;
 
+/**
+ * {@code @函数(参数...)} AST 节点。
+ * 保存函数名和参数表达式，由 Invoker 在编译阶段求值并替换为实际 SQL 或子 AST。
+ */
 public class InvokerStatement extends Statement {
     private String function;
     private Statement paramStatement;

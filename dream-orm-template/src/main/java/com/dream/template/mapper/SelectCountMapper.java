@@ -6,6 +6,9 @@ import com.dream.util.common.NonCollection;
 
 import java.util.Collection;
 
+/**
+ * 条件计数操作，将查询投影替换为 COUNT 并返回统计值。
+ */
 public class SelectCountMapper extends SelectListMapper {
 
     public SelectCountMapper(Session session) {

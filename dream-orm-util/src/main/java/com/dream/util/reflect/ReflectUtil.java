@@ -10,6 +10,11 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * 反射能力统一入口。
+ * 封装实例化、成员查找、类加载、基本类型包装、泛型集合元素解析和注解属性读取，
+ * 供 MappedStatement、表信息及 TypeHandler 注册流程复用。
+ */
 public class ReflectUtil {
     private static ReflectLoader reflectLoader = new ReflectLoader();
 

@@ -6,6 +6,9 @@ import com.dream.system.util.SystemUtil;
 
 import java.lang.reflect.Field;
 
+/**
+ * 后缀匹配条件，将参数转换为以该值结尾的 LIKE 表达式。
+ */
 public class EndWithCondition implements Condition {
 
     @Override

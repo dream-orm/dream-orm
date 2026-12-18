@@ -3,6 +3,10 @@ package com.dream.system.core.executor;
 import com.dream.system.cache.Cache;
 import com.dream.system.config.MappedStatement;
 
+/**
+ * 全局缓存执行器。
+ * 将缓存读写委托给 {@link Cache}，用于跨会话共享查询结果。
+ */
 public class CacheExecutor extends AbstractCacheExecutor {
     protected Cache cache;
 

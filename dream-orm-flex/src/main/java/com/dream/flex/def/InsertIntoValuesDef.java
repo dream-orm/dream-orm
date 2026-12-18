@@ -11,6 +11,9 @@ import java.util.List;
 import java.util.function.Function;
 
 
+/**
+ * Flex INSERT VALUES 阶段，将一组值绑定为一行插入数据。
+ */
 public interface InsertIntoValuesDef<Insert extends InsertDef> extends InsertDef {
     default Insert values(List<Object> valueList) {
         return values(valueList.toArray(new Object[valueList.size()]));

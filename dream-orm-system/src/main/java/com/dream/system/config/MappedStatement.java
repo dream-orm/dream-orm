@@ -13,6 +13,10 @@ import com.dream.util.common.ObjectUtil;
 import java.lang.reflect.Method;
 import java.util.*;
 
+/**
+ * 已编译 SQL 的执行描述。
+ * 聚合最终 SQL、命令类型、参数、结果映射、生成主键、缓存键和生命周期动作。
+ */
 public class MappedStatement {
 
     protected Command command;

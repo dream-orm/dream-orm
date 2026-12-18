@@ -17,6 +17,9 @@ import com.dream.util.exception.DreamRunTimeException;
 import java.lang.reflect.Field;
 import java.util.Map;
 
+/**
+ * 唯一性校验器，通过 Session 查询确认待写入值在数据库对应列中不存在。
+ */
 public class NotExistValidator implements Validator<Object> {
     private MethodInfo methodInfo;
     private Session session;

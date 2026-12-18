@@ -5,6 +5,9 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
 
+/**
+ * Double 类型处理器，通过 JDBC double 读写双精度数值。
+ */
 public class DoubleTypeHandler extends BaseTypeHandler<Double> {
     @Override
     public void setParameter(PreparedStatement ps, int index, Double parameter, int jdbcType) throws SQLException {

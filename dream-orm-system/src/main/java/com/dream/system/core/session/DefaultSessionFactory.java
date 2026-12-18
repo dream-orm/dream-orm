@@ -10,6 +10,10 @@ import com.dream.system.transaction.Transaction;
 import javax.sql.DataSource;
 
 
+/**
+ * 默认 Session 工厂。
+ * 根据共享 Configuration 创建独立的 Mapper 缓存、执行器链和事务边界。
+ */
 public class DefaultSessionFactory implements SessionFactory {
     protected Configuration configuration;
     protected DataSource dataSource;

@@ -4,6 +4,10 @@ import java.util.Collection;
 import java.util.HashSet;
 import java.util.Locale;
 
+/**
+ * 元素大小写不敏感的字符串集合。
+ * 写入时统一按 {@link Locale#ENGLISH} 转为小写，用于 SQL 关键字、方言名称等标识匹配。
+ */
 public class LowHashSet extends HashSet<String> {
     public LowHashSet() {
     }

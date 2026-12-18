@@ -7,6 +7,9 @@ import com.dream.system.table.TableInfo;
 
 import java.util.List;
 
+/**
+ * 主键序列策略公共基类，封装实体元数据访问和插入流程中的模板方法。
+ */
 public abstract class AbstractSequence implements Sequence {
     @Override
     public boolean isAutoIncrement(TableInfo tableInfo) {

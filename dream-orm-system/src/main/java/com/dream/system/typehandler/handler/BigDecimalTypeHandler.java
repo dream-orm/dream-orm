@@ -6,6 +6,9 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
 
+/**
+ * BigDecimal 类型处理器，通过 JDBC BigDecimal 读写精确十进制数值。
+ */
 public class BigDecimalTypeHandler extends BaseTypeHandler<BigDecimal> {
 
     @Override

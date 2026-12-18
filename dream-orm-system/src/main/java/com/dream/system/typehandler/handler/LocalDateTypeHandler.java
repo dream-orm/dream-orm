@@ -4,6 +4,9 @@ import java.sql.*;
 import java.time.LocalDate;
 import java.time.ZoneId;
 
+/**
+ * LocalDate 类型处理器，将 JDBC Date 与不带时间、时区的本地日期互转。
+ */
 public class LocalDateTypeHandler extends BaseTypeHandler<LocalDate> {
     @Override
     public void setParameter(PreparedStatement ps, int index, LocalDate parameter, int jdbcType) throws SQLException {

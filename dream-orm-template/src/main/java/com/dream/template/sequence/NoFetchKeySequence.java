@@ -3,6 +3,9 @@ package com.dream.template.sequence;
 import com.dream.system.config.MappedStatement;
 import com.dream.system.table.TableInfo;
 
+/**
+ * 不回填主键的序列包装器，用于数据库不返回自增键的写入流程。
+ */
 public class NoFetchKeySequence implements SequenceWrapper {
     private Sequence sequence;
 

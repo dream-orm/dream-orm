@@ -10,6 +10,10 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
+/**
+ * 内存缓存实现。
+ * 维护索引与值两级缓存，并根据写操作关联清理受影响的查询结果。
+ */
 public class MemoryCache implements Cache {
     private final int limit;
     protected Map<String, Set<CacheKey>> tableMap = new ConcurrentHashMap<>(512);

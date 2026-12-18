@@ -11,6 +11,10 @@ import com.dream.system.inject.factory.InjectFactory;
 import com.dream.system.util.SystemUtil;
 import com.dream.util.exception.DreamRunTimeException;
 
+/**
+ * 方言工厂骨架。
+ * 为 MethodInfo 执行一次性的 SQL 解析和注入并标记编译完成，每次调用再委派 {@link #compileAntlr} 生成执行语句。
+ */
 public abstract class AbstractDialectFactory implements DialectFactory {
 
     @Override

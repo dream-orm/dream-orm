@@ -10,6 +10,11 @@ import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 
+/**
+ * 编程式事务管理器与传播实现。
+ * 通过 {@code Supplier} 执行事务，按 REQUIRED、REQUIRES_NEW、SUPPORTS、MANDATORY、NOT_SUPPORTED、NEVER 等策略创建或加入事务，
+ * 并维护同一线程内事务标识到物理连接的映射。
+ */
 public class TransManager {
     private static final ThreadLocal<Map<String, Connection>> CONNECTION_HOLDER = ThreadLocal.withInitial(ConcurrentHashMap::new);
 

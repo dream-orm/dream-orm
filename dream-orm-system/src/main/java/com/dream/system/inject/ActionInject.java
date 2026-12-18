@@ -14,7 +14,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 行为注入
+ * 字段动作默认注入器。
+ * 扫描返回类型字段上的自定义注解，通过 @Processor 找到 ActionProcessor，并注册为逐行 LoopAction。
  */
 public class ActionInject implements Inject {
 

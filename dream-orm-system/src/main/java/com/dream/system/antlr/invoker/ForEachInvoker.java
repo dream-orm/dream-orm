@@ -16,6 +16,10 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * {@code @foreach} 集合展开 Invoker。
+ * 将集合或数组展开为逗号连接的 SQL 片段；单参数生成独立参数占位符，双参数模板可引用临时 {@code item} 与 {@code index}。
+ */
 public class ForEachInvoker extends AbstractInvoker {
     public static final String FUNCTION = "foreach";
     private final String cut = ",";

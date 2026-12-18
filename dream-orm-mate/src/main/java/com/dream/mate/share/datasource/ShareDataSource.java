@@ -8,6 +8,10 @@ import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.Map;
 
+/**
+ * 多数据源路由数据源。
+ * 保存主数据源名称和各分片数据源映射，每次获取连接时返回可跨物理数据源协作的 {@link ShareConnection}。
+ */
 public class ShareDataSource extends AbstractDataSource {
     protected String primary;
     protected Map<String, DataSource> dataSourceMap;

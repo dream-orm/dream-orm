@@ -2,6 +2,11 @@ package com.dream.template.wrap;
 
 import com.dream.util.exception.DreamRunTimeException;
 
+/**
+ * 默认注解参数转换包装器。
+ * 将注解中的字符串按目标字段类型解析为基本类型、包装类型或枚举；
+ * 只有当运行期值为 null 时才返回该默认值。
+ */
 public class DefaultWrapper implements Wrapper {
     private Object argValue;
 

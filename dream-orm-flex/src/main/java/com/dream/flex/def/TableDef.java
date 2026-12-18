@@ -2,6 +2,10 @@ package com.dream.flex.def;
 
 import com.dream.antlr.smt.*;
 
+/**
+ * Flex 表引用。
+ * 表示一个物理表及其可选别名，可参与 FROM、JOIN、UPDATE 和 DELETE 构造。
+ */
 public class TableDef {
     private AliasStatement statement;
     private ListColumnStatement joinList;

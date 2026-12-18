@@ -11,6 +11,10 @@ import com.dream.antlr.sql.ToSQL;
 
 import java.util.List;
 
+/**
+ * 动态函数表达式处理器。
+ * 检查函数参数渲染结果，只要某个参数因动态条件被消去为空，就把整个函数表达式输出为空，交由上层条件继续裁剪。
+ */
 public class FunctionHandler extends AbstractHandler {
     private static final NullFlag NULL_FLAG = new NullFlag();
 
@@ -40,6 +44,9 @@ public class FunctionHandler extends AbstractHandler {
         }
     }
 
+    /**
+     * 监测函数子表达式是否被消去的辅助处理器。
+     */
     public static class ParamListHandler extends AbstractHandler {
 
         @Override
@@ -57,6 +64,9 @@ public class FunctionHandler extends AbstractHandler {
         }
     }
 
+    /**
+     * 标记当前函数存在空参数的内部状态对象。
+     */
     private static class NullFlag {
 
     }

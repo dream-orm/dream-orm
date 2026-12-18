@@ -6,6 +6,9 @@ import com.dream.system.util.SystemUtil;
 
 import java.lang.reflect.Field;
 
+/**
+ * 包含条件，将参数转换为 MySQL LIKE 的包含匹配表达式。
+ */
 public class ContainsCondition implements Condition {
     @Override
     public String getCondition(String column, Field field) {

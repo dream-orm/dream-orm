@@ -13,6 +13,10 @@ import com.dream.mate.dynamic.inject.DynamicHandler;
 
 import java.util.List;
 
+/**
+ * 动态表名取值 Invoker。
+ * 将处理器根据逻辑表名计算出的实际表名直接内联到当前 SQL AST 中。
+ */
 public class DynamicGetInvoker extends AbstractInvoker {
     public static final String FUNCTION = "dream_mate_dynamic_get";
     private DynamicHandler dynamicHandler;

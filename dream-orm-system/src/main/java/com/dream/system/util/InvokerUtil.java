@@ -4,6 +4,10 @@ import com.dream.antlr.smt.InvokerStatement;
 import com.dream.antlr.smt.Statement;
 import com.dream.system.antlr.invoker.MarkInvoker;
 
+/**
+ * SQL 函数 AST 判断工具。
+ * 识别节点是否为 InvokerStatement，以及是否使用参数绑定标记函数。
+ */
 public class InvokerUtil {
     public static boolean isMark(Statement statement) {
         if (InvokerUtil.isInvoker(statement)) {

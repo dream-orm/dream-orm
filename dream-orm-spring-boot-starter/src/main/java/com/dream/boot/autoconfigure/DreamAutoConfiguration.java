@@ -59,7 +59,10 @@ import java.util.Arrays;
 import java.util.stream.Collectors;
 
 /**
- * Configuration对象配置类
+ * Spring Boot 下的 Dream ORM 自动配置。
+ * 在存在唯一主数据源且对应数据源自动配置完成后，为 SQL 编译、方言、缓存、类型转换、插件、监听器、
+ * 事务和会话层装配默认 Bean；所有 Bean 均允许应用通过 {@code @ConditionalOnMissingBean} 模式覆盖。
+ * 类路径配置项由 {@link DreamProperties} 绑定，最终通过 SessionFactoryBuilder 构建执行会话。
  */
 @EnableConfigurationProperties(DreamProperties.class)
 @org.springframework.context.annotation.Configuration

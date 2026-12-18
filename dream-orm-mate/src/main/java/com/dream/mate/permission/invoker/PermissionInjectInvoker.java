@@ -15,6 +15,10 @@ import com.dream.system.config.MethodInfo;
 
 import java.util.List;
 
+/**
+ * 数据权限总控 Invoker。
+ * 注册查询、更新和删除处理器，在对应语句的表访问点按策略追加权限条件。
+ */
 public class PermissionInjectInvoker extends AbstractInvoker {
     public static final String FUNCTION = "dream_mate_permission_inject";
     private PermissionHandler permissionHandler;

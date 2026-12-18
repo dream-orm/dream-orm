@@ -6,6 +6,10 @@ import com.dream.system.config.MappedStatement;
 
 import java.lang.reflect.Method;
 
+/**
+ * 默认分片策略。
+ * 仅在线程尚未指定数据源时，从 Mapper 方法或其声明类上的 {@link Share} 注解读取路由名称。
+ */
 public class DefaultShardStrategy implements ShardStrategy {
     @Override
     public String strategy(MappedStatement mappedStatement) {

@@ -15,6 +15,10 @@ import java.sql.ResultSetMetaData;
 import java.sql.SQLException;
 import java.util.*;
 
+/**
+ * 简单结果集映射器。
+ * 面向标量、Map、Collection 和普通 Bean，不处理嵌套关联关系，适合简单查询和批量读取。
+ */
 public class SimpleResultSetHandler implements ResultSetHandler {
     @Override
     public Object result(ResultSet resultSet, MappedStatement mappedStatement) throws SQLException {

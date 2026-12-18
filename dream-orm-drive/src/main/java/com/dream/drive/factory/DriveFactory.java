@@ -5,6 +5,10 @@ import com.dream.flex.mapper.FlexMapper;
 import com.dream.system.core.session.Session;
 import com.dream.template.mapper.TemplateMapper;
 
+/**
+ * 驱动工厂接口。
+ * 对外提供 Session、TemplateMapper、FlexMapper 和底层 JDBC 组件，是驱动模块的总入口。
+ */
 public interface DriveFactory {
     /**
      * session会话

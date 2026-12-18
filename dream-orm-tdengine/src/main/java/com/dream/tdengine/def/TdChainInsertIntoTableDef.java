@@ -12,6 +12,10 @@ import com.dream.tdengine.statement.TdInsertStatement;
 
 import java.util.Arrays;
 
+/**
+ * TDengine 链式插入的目标子表阶段。
+ * 在声明数据列之前即可指定 USING 超级表、标签值或 FILE 导入模式。
+ */
 public class TdChainInsertIntoTableDef extends AbstractTdChainInsertDef implements InsertIntoTableDef<TdChainInsertIntoColumnsDef> {
     public TdChainInsertIntoTableDef(FlexInsertFactory creatorFactory, FlexMapper flexMapper) {
         super(new TdInsertStatement(), creatorFactory, flexMapper);

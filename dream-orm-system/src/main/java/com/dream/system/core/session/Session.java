@@ -14,6 +14,10 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * dream-orm 会话接口。
+ * 对外提供 Mapper、原始 SQL、分页、事务与资源关闭入口，是运行时操作的主要门面。
+ */
 public interface Session extends Closeable {
 
     /**

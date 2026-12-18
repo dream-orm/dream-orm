@@ -7,6 +7,9 @@ import com.dream.tdengine.def.TdChainUpdateColumnDef;
 import com.dream.tdengine.def.TdChainUpdateDef;
 import com.dream.tdengine.def.TdChainUpdateTableDef;
 
+/**
+ * TDengine 链式更新工厂，为目标表、SET 和最终执行节点绑定同一个 {@link FlexMapper}。
+ */
 public class TdChainFlexUpdateFactory implements FlexUpdateFactory<TdChainUpdateTableDef, TdChainUpdateColumnDef, TdChainUpdateDef> {
     private FlexMapper flexMapper;
 

@@ -6,6 +6,10 @@ import com.dream.system.config.MappedStatement;
 import java.util.HashMap;
 import java.util.Map;
 
+/**
+ * Session 级缓存执行器。
+ * 使用会话私有 Map 缓存本次 Session 内的查询，并在关闭或数据变更时清理。
+ */
 public class SessionCacheExecutor extends AbstractCacheExecutor {
     private final Map<CacheKey, Object> cacheMap = new HashMap<>(4);
 

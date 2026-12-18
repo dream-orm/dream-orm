@@ -8,6 +8,11 @@ import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 
+/**
+ * 仅用于承载单个查询结果的受限集合。
+ * 只实现 {@link #add(Object)} 与 {@link #getObject()}，其余集合操作均明确不支持，
+ * 供非集合返回值统一接入集合型结果处理链。
+ */
 public final class NonCollection<T> implements Collection<T> {
     private final Object[] value = new Object[1];
     private int index = 0;

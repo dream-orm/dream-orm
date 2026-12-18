@@ -3,6 +3,10 @@ package com.dream.antlr.smt;
 import java.util.HashMap;
 import java.util.Map;
 
+/**
+ * SQL 编译包的根 AST。
+ * 保存完整语句或多语句结构、结尾分号标记以及按类型索引的编译元数据，是方言翻译和注入处理的总入口。
+ */
 public class PackageStatement extends Statement {
     private Map<Class, Object> infoMap = new HashMap<>(4);
     private Statement statement;

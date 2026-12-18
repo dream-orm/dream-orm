@@ -7,6 +7,9 @@ import com.dream.util.common.NonCollection;
 
 import java.util.Collection;
 
+/**
+ * 按主键查询单条记录的 Mapper 操作。
+ */
 public class SelectByIdMapper extends SelectMapper {
     public SelectByIdMapper(Session session) {
         super(session);

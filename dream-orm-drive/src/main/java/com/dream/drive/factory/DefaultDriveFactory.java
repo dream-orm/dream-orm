@@ -56,6 +56,10 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 
+/**
+ * 默认驱动工厂。
+ * 接收外部 DataSource 和可选的包扫描配置，装配方言、缓存、事务、会话工厂及 Template/Flex Mapper。
+ */
 public class DefaultDriveFactory implements DriveFactory {
     protected SessionFactory sessionFactory;
     protected SessionTemplate sessionTemplate;

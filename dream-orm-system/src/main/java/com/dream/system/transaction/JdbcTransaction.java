@@ -7,6 +7,10 @@ import javax.sql.DataSource;
 import java.sql.Connection;
 import java.sql.SQLException;
 
+/**
+ * JDBC 事务实现。
+ * 管理单个 DataSource 的物理连接：按设定切换自动提交，在手动提交模式下执行提交/回滚，并在关闭前恢复自动提交。
+ */
 public class JdbcTransaction implements Transaction {
 
     protected Connection connection;

@@ -6,6 +6,9 @@ import com.dream.system.util.SystemUtil;
 
 import java.lang.reflect.Field;
 
+/**
+ * 逗号列表包含条件，通过 FIND_IN_SET 判断字段是否包含指定元素。
+ */
 public class InStrCondition implements Condition {
 
     @Override

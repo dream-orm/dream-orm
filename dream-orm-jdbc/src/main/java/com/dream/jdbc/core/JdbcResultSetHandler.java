@@ -9,6 +9,11 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * 原生 JDBC 结果映射器。
+ * 通过 RowMapping 将 ResultSet 各行动态转换为标量、Bean 或 Map；可复用 Configuration 的 TypeHandler 与表元数据，
+ * 但不使用默认结果集的嵌套对象映射流程。
+ */
 public class JdbcResultSetHandler implements ResultSetHandler {
     private RowMapping rowMapping;
 

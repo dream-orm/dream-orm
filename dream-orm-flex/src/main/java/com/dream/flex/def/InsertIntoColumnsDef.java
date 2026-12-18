@@ -9,6 +9,9 @@ import java.util.List;
 import java.util.Map;
 
 
+/**
+ * Flex INSERT 列清单阶段，在声明目标字段后进入 VALUES 构造阶段。
+ */
 public interface InsertIntoColumnsDef<InsertDefIntoValues extends InsertIntoValuesDef<Insert>, Insert extends InsertDef> extends InsertIntoValuesDef<Insert>, InsertDef {
     default InsertDefIntoValues columns(List<ColumnDef> columnDefList) {
         return columns(columnDefList.toArray(new ColumnDef[columnDefList.size()]));

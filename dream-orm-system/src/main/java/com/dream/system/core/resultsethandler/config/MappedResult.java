@@ -9,6 +9,10 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
 
+/**
+ * 结果对象映射树。
+ * 描述当前 Bean 的直接列、主键列、子对象和关联集合，可用于构造嵌套 ObjectFactory。
+ */
 public class MappedResult {
     private final Class<? extends Collection> rowType;
     private final Class colType;

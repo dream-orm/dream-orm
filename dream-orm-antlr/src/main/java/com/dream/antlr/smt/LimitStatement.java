@@ -1,5 +1,9 @@
 package com.dream.antlr.smt;
 
+/**
+ * 通用分页子句 AST。
+ * 保存两个分页参数及 offset 语义开关，由各数据库方言决定渲染为 LIMIT/OFFSET 或 OFFSET/FETCH。
+ */
 public class LimitStatement extends Statement {
     private Statement first;
     private Statement second;

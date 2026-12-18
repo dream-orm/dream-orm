@@ -6,6 +6,10 @@ import com.dream.system.typehandler.util.TypeUtil;
 
 import java.sql.Types;
 
+/**
+ * {@link Long} 类型转换器注册包装。
+ * 声明整型 JDBC 类型注册键，并返回 {@link LongTypeHandler}。
+ */
 public class LongTypeHandlerWrapper implements TypeHandlerWrapper {
     @Override
     public TypeHandler<Long> getTypeHandler() {

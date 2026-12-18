@@ -7,6 +7,10 @@ import com.dream.system.core.session.Session;
 import java.util.Collection;
 
 
+/**
+ * Mapper 代理工厂接口。
+ * 将业务接口注册到配置中，并为 Session 创建绑定该会话的 Mapper 代理。
+ */
 public interface MapperFactory {
 
     void add(MethodInfo methodInfo);
