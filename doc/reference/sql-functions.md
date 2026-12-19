@@ -2,7 +2,7 @@
 description: "dream-orm 专门解析和跨方言转换的 SQL 函数、通用函数透传规则与常用映射。"
 ---
 
-# SQL 函数参考
+# SQL 函数映射
 
 dream-orm 对 SQL 函数分成两层处理：
 
@@ -12,6 +12,8 @@ dream-orm 对 SQL 函数分成两层处理：
 因此，MySQL 专属函数在 `ToMySQL` 下通常可以直接保留，但跨方言时只有第一类函数拥有稳定映射。
 
 函数名与左括号之间允许存在空格、制表符或换行；解析完成后会统一渲染为规范的 `name(...)`。
+
+如果你正在确认“这段 MySQL 函数能不能跨库”，先看 [MySQL 语法如何翻译到其他数据库](/reference/mysql-to-dialects)。那里先说明函数名映射、NULL 语义和目标版本，再给出本页的完整函数清单。
 
 ## 字符串函数
 
@@ -199,7 +201,7 @@ SELECT
 FROM `account`;
 ```
 
-`JSON_TABLE` 是表函数而不是普通表达式，完整列定义和 `NESTED PATH` 用法见 [MySQL 风格 SQL 兼容](/reference/sql-compatibility)。
+`JSON_TABLE` 是表函数而不是普通表达式，完整列定义和 `NESTED PATH` 用法见 [MySQL 语法与支持范围](/reference/sql-compatibility)。
 
 ### 全文检索
 
@@ -250,7 +252,7 @@ FROM `account`;
 
 ## 相关
 
-- [MySQL 风格 SQL 兼容](/reference/sql-compatibility)
+- [MySQL 语法与支持范围](/reference/sql-compatibility)
 - [方言兼容矩阵](/reference/dialect-matrix)
 - [内置 @函数](/reference/functions)
 - [方言与 SQL 翻译](/core/dialect)

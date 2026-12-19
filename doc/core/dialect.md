@@ -8,7 +8,7 @@ description: "SQL 方言翻译的原则、注入与翻译的先后关系、渲�
 
 包括 `@Sql` 注解、`@Fetch` 子查询、`@Provider` 动态返回的 SQL，以及链式 API 生成的语句。框架先把它们编译成抽象树，再由 `DialectFactory` 交给 `ToSQL` 渲染成目标数据库 SQL。方言类清单与配置方式见 [支持的数据库](/guide/database)。
 
-完整语句范围见 [MySQL 风格 SQL 兼容](/reference/sql-compatibility)，各方言功能边界见 [方言兼容矩阵](/reference/dialect-matrix)。
+完整语句范围见 [MySQL 语法与支持范围](/reference/sql-compatibility)，各方言功能边界见 [方言兼容矩阵](/reference/dialect-matrix)。
 
 ## 顺序很重要
 
@@ -55,7 +55,7 @@ SELECT STRING_AGG(CAST(x AS TEXT), ','), COALESCE(a, b) FROM "account" LIMIT 10 
 
 ## 扩展函数库
 
-链式 API 的函数来自 `FunctionDef`（124 个不同静态方法名、266 个公开静态重载），包括字符串、数值、日期、JSON、聚合和窗口函数。窗口规格由 `WindowDef` 与 `ColumnDef.over(...)` 组合，并使用同一套方言能力检查。需要增加自定义 SQL 函数渲染时，可以通过 `dream.myFunctionFactory` 指定 `MyFunctionFactory` 实现类的全类名，或注册同类型 Bean 覆盖默认的 `DefaultMyFunctionFactory`。完整写法见 [链式操作 Flex](/usage/flex)，函数清单与方言映射见 [SQL 函数参考](/reference/sql-functions)。
+链式 API 的函数来自 `FunctionDef`（124 个不同静态方法名、266 个公开静态重载），包括字符串、数值、日期、JSON、聚合和窗口函数。窗口规格由 `WindowDef` 与 `ColumnDef.over(...)` 组合，并使用同一套方言能力检查。需要增加自定义 SQL 函数渲染时，可以通过 `dream.myFunctionFactory` 指定 `MyFunctionFactory` 实现类的全类名，或注册同类型 Bean 覆盖默认的 `DefaultMyFunctionFactory`。完整写法见 [链式操作 Flex](/usage/flex)，函数清单与方言映射见 [SQL 函数映射](/reference/sql-functions)。
 
 `@函数`（`@?`、`@foreach`、`@*` 等）由 `InvokerFactory` 注册，内置 13 个，见 [内置 @函数](/reference/functions)。
 
@@ -220,9 +220,9 @@ dream:
 ## 相关
 
 - [支持的数据库](/guide/database)
-- [MySQL 风格 SQL 兼容](/reference/sql-compatibility)
+- [MySQL 语法与支持范围](/reference/sql-compatibility)
 - [方言兼容矩阵](/reference/dialect-matrix)
-- [SQL 函数参考](/reference/sql-functions)
+- [SQL 函数映射](/reference/sql-functions)
 - [架构与执行链路](/guide/architecture)
 - [Listener 与 SQL 日志](/observe/listener)
 - [最佳实践与常见问题](/question/)

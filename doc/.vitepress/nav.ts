@@ -1,24 +1,18 @@
 import type {DefaultTheme} from 'vitepress'
 
 const nav: DefaultTheme.NavItem[] = [
-    {text: '指南', link: '/guide/', activeMatch: '^/guide/'},
-    {text: '核心概念', link: '/core/table-view', activeMatch: '^/core/'},
-    {text: '操作方式', link: '/usage/mapper', activeMatch: '^/usage/'},
-    {text: '插件与治理', link: '/plugin/', activeMatch: '^/(plugin|observe)/'},
-    {text: '参考手册', link: '/reference/sql-compatibility', activeMatch: '^/reference/'},
     {
-        text: '更多',
-        items: [
-            {text: '扩展能力', link: '/expand/generator'},
-            {text: '最佳实践与排错', link: '/question/'},
-            {text: '升级日志', link: '/change-log/'},
-            {text: '功能对比', link: '/guide/comparison'},
-            {text: '组合场景', link: '/guide/scenarios'},
-            {text: '测试指南', link: '/guide/testing'},
-            {text: '用户', link: '/users/'},
-            {text: '交流群', link: '/guide/exchange'},
-            {text: '生态', link: '/ecology/'}
-        ]
+        text: '指南',
+        link: '/guide/',
+        activeMatch: '^(?:/tutorial/|/guide/(?!scenarios|testing|comparison|exchange))'
+    },
+    {text: '核心与用法', link: '/usage/', activeMatch: '^/(core|usage)/'},
+    {text: '插件治理', link: '/plugin/', activeMatch: '^/(plugin|observe)/'},
+    {text: '参考', link: '/reference/', activeMatch: '^/reference/'},
+    {
+        text: '资源',
+        link: '/resources/',
+        activeMatch: '^/(resources|expand|question|change-log|users|ecology)/|^/guide/(scenarios|testing|comparison|exchange)'
     }
 ]
 

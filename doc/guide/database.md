@@ -21,7 +21,7 @@ description: "dream-orm 支持的数据库、方言类清单、方言配置优�
 | Apache IoTDB（表模型） | `com.dream.antlr.sql.ToIoTDB` | 内置于 `dream-orm-antlr`，见[使用说明](/expand/iotdb) |
 | 不翻译 | `com.dream.antlr.sql.ToNativeSQL` | SQL 原样输出 |
 
-方言类清单只说明“存在哪些实现”；目标库是否支持某类语句、哪些语法会被转换或拒绝，请查阅 [方言兼容矩阵](/reference/dialect-matrix) 和 [DDL 语句](/reference/ddl)。
+方言类清单只说明“存在哪些实现”；目标库是否支持某类语句、哪些语法会被转换或拒绝，请先阅读 [MySQL 跨库翻译教程](/reference/mysql-to-dialects)，再查阅 [方言兼容矩阵](/reference/dialect-matrix) 和 [DDL 语法与类型映射](/reference/ddl)。
 
 SQL Server 的 `ToSQLServer` 使用 2012+ 的 `OFFSET ... FETCH` 分页；`DATE_FORMAT` 等格式化函数依赖 SQL Server 2012+ 的 `FORMAT`，`GROUP_CONCAT` 和 `CONCAT_WS` 依赖 SQL Server 2017+ 的 `STRING_AGG` / `CONCAT_WS`，`DROP ... IF EXISTS` DDL 依赖 SQL Server 2016+。面向 SQL Server 2008 时使用 `ToSQLServer08`，该方言会关闭这些更高版本能力。ClickHouse 的 `STR_TO_DATE` 依赖 23.3+ 的 `parseDateTime`。
 
@@ -118,10 +118,11 @@ public class ToMyDatabase extends ToPubSQL {
 ## 相关
 
 - [方言与 SQL 翻译](/core/dialect)
+- [MySQL 跨库翻译教程](/reference/mysql-to-dialects)
 - [方言兼容矩阵](/reference/dialect-matrix)
-- [MySQL 风格 SQL 兼容](/reference/sql-compatibility)
-- [DDL 语句](/reference/ddl)
-- [SQL 函数参考](/reference/sql-functions)
+- [MySQL 语法与支持范围](/reference/sql-compatibility)
+- [DDL 语法与类型映射](/reference/ddl)
+- [SQL 函数映射](/reference/sql-functions)
 - [TDengine 时序库](/expand/tdengine)
 - [Apache IoTDB 表模型](/expand/iotdb)
 - [配置项总表](/reference/config)

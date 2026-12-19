@@ -217,7 +217,7 @@ LIMIT 20 OFFSET 0
 
 ## 相关
 
-- [MySQL 风格 SQL 兼容](/reference/sql-compatibility)
+- [MySQL 语法与支持范围](/reference/sql-compatibility)
 - [方言兼容矩阵](/reference/dialect-matrix)
 - [插件与治理](/plugin/)
 - [测试指南](/guide/testing)

@@ -6,6 +6,8 @@ description: "dream-orm 各 SQL 节点在 MySQL、SQLite、PostgreSQL、Oracle�
 
 dream-orm 的基本策略是：**能无损改写就改写，不能保证语义就报错。** 矩阵中的“转换”表示目标方言会改写语法；“拒绝”表示渲染阶段抛出 `AntlrException`，不会生成可能执行错误的 SQL。
 
+如果还不知道该查“解析支持”还是“目标方言转换”，先阅读 [MySQL 语法如何翻译到其他数据库](/reference/mysql-to-dialects)。那篇教程用同一条查询演示各数据库结果，再说明函数、版本和拒绝场景。
+
 图例：
 
 - **支持**：保持语法，或直接属于目标方言的能力。
@@ -51,7 +53,7 @@ SQLite 支持 `OVER w`、`WINDOW w AS (...)` 和 `GROUPS` 窗口帧，但不支�
 
 ## DDL 兼容
 
-DDL 同样遵循“能无损转换就转换，否则明确拒绝”的策略。完整语法、类型映射和示例见 [DDL 语句](/reference/ddl)。
+DDL 同样遵循“能无损转换就转换，否则明确拒绝”的策略。完整语法、类型映射和示例见 [DDL 语法与类型映射](/reference/ddl)。
 
 | 能力 | MySQL | SQLite | PostgreSQL | Oracle | SQL Server | 达梦 | ClickHouse | 时序方言 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -117,7 +119,7 @@ DDL 同样遵循“能无损转换就转换，否则明确拒绝”的策略。�
 | `JSON_TABLE` / `JSON_VALUE` | 支持 | 拒绝 | 拒绝 | 拒绝 | 拒绝 | 拒绝 | 拒绝 |
 | `MATCH(...) AGAINST(...)` | 支持 | 拒绝 | 拒绝 | 拒绝 | 拒绝 | 拒绝 | 拒绝 |
 
-普通未知函数会保留函数名和参数。例如 `JSON_MERGE_PATCH(...)` 在 MySQL 中可以正常输出，但其他方言没有专门映射，是否可执行取决于目标数据库本身。完整说明见 [SQL 函数参考](/reference/sql-functions)。
+普通未知函数会保留函数名和参数。例如 `JSON_MERGE_PATCH(...)` 在 MySQL 中可以正常输出，但其他方言没有专门映射，是否可执行取决于目标数据库本身。完整说明见 [SQL 函数映射](/reference/sql-functions)。
 
 ### 函数语义边界
 
@@ -185,7 +187,7 @@ String sql = new ToPostgreSQL().toStr(statement, null, null);
 
 ## 相关
 
-- [MySQL 风格 SQL 兼容](/reference/sql-compatibility)
-- [SQL 函数参考](/reference/sql-functions)
+- [MySQL 语法与支持范围](/reference/sql-compatibility)
+- [SQL 函数映射](/reference/sql-functions)
 - [支持的数据库](/guide/database)
 - [架构与执行链路](/guide/architecture)

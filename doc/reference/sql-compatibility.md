@@ -1,12 +1,30 @@
 ---
-description: "dream-orm 1.5.0 MySQL 风格 SQL 兼容范围、解析规则、参数绑定与边界说明。"
+description: "dream-orm 1.5.0 MySQL 语法支持范围、解析规则、参数绑定与边界说明。"
 ---
 
-# MySQL 风格 SQL 兼容
+# MySQL 语法与支持范围
 
 dream-orm 的 SQL 入口统一按 MySQL 风格书写。解析器不会做字符串替换，而是先生成 `Statement` 抽象树，再由 `Inject` 和 `ToSQL` 处理。这样同一段 SQL 才能同时支持插件治理、参数扫描、缓存表集合和多方言渲染。
 
 本页描述当前 1.5.0 的语句级兼容范围。具体方言是否支持某个节点，见 [方言兼容矩阵](/reference/dialect-matrix)。
+
+## 先看结论
+
+查 MySQL 语法时，需要分别确认三件事：
+
+| 问题 | 答案所在页面 |
+| --- | --- |
+| 这段 MySQL 风格 SQL 能否被 dream-orm 解析 | 本页列出 SELECT、DML、DDL、表达式、JSON、锁和当前不支持的语句 |
+| 目标数据库方言会保留、转换还是拒绝它 | [方言兼容矩阵](/reference/dialect-matrix) 按 MySQL、SQLite、PostgreSQL、Oracle、SQL Server、达梦和 ClickHouse 对照 |
+| 某个函数会转换成什么，哪些语义无法转换 | [SQL 函数映射](/reference/sql-functions) 列出专门函数节点、目标映射和拒绝条件 |
+
+需要按完整 SQL 示例理解结果时，先阅读 [MySQL 语法如何翻译到其他数据库](/reference/mysql-to-dialects)。
+
+三个最关键的边界：
+
+- 标准 SELECT、INSERT、UPDATE、DELETE 和常用函数可以跨关系型方言使用，但分页、标识符和函数会按目标库改写；
+- `ON DUPLICATE KEY UPDATE`、MySQL 查询修饰符、`LOAD DATA` 等 MySQL 专属能力不会自动变成其他数据库的 UPSERT 或导入语法；
+- 未知函数只透传函数名和参数。它在 MySQL 能执行，不代表其他方言也能执行。
 
 ## 解析流程
 
@@ -320,7 +338,7 @@ DROP TABLE IF EXISTS `account`;
 
 DDL 可以通过 `Session.execute` 或 `@Mapper` 执行。扫描阶段会生成 `CREATE`、`ALTER`、`RENAME`、`DROP`、`TRUNCATE` 命令，并登记目标表以支持缓存清理。跨方言时，类型、自增、重命名、生成列、外键动作以及 `DEFAULT` / `CHECK` 表达式都会按目标数据库转换；MySQL 专属表选项、列修饰和索引形式不能无损表达时会抛出 `AntlrException`。
 
-完整语法、类型映射和各数据库能力矩阵见 [DDL 语句](/reference/ddl)。
+完整语法、类型映射和各数据库能力矩阵见 [DDL 语法与类型映射](/reference/ddl)。
 
 ## LOAD DATA 与 SELECT INTO
 
@@ -519,13 +537,13 @@ FROM (VALUES ROW(@?(id))) AS `t`(`id`)
 - 触发器、存储过程、函数和事件
 - `SUBPARTITION`、分区表选项及分区交换语句
 
-未知函数调用会按 `MyFunctionStatement` 原样保留函数名和参数，例如 `JSON_MERGE_PATCH(...)`。这保证 MySQL 方言可以继续使用数据库函数，但其他方言不会自动推断等价函数；需要跨库时，应优先使用 [SQL 函数参考](/reference/sql-functions) 中已有专门映射的函数。
+未知函数调用会按 `MyFunctionStatement` 原样保留函数名和参数，例如 `JSON_MERGE_PATCH(...)`。这保证 MySQL 方言可以继续使用数据库函数，但其他方言不会自动推断等价函数；需要跨库时，应优先使用 [SQL 函数映射](/reference/sql-functions) 中已有专门映射的函数。
 
 ## 相关
 
 - [方言兼容矩阵](/reference/dialect-matrix)
-- [DDL 语句](/reference/ddl)
+- [DDL 语法与类型映射](/reference/ddl)
 - [方言与 SQL 翻译](/core/dialect)
-- [SQL 函数参考](/reference/sql-functions)
+- [SQL 函数映射](/reference/sql-functions)
 - [组合场景](/guide/scenarios)
 - [测试指南](/guide/testing)

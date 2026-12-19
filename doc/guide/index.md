@@ -78,9 +78,10 @@ SQL 按 MySQL 语法书写，运行期由 `ToSQL` 系列方言类改写。翻译
 
 | 你的目标 | 建议顺序 |
 | --- | --- |
+| 跟着示例完整走一遍 | [实战教程](/tutorial/) → [账号管理 CRUD](/tutorial/account-crud) → [条件查询与分页](/tutorial/query-and-page) |
 | 先跑起来 | [快速开始](/guide/quick-start) → [Mapper 接口操作](/usage/mapper) |
 | 理解原理 | [架构与执行链路](/guide/architecture) → [字段映射规则](/core/mapping) → [方言与 SQL 翻译](/core/dialect) |
-| 查 SQL 能力 | [MySQL 风格 SQL 兼容](/reference/sql-compatibility) → [方言兼容矩阵](/reference/dialect-matrix) → [SQL 函数参考](/reference/sql-functions) |
+| 查 SQL 能力 | [MySQL 跨库翻译](/reference/mysql-to-dialects) → [MySQL 语法与支持范围](/reference/sql-compatibility) → [方言兼容矩阵](/reference/dialect-matrix) |
 | 接入治理能力 | [插件启用方式](/plugin/) → 具体插件页 → [Listener 与 SQL 日志](/observe/listener) |
 | 查 API | [注解手册](/reference/annotations-model) · [内置 @函数](/reference/functions) · [配置项总表](/reference/config) |
 | 做组合场景 | [组合场景](/guide/scenarios) → [测试指南](/guide/testing) |

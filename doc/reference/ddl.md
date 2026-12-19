@@ -2,7 +2,7 @@
 description: "dream-orm 1.5.0 DDL 支持：MySQL 风格建表、改表、索引、删表、截断、方言翻译、Session/Mapper 执行、缓存治理与能力边界。"
 ---
 
-# DDL 语句
+# DDL 语法与类型映射
 
 dream-orm 1.5.0 重新支持 MySQL 风格 DDL。
 
@@ -713,7 +713,7 @@ export DOCKER_HOST=unix://$HOME/.docker/run/docker.sock
 
 ## 相关
 
-- [MySQL 风格 SQL 兼容](/reference/sql-compatibility)
+- [MySQL 语法与支持范围](/reference/sql-compatibility)
 - [方言兼容矩阵](/reference/dialect-matrix)
 - [Mapper 接口操作](/usage/mapper)
 - [方言与 SQL 翻译](/core/dialect)

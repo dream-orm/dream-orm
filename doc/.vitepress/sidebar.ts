@@ -6,26 +6,57 @@ const group = (text: string, items: [string, string][]): DefaultTheme.SidebarIte
     items: items.map(([label, link]) => ({text: label, link}))
 })
 
+const resourceSidebar = () => [
+    group('项目资源', [
+        ['资源总览', '/resources/'],
+        ['最佳实践与常见问题', '/question/'],
+        ['组合场景', '/guide/scenarios'],
+        ['测试指南', '/guide/testing'],
+        ['功能对比', '/guide/comparison']
+    ]),
+    group('项目与社区', [
+        ['升级日志', '/change-log/'],
+        ['用户案例', '/users/'],
+        ['生态项目', '/ecology/'],
+        ['交流群', '/guide/exchange']
+    ])
+]
+
+const guideSidebar = () => [
+    group('开始使用', [
+        ['框架概览', '/guide/'],
+        ['快速开始', '/guide/quick-start'],
+        ['集成方式', '/guide/integration']
+    ]),
+    group('实战教程', [
+        ['实战教程总览', '/tutorial/'],
+        ['账号管理 CRUD', '/tutorial/account-crud'],
+        ['条件查询与分页', '/tutorial/query-and-page'],
+        ['多租户与逻辑删除', '/tutorial/tenant-and-logic-delete']
+    ]),
+    group('原理与能力', [
+        ['架构与执行链路', '/guide/architecture'],
+        ['支持的数据库', '/guide/database']
+    ])
+]
+
 const sidebar: DefaultTheme.Sidebar = {
-    '/guide/': [
-        group('开始', [
-            ['框架概览', '/guide/'],
-            ['快速开始', '/guide/quick-start'],
-            ['架构与执行链路', '/guide/architecture'],
-            ['集成方式', '/guide/integration'],
-            ['测试指南', '/guide/testing']
-        ]),
-        group('了解能力', [
-            ['支持的数据库', '/guide/database'],
-            ['方言兼容矩阵', '/reference/dialect-matrix'],
-            ['MySQL 风格 SQL', '/reference/sql-compatibility'],
-            ['组合场景', '/guide/scenarios'],
-            ['功能对比', '/guide/comparison'],
-            ['交流群', '/guide/exchange']
-        ])
-    ],
+    '/guide/scenarios': resourceSidebar(),
+    '/guide/testing': resourceSidebar(),
+    '/guide/comparison': resourceSidebar(),
+    '/guide/exchange': resourceSidebar(),
+    '/tutorial/': guideSidebar(),
+    '/guide/': guideSidebar(),
     '/core/': [
-        group('核心概念', [
+        group('操作方式', [
+            ['操作方式总览', '/usage/'],
+            ['Mapper 接口操作', '/usage/mapper'],
+            ['模板操作', '/usage/template'],
+            ['IService 业务层', '/usage/service'],
+            ['链式操作 Flex', '/usage/flex'],
+            ['不翻译的原始 SQL', '/usage/jdbc']
+        ]),
+        group('核心模型', [
             ['核心概念总览', '/core/'],
             ['表类与视图类', '/core/table-view'],
             ['字段映射规则', '/core/mapping'],
@@ -35,13 +66,21 @@ const sidebar: DefaultTheme.Sidebar = {
         ])
     ],
     '/usage/': [
-        group('四种操作方式', [
+        group('操作方式', [
             ['操作方式总览', '/usage/'],
             ['Mapper 接口操作', '/usage/mapper'],
             ['模板操作', '/usage/template'],
             ['IService 业务层', '/usage/service'],
             ['链式操作 Flex', '/usage/flex'],
             ['不翻译的原始 SQL', '/usage/jdbc']
+        ]),
+        group('核心模型', [
+            ['核心概念总览', '/core/'],
+            ['表类与视图类', '/core/table-view'],
+            ['字段映射规则', '/core/mapping'],
+            ['主键与主键策略', '/core/sequence'],
+            ['分页', '/core/page'],
+            ['方言与 SQL 翻译', '/core/dialect']
         ])
     ],
     '/plugin/': [
@@ -52,11 +91,11 @@ const sidebar: DefaultTheme.Sidebar = {
             ['逻辑删除', '/plugin/logic-delete'],
             ['乐观锁', '/plugin/version'],
             ['动态表名', '/plugin/dynamic'],
-            ['关键字转义', '/plugin/transform'],
-            ['字段拦截', '/plugin/processor'],
             ['多数据源与分片', '/plugin/datasource'],
+            ['事务', '/plugin/transaction'],
             ['缓存', '/plugin/cache'],
-            ['事务', '/plugin/transaction']
+            ['关键字转义', '/plugin/transform'],
+            ['字段拦截', '/plugin/processor']
         ]),
         group('监听器与审计', [
             ['监听器与审计总览', '/observe/'],
@@ -69,30 +108,29 @@ const sidebar: DefaultTheme.Sidebar = {
             ['监听器与审计总览', '/observe/'],
             ['Listener 与 SQL 日志', '/observe/listener'],
             ['数据变更审计', '/observe/audit']
-        ]),
-        group('插件与治理', [['全部插件', '/plugin/']])
+        ])
     ],
     '/reference/': [
+        {text: '参考手册总览', link: '/reference/'},
         group('SQL 参考', [
-            ['MySQL 风格 SQL', '/reference/sql-compatibility'],
-            ['DDL 语句', '/reference/ddl'],
+            ['MySQL 语法与支持范围', '/reference/sql-compatibility'],
+            ['MySQL 跨库翻译', '/reference/mysql-to-dialects'],
             ['方言兼容矩阵', '/reference/dialect-matrix'],
-            ['SQL 函数参考', '/reference/sql-functions'],
+            ['DDL 语法与类型映射', '/reference/ddl'],
+            ['SQL 函数映射', '/reference/sql-functions'],
             ['类型处理器', '/reference/type-handler']
         ]),
         group('注解手册', [
-            ['参考手册总览', '/reference/'],
             ['全量注解索引', '/reference/annotations-index'],
             ['表与视图注解', '/reference/annotations-model'],
             ['Mapper 接口注解', '/reference/annotations-mapper'],
             ['条件与排序', '/reference/conditions'],
             ['数据填充与校验', '/reference/validation']
         ]),
-        group('速查表', [
+        group('配置与速查', [
             ['内置 @函数', '/reference/functions'],
             ['配置项总表', '/reference/config'],
-            ['方言类清单', '/guide/database'],
-            ['常见问题', '/question/']
+            ['方言类清单', '/guide/database']
         ])
     ],
     '/expand/': [
@@ -100,21 +138,20 @@ const sidebar: DefaultTheme.Sidebar = {
             ['扩展能力总览', '/expand/'],
             ['代码生成器', '/expand/generator'],
             ['TDengine 时序库', '/expand/tdengine'],
-            ['IoTDB 表模型', '/expand/iotdb'],
-            ['生态', '/ecology/']
+            ['IoTDB 表模型', '/expand/iotdb']
         ])
     ],
-    '/question/': [group('排错', [['最佳实践与常见问题', '/question/']])],
-    '/change-log/': [group('版本', [['升级日志', '/change-log/']])],
-    '/users/': [group('关于', [['用户', '/users/'], ['交流群', '/guide/exchange']])],
-    '/ecology/': [group('生态', [['生态项目', '/ecology/'], ['代码生成器', '/expand/generator']])],
+    '/question/': resourceSidebar(),
+    '/change-log/': resourceSidebar(),
+    '/users/': resourceSidebar(),
+    '/ecology/': resourceSidebar(),
+    '/resources/': resourceSidebar(),
     '/': [
-        group('开始', [
+        group('开始使用', [
+            ['教程总览', '/tutorial/'],
             ['框架概览', '/guide/'],
             ['快速开始', '/guide/quick-start'],
-            ['架构与执行链路', '/guide/architecture'],
-            ['集成方式', '/guide/integration'],
-            ['测试指南', '/guide/testing']
+            ['集成方式', '/guide/integration']
         ])
     ]
 }

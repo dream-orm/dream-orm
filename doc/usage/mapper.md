@@ -205,7 +205,7 @@ int addEmailColumn();
 int createNameIndex();
 ```
 
-完整语法和各方言边界见 [DDL 语句](/reference/ddl)。
+完整语法和各方言边界见 [DDL 语法与类型映射](/reference/ddl)。
 
 ## 6. @* 列推导
 
@@ -519,7 +519,7 @@ Mapper SQL 必须使用 MySQL 风格，由方言类统一翻译。目标库专�
 
 ## 相关
 
-- [SQL 函数参考](/reference/sql-functions)
+- [SQL 函数映射](/reference/sql-functions)
 - [Mapper 接口注解](/reference/annotations-mapper)
 - [内置 @函数](/reference/functions)
 - [分页](/core/page)

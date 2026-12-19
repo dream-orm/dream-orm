@@ -240,7 +240,7 @@ npm run build
 
 ## 相关
 
-- [MySQL 风格 SQL 兼容](/reference/sql-compatibility)
+- [MySQL 语法与支持范围](/reference/sql-compatibility)
 - [方言兼容矩阵](/reference/dialect-matrix)
 - [集成方式](/guide/integration)
 - [架构与执行链路](/guide/architecture)

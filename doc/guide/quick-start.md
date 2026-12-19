@@ -185,6 +185,9 @@ ID：com.example.demo.mapper.AccountMapper.selectById
 
 ## 下一步
 
+- [账号管理 CRUD 教程](/tutorial/account-crud)：在最小闭环上补齐校验、详情、修改、删除和错误处理
+- [条件查询与分页教程](/tutorial/query-and-page)：完成真实列表页常见的可选条件与稳定分页
+- [多租户与逻辑删除教程](/tutorial/tenant-and-logic-delete)：让同一套业务 SQL 自动接入治理插件
 - [核心概念](/core/table-view)：表类、视图类、字段映射、主键、分页、方言
 - [插件与治理](/plugin/)：多租户、逻辑删除、缓存
 - [最佳实践与常见问题](/question/)：踩坑清单与报错定位
