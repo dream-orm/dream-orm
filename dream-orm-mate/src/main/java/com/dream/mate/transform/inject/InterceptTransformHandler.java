@@ -2,8 +2,8 @@ package com.dream.mate.transform.inject;
 
 import com.dream.antlr.invoker.Invoker;
 import com.dream.system.antlr.invoker.ForEachInvoker;
-import com.dream.system.antlr.invoker.MarkInvoker;
-import com.dream.system.antlr.invoker.RepInvoker;
+import com.dream.system.antlr.invoker.ArgInvoker;
+import com.dream.system.antlr.invoker.RawInvoker;
 import com.dream.util.common.LowHashSet;
 import com.dream.util.exception.DreamRunTimeException;
 import com.dream.util.resource.ResourceUtil;
@@ -62,7 +62,7 @@ public class InterceptTransformHandler implements TransformHandler {
         if (filterSet.contains(column)) {
             for (int i = invokerList.size() - 1; i >= 0; i--) {
                 Invoker invoker = invokerList.get(i);
-                if (invoker instanceof MarkInvoker || invoker instanceof RepInvoker || invoker instanceof ForEachInvoker) {
+                if (invoker instanceof ArgInvoker || invoker instanceof RawInvoker || invoker instanceof ForEachInvoker) {
                     return false;
                 }
             }

@@ -38,7 +38,7 @@ Mapper 方法 / TemplateMapper / FlexMapper / JdbcMapper
    │
    │ ① 解析 @Sql、@Provider 或模板注解，得到 MethodInfo
    ▼
-CompileFactory 编译 SQL（展开 @?、@foreach、@* 等 @函数）
+CompileFactory 编译 SQL（展开 @arg、@foreach、@* 等 @函数）
    │
    │ ② InjectFactory 依次执行 Inject（多租户、数据权限、逻辑删除、分页…）
    ▼

@@ -157,7 +157,7 @@ class AuditAndDebugListenerTest {
 
         assertEquals(2, listener.infoMessages.size());
         assertTrue(
-                listener.infoMessages.get(0).contains("select @?(id)"),
+                listener.infoMessages.get(0).contains("select @arg(id)"),
                 listener.infoMessages.get(0)
         );
         assertTrue(listener.infoMessages.get(0).contains("[9]"));
@@ -177,7 +177,7 @@ class AuditAndDebugListenerTest {
         return new MethodInfo()
                 .setConfiguration(configuration)
                 .setId("audit-operation")
-                .setSql("select @?(id)");
+                .setSql("select @arg(id)");
     }
 
     private MappedStatement statement(
@@ -190,7 +190,7 @@ class AuditAndDebugListenerTest {
                 .command(command)
                 .tableSet(Collections.singleton("account"))
                 .mappedParamList(params)
-                .sql("select @?(id)")
+                .sql("select @arg(id)")
                 .build();
     }
 

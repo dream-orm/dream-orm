@@ -408,7 +408,7 @@ int rows = templateMapper.updateById(view);
 int rows = templateMapper.updateNonById(view);
 ```
 
-`updateNonById` 使用 `@non` 包装 SET 子句，只保留非 null 字段。
+`updateNonById` 使用 `@rm_null` 包装 SET 子句，只保留非 null 字段。
 
 ### 13.3 至少设置一个更新字段
 
@@ -577,7 +577,7 @@ templateMapper.deleteById(AccountEditView.class, id);
 
 ### 为什么 `updateNonById` 没有更新字段
 
-该字段值为 null，被 `@non` 动态条件消去。
+该字段值为 null，被 `@rm_null` 动态条件消去。
 
 ### 为什么 `@NotExist` 在 UPDATE 不生效
 

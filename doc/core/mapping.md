@@ -163,7 +163,7 @@ WHERE `display_name`=? AND `created_at`>=?
 `@*()` 使用返回类型字段和 `TableInfo` 推导列，并读取 `@Value`：
 
 ```sql
-select @*() from account where id=@?(id)
+select @*() from account where id=@arg(id)
 ```
 
 ### TemplateMapper

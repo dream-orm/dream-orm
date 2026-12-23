@@ -12,7 +12,7 @@ import com.dream.flex.def.QueryDef;
 import com.dream.flex.def.WindowDef;
 import com.dream.flex.invoker.TakeMarkInvoker;
 import com.dream.system.antlr.factory.DefaultInvokerFactory;
-import com.dream.system.antlr.invoker.MarkInvoker;
+import com.dream.system.antlr.invoker.ArgInvoker;
 import com.dream.util.exception.DreamRunTimeException;
 import org.junit.jupiter.api.Test;
 
@@ -156,12 +156,12 @@ class FlexWindowDefinitionTest {
         factory.addInvoker(TakeMarkInvoker.FUNCTION, TakeMarkInvoker::new);
         List<Invoker> invokers = new ArrayList<>();
         invokers.add(factory.getInvoker(TakeMarkInvoker.FUNCTION));
-        invokers.add(factory.getInvoker(MarkInvoker.FUNCTION));
+        invokers.add(factory.getInvoker(ArgInvoker.FUNCTION));
         Assist assist = new Assist(factory, null);
         String sql = new ToMySQL().toStr(statement, assist, invokers);
-        MarkInvoker markInvoker = (MarkInvoker) assist.getInvoker(MarkInvoker.FUNCTION);
+        ArgInvoker argInvoker = (ArgInvoker) assist.getInvoker(ArgInvoker.FUNCTION);
         List<Object> values = new ArrayList<>();
-        for (MarkInvoker.ParamInfo paramInfo : markInvoker.getParamInfoList()) {
+        for (ArgInvoker.ParamInfo paramInfo : argInvoker.getParamInfoList()) {
             values.add(paramInfo.getParamValue());
         }
         return new Rendered(sql, values);

@@ -95,7 +95,7 @@ export DOCKER_HOST=unix://$HOME/.docker/run/docker.sock
 
 1. **AST 与解析结果**：重要节点断言字段、标志位或克隆/缓存行为。
 2. **MySQL 渲染**：验证规范化空格、关键字、标识符引用和子句顺序。
-3. **参数扫描**：包含 `@?()` 时检查占位符与参数名顺序一致。
+3. **参数扫描**：包含 `@arg()` 时检查占位符与参数名顺序一致。
 4. **方言边界**：能无损翻译的方言验证输出；不能翻译的方言断言抛出 `AntlrException`。
 5. **非法语法**：缺少关键字、括号、列名或表达式时，断言错误信息包含 `SQL语法错误`。
 6. **执行链路**：语法能在 H2 执行时补集成测试；MySQL 专属语句可验证编译后的 `Command`、表集合与最终 SQL。
@@ -120,11 +120,11 @@ void rendersMysqlExtension() throws Exception {
 
 ### 参数扫描测试
 
-验证 `@?()` 时必须构造 `Assist`，提供 `ObjectWrapper` 和当前 `PackageStatement`：
+验证 `@arg()` 时必须构造 `Assist`，提供 `ObjectWrapper` 和当前 `PackageStatement`：
 
 ```java
 PackageStatement statement = parse(
-        "SELECT JSON_VALUE(@?(payload), @?(path)) FROM `account`"
+        "SELECT JSON_VALUE(@arg(payload), @arg(path)) FROM `account`"
 );
 
 Map<String, Object> args = new HashMap<>();
@@ -139,7 +139,7 @@ Assist assist = new Assist(new DefaultInvokerFactory(), custom);
 String sql = new ToMySQL().toStr(statement, assist, null);
 ```
 
-然后同时断言最终 SQL 中的 `?` 顺序和 `MarkInvoker.getParamInfoList()` 中的参数名顺序。遇到 `@*()`、`@foreach()`、`@non()` 或查询子句重排时，参数顺序测试尤其重要。
+然后同时断言最终 SQL 中的 `?` 顺序和 `ArgInvoker.getParamInfoList()` 中的参数名顺序。遇到 `@*()`、`@foreach()`、`@rm_null()` 或查询子句重排时，参数顺序测试尤其重要。
 
 ## 方言契约测试
 

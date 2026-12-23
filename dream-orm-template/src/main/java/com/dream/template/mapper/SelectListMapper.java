@@ -1,7 +1,7 @@
 package com.dream.template.mapper;
 
 import com.dream.antlr.util.AntlrUtil;
-import com.dream.system.antlr.invoker.NotInvoker;
+import com.dream.system.antlr.invoker.RemoveEmptyInvoker;
 import com.dream.system.config.Configuration;
 import com.dream.system.core.session.Session;
 import com.dream.system.table.ColumnInfo;
@@ -61,7 +61,7 @@ public class SelectListMapper extends SelectMapper {
                 whereSql = whereSql + whereFalseSql;
             }
             if (!ObjectUtil.isNull(whereTrueSql)) {
-                whereTrueSql = AntlrUtil.invokerSQL(NotInvoker.FUNCTION, whereTrueSql);
+                whereTrueSql = AntlrUtil.invokerSQL(RemoveEmptyInvoker.FUNCTION, whereTrueSql);
                 if (!ObjectUtil.isNull(whereFalseSql)) {
                     whereSql = whereSql + " and " + whereTrueSql;
                 } else {

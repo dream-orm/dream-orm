@@ -2,6 +2,7 @@
 
 ## v1.5.0
 
+- 优化：统一内置 `@函数` 命名，`@?`、`@non`、`@not`、`@rep`、`@insertMap`、`@insertMaps` 分别调整为 `@arg`、`@rm_null`、`@rm_empty`、`@raw`、`@insert_map`、`@insert_maps`；同步将 `MarkInvoker`、`NonInvoker`、`NotInvoker`、`RepInvoker` 重命名为 `ArgInvoker`、`RemoveNullInvoker`、`RemoveEmptyInvoker`、`RawInvoker`，旧函数名不再注册，其中 `@?` 不再作为合法函数形式解析
 - 新增：完善 MySQL 风格 DDL，覆盖 `CREATE` / `ALTER` / `RENAME` / `DROP` / `TRUNCATE TABLE`、索引、视图和数据库级语句，支持 `CREATE TABLE ... LIKE/AS SELECT`、CTAS 显式列定义、分区及增删/重组/截断、函数索引、索引选项与可见性、`CHECK ENFORCED`、列/表/索引重命名、`ALTER COLUMN SET/DROP DEFAULT`、`ALGORITHM/LOCK`、表/数据库选项、字符集转换、生成列和视图 `ALGORITHM/DEFINER/SQL SECURITY`；DDL 可经 `Session`、`@Mapper` 和缓存治理链路执行
 - 优化：重构 SQL 解析器架构，将 DDL、`LOAD DATA`、`SELECT INTO`、JSON、`ON DUPLICATE KEY UPDATE`、窗口帧、查询锁、`STRAIGHT_JOIN` 及 DML 修饰符等语法词统一纳入 `ExprType`，移除 `isWord` / `acceptWord` 等原始字符串分发并统一使用 `setExprTypes(...)` / `exprXxx(...)`；DDL 公共逻辑拆分到独立解析器，公开可独立解析语句和片段的入口，同时保留上下文标识符兼容并完善错误定位
 - 优化：修复空值缓存失效和组合哈希碰撞风险，动态 SQL 改为克隆 AST 后并发渲染；缓存简单结果集映射、Mapper 方法元数据和枚举 TypeHandler，并增强表元数据、对象属性适配及大小写无关 Map 的并发安全与 Map 契约一致性；修复 Drive 事务自动提交配置、审计上下文并发隔离、事务 ID 分配和版本缓存键
@@ -229,7 +230,7 @@
 - 优化：当指定多包扫描时，若类已经被扫描，无需再次解析
 - 优化：模板操作条件注解支持手动指定映射数据库字段
 - 优化：修改映射拦截接口参数
-- 修复：解决参数格式为a.b的特殊标识`:`无法转化转化为@?
+- 修复：解决参数格式为a.b的特殊标识`:`无法转化转化为@arg
 - 修复：解决当存在where子查询的表名和主表一样事，@*函数主表别名识别错误
 
 ## v1.2.3

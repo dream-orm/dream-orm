@@ -28,7 +28,7 @@ public class InvokerExpr extends HelperExpr {
     @Override
     protected Statement exprInvoker(ExprInfo exprInfo) throws AntlrException {
         push();
-        setExprTypes(Constant.FUNCTION).addExprTypes(Constant.KEYWORD).addExprTypes(ExprType.MARK, ExprType.STAR, ExprType.LETTER, ExprType.NUMBER, ExprType.MY_FUNCTION);
+        setExprTypes(Constant.FUNCTION).addExprTypes(Constant.KEYWORD).addExprTypes(ExprType.STAR, ExprType.LETTER, ExprType.NUMBER, ExprType.MY_FUNCTION);
         return expr();
     }
 
@@ -54,11 +54,6 @@ public class InvokerExpr extends HelperExpr {
 
     @Override
     protected Statement exprNumber(ExprInfo exprInfo) throws AntlrException {
-        return exprName(exprInfo);
-    }
-
-    @Override
-    protected Statement exprMark(ExprInfo exprInfo) throws AntlrException {
         return exprName(exprInfo);
     }
 

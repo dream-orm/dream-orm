@@ -9,7 +9,7 @@ import com.dream.flex.def.ColumnDef;
 import com.dream.flex.def.FunctionDef;
 import com.dream.flex.invoker.TakeMarkInvoker;
 import com.dream.system.antlr.factory.DefaultInvokerFactory;
-import com.dream.system.antlr.invoker.MarkInvoker;
+import com.dream.system.antlr.invoker.ArgInvoker;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
@@ -224,12 +224,12 @@ class FlexFunctionMatrixTest {
         factory.addInvoker(TakeMarkInvoker.FUNCTION, TakeMarkInvoker::new);
         List<Invoker> invokers = new ArrayList<>();
         invokers.add(factory.getInvoker(TakeMarkInvoker.FUNCTION));
-        invokers.add(factory.getInvoker(MarkInvoker.FUNCTION));
+        invokers.add(factory.getInvoker(ArgInvoker.FUNCTION));
         Assist assist = new Assist(factory, null);
         String sql = new ToMySQL().toStr(columnDef.getStatement(), assist, invokers);
-        MarkInvoker markInvoker = (MarkInvoker) assist.getInvoker(MarkInvoker.FUNCTION);
+        ArgInvoker argInvoker = (ArgInvoker) assist.getInvoker(ArgInvoker.FUNCTION);
         List<Object> values = new ArrayList<>();
-        for (MarkInvoker.ParamInfo paramInfo : markInvoker.getParamInfoList()) {
+        for (ArgInvoker.ParamInfo paramInfo : argInvoker.getParamInfoList()) {
             values.add(paramInfo.getParamValue());
         }
         return new Rendered(sql, values);

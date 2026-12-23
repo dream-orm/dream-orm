@@ -7,7 +7,7 @@ import com.dream.antlr.read.ExprReader;
 import com.dream.antlr.smt.PackageStatement;
 import com.dream.antlr.sql.*;
 import com.dream.system.antlr.factory.DefaultInvokerFactory;
-import com.dream.system.antlr.invoker.MarkInvoker;
+import com.dream.system.antlr.invoker.ArgInvoker;
 import com.dream.util.common.ObjectWrapper;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -261,9 +261,9 @@ class SqlMysqlExpressionAndDmlTest {
     @Test
     void scansParametersInMysqlLiteralsValuesAndJsonValue() throws Exception {
         PackageStatement packageStatement = parse(
-                "SELECT JSON_VALUE(@?(payload),@?(path) "
+                "SELECT JSON_VALUE(@arg(payload),@arg(path) "
                         + "RETURNING VARCHAR(64)) "
-                        + "FROM (VALUES ROW(@?(id),_utf8mb4'中文')) "
+                        + "FROM (VALUES ROW(@arg(id),_utf8mb4'中文')) "
                         + "AS `t`(`id`,`name`)"
         );
         Map<String, Object> args = new HashMap<>();
@@ -282,12 +282,12 @@ class SqlMysqlExpressionAndDmlTest {
                         + "AS `t`(`id`,`name`)",
                 sql
         );
-        MarkInvoker markInvoker =
-                (MarkInvoker) assist.getInvoker(MarkInvoker.FUNCTION);
+        ArgInvoker argInvoker =
+                (ArgInvoker) assist.getInvoker(ArgInvoker.FUNCTION);
         assertEquals(
                 "payload,path,id",
-                markInvoker.getParamInfoList().stream()
-                        .map(MarkInvoker.ParamInfo::getParamName)
+                argInvoker.getParamInfoList().stream()
+                        .map(ArgInvoker.ParamInfo::getParamName)
                         .collect(Collectors.joining(","))
         );
     }

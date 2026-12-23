@@ -24,7 +24,7 @@ public Inject[] injects() {
 | `InterceptTransformHandler(String resource)` | 从类路径资源读关键字，**一行一个** |
 | `InterceptTransformHandler(Set<String> filterSet)` | 直接传入关键字集合 |
 
-内置判断逻辑：列名命中清单，且当前 `invokerList` 中不含 `MarkInvoker` / `RepInvoker` / `ForEachInvoker` 时才返回 `true`（即确实是标识符而不是参数位置）。
+内置判断逻辑：列名命中清单，且当前 `invokerList` 中不含 `ArgInvoker` / `RawInvoker` / `ForEachInvoker` 时才返回 `true`（即确实是标识符而不是参数位置）。
 
 ## 自定义判断
 

@@ -52,7 +52,7 @@ public class NotExistValidator implements Validator<Object> {
             }
             methodInfo = new MethodInfo();
             methodInfo.setConfiguration(configuration);
-            methodInfo.setSql("select 1 from " + SystemUtil.key(tableName) + " where " + SystemUtil.key(column) + "=@?(v) limit 1");
+            methodInfo.setSql("select 1 from " + SystemUtil.key(tableName) + " where " + SystemUtil.key(column) + "=@arg(v) limit 1");
             methodInfo.setRowType(NonCollection.class);
             methodInfo.setColType(Integer.class);
             this.session = session;

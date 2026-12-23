@@ -34,7 +34,7 @@ public class AccountWithDeptView {
     private Integer id;
     private Integer deptId;
 
-    @Fetch("select name from dept where id=@?(deptId)")
+    @Fetch("select name from dept where id=@arg(deptId)")
     private String deptName;
 }
 ```
@@ -42,7 +42,7 @@ public class AccountWithDeptView {
 `FetchActionProcessor` 在 `init()` 中读取 `value` 与 `reuse`；`reuse = true` 时复用已编译的 `MappedStatement` 以提升性能，`false` 时每次重新执行 `session.execute(methodInfo, objectRow)`。
 
 ::: danger 动态条件必须关掉复用
-子查询里含 `@not` / `@non` / `@between` / `@foreach` 等需要按参数动态计算的条件时，必须写 `@Fetch(value = "...", reuse = false)`，否则第二次调用会沿用上一次的解析结果。
+子查询里含 `@rm_empty` / `@rm_null` / `@between` / `@foreach` 等需要按参数动态计算的条件时，必须写 `@Fetch(value = "...", reuse = false)`，否则第二次调用会沿用上一次的解析结果。
 :::
 
 ## 自定义脱敏注解

@@ -3,7 +3,7 @@ package com.dream.system.dialect;
 import com.dream.antlr.config.Assist;
 import com.dream.antlr.smt.PackageStatement;
 import com.dream.antlr.sql.ToSQL;
-import com.dream.system.antlr.invoker.MarkInvoker;
+import com.dream.system.antlr.invoker.ArgInvoker;
 import com.dream.system.antlr.invoker.ScanInvoker;
 import com.dream.system.config.*;
 import com.dream.system.typehandler.factory.TypeHandlerFactory;
@@ -19,7 +19,7 @@ import java.util.Map;
 
 /**
  * 默认方言工厂。
- * 使用已配置的 ToSQL 渲染 SQL，绑定 MarkInvoker 参数与 TypeHandler，并构建带命令和表信息的 MappedStatement。
+ * 使用已配置的 ToSQL 渲染 SQL，绑定 ArgInvoker 参数与 TypeHandler，并构建带命令和表信息的 MappedStatement。
  */
 public class DefaultDialectFactory extends AbstractDialectFactory {
     protected ToSQL toSQL;
@@ -32,7 +32,7 @@ public class DefaultDialectFactory extends AbstractDialectFactory {
         ObjectWrapper paramWrapper = ObjectWrapper.wrapper(paramArg);
         ScanInvoker.ScanInfo scanInfo = statement.getValue(ScanInvoker.ScanInfo.class);
         String sql;
-        List<MarkInvoker.ParamInfo> paramInfoList;
+        List<ArgInvoker.ParamInfo> paramInfoList;
         boolean staticSql;
         if (scanInfo != null && scanInfo.getSql() != null) {
             // 静态 SQL：直接复用渲染结果，不再修改共享 AST
@@ -61,9 +61,9 @@ public class DefaultDialectFactory extends AbstractDialectFactory {
         List<MappedParam> mappedParamList = new ArrayList<>();
         if (!ObjectUtil.isNull(paramInfoList)) {
             TypeHandlerFactory typeHandlerFactory = configuration.getTypeHandlerFactory();
-            for (MarkInvoker.ParamInfo paramInfo : paramInfoList) {
+            for (ArgInvoker.ParamInfo paramInfo : paramInfoList) {
                 String paramName = paramInfo.getParamName();
-                // 静态缓存没有重新渲染，普通 @? 需要从当前参数对象取值；
+                // 静态缓存没有重新渲染，普通 @arg 需要从当前参数对象取值；
                 // 首次/动态渲染时 ParamInfo 里已经是本次渲染的值（@foreach、flex 字面量也在这里）
                 Object value = staticSql ? paramWrapper.get(paramName) : paramInfo.getParamValue();
                 TypeHandler typeHandler = typeHandlerFactory.getTypeHandler(value == null ? Object.class : value.getClass(), Types.NULL);
@@ -81,8 +81,8 @@ public class DefaultDialectFactory extends AbstractDialectFactory {
                 .build();
     }
 
-    protected List<MarkInvoker.ParamInfo> getParamInfoList(Assist assist) {
-        MarkInvoker invoker = (MarkInvoker) assist.getInvoker(MarkInvoker.FUNCTION);
+    protected List<ArgInvoker.ParamInfo> getParamInfoList(Assist assist) {
+        ArgInvoker invoker = (ArgInvoker) assist.getInvoker(ArgInvoker.FUNCTION);
         return invoker.getParamInfoList();
     }
 

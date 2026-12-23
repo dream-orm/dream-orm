@@ -65,7 +65,7 @@ public class ScanInvoker extends AbstractInvoker {
             int i = 0;
             for (; i < invokerStatementList.size(); i++) {
                 InvokerStatement invoker = invokerStatementList.get(i);
-                if (!invoker.getFunction().equals(MarkInvoker.FUNCTION)) {
+                if (!invoker.getFunction().equals(ArgInvoker.FUNCTION)) {
                     break;
                 }
             }
@@ -73,8 +73,8 @@ public class ScanInvoker extends AbstractInvoker {
                 for (InvokerStatement invoker : invokerStatementList) {
                     invoker.setActualStatement(new SymbolStatement.MarkStatement());
                 }
-                MarkInvoker markInvoker = (MarkInvoker) assist.getInvoker(MarkInvoker.FUNCTION);
-                scanInfo.setParamInfoList(markInvoker.getParamInfoList());
+                ArgInvoker argInvoker = (ArgInvoker) assist.getInvoker(ArgInvoker.FUNCTION);
+                scanInfo.setParamInfoList(argInvoker.getParamInfoList());
                 scanInfo.sql = sql;
             }
         } else {
@@ -114,7 +114,7 @@ public class ScanInvoker extends AbstractInvoker {
         private final Map<String, TableScanInfo> tableScanInfoMap = new LowHashMap<>();
         private final List<InvokerStatement> invokerStatementList = new ArrayList<>();
         private String command = "NONE";
-        private List<MarkInvoker.ParamInfo> paramInfoList;
+        private List<ArgInvoker.ParamInfo> paramInfoList;
         /**
          * 静态 SQL 的渲染结果；volatile 保证 sql 之前的 command/paramInfoList/tableScanInfoMap 对并发线程可见
          */
@@ -144,11 +144,11 @@ public class ScanInvoker extends AbstractInvoker {
             return invokerStatementList;
         }
 
-        public List<MarkInvoker.ParamInfo> getParamInfoList() {
+        public List<ArgInvoker.ParamInfo> getParamInfoList() {
             return paramInfoList;
         }
 
-        public void setParamInfoList(List<MarkInvoker.ParamInfo> paramInfoList) {
+        public void setParamInfoList(List<ArgInvoker.ParamInfo> paramInfoList) {
             this.paramInfoList = paramInfoList;
         }
 

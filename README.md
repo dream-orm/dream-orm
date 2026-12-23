@@ -193,7 +193,7 @@ public class AccountView {
 
 @Mapper
 public interface AccountMapper {
-    @Sql("select @*() from account where id=@?(id)")
+    @Sql("select @*() from account where id=@arg(id)")
     AccountView selectById(@Param("id") Long id);
 }
 ```
@@ -226,7 +226,7 @@ Spring Boot 会自动注册并注入扫描到的 `@Mapper` 接口。
 SQL 方言转换示例：
 
 ```java
-@Sql("select ifnull(name, 'unknown') from account where age >= @?(age)")
+@Sql("select ifnull(name, 'unknown') from account where age >= @arg(age)")
 List<String> selectNames(@Param("age") int age);
 ```
 
@@ -253,7 +253,7 @@ List<String> selectNames(@Param("age") int age);
 
 ```sql
 INSERT INTO `account`(`id`,`name`,`age`)
-VALUES(@?(id),@?(name),@?(age))
+VALUES(@arg(id),@arg(name),@arg(age))
 ON DUPLICATE KEY UPDATE
   `name`=VALUES(`name`),
   `age`=`age`+1;
@@ -267,14 +267,14 @@ FROM `account`;
 
 UPDATE `account` AS `a`
 JOIN `profile` AS `p` ON `a`.`id`=`p`.`account_id`
-SET `a`.`name`=@?(name),`p`.`bio`=@?(bio)
-WHERE `a`.`id`=@?(id)
+SET `a`.`name`=@arg(name),`p`.`bio`=@arg(bio)
+WHERE `a`.`id`=@arg(id)
 ORDER BY `a`.`id`
 LIMIT 1;
 
 SELECT `payload`->>'$.user.name'
 FROM `account`
-WHERE `id`=@?(id)
+WHERE `id`=@arg(id)
 FOR UPDATE OF `account` SKIP LOCKED;
 
 WITH RECURSIVE cte(n) AS (
@@ -285,7 +285,7 @@ WITH RECURSIVE cte(n) AS (
 SELECT n FROM cte;
 
 SELECT `id` FROM `article`
-WHERE MATCH(`title`,`body`) AGAINST(@?(keyword) IN BOOLEAN MODE);
+WHERE MATCH(`title`,`body`) AGAINST(@arg(keyword) IN BOOLEAN MODE);
 
 SELECT `id` FROM `left_table`
 EXCEPT

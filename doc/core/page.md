@@ -45,7 +45,7 @@ Collection<AccountView> rows = page.getRows();
 @Mapper
 public interface AccountMapper {
     @PageQuery
-    @Sql("select id, count(id) from account where id>@?(id) group by id order by id")
+    @Sql("select id, count(id) from account where id>@arg(id) group by id order by id")
     List<Map> selectPage(@Param("id") Integer id, @Param("page") Page page);
 }
 ```
@@ -174,7 +174,7 @@ COUNT 查询和当前页查询来自同一 SQL 结构：
 
 ```java
 @PageQuery("p")
-@Sql("select id,name from account where status=@?(status) order by id")
+@Sql("select id,name from account where status=@arg(status) order by id")
 List<AccountView> selectPage(
         @Param("status") int status,
         @Param("p") Page page

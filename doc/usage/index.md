@@ -33,7 +33,7 @@ dream-orm 提供多个业务入口，但它们不是互相独立的 ORM：
 ```java
 @Mapper
 public interface AccountMapper {
-    @Sql("select @*() from account where id=@?(id)")
+    @Sql("select @*() from account where id=@arg(id)")
     AccountView selectById(@Param("id") Long id);
 }
 ```
@@ -42,7 +42,7 @@ public interface AccountMapper {
 
 - SQL 显式可见；
 - 支持 `@Provider` 动态 SQL；
-- 支持 `@*` 列推导、`@foreach`、`@not`、分页；
+- 支持 `@*` 列推导、`@foreach`、`@rm_empty`、分页；
 - 插件和方言翻译自动生效。
 
 完整教程：[Mapper 接口操作](/usage/mapper)。

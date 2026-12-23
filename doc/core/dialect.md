@@ -57,7 +57,7 @@ SELECT STRING_AGG(CAST(x AS TEXT), ','), COALESCE(a, b) FROM "account" LIMIT 10 
 
 链式 API 的函数来自 `FunctionDef`（124 个不同静态方法名、266 个公开静态重载），包括字符串、数值、日期、JSON、聚合和窗口函数。窗口规格由 `WindowDef` 与 `ColumnDef.over(...)` 组合，并使用同一套方言能力检查。需要增加自定义 SQL 函数渲染时，可以通过 `dream.myFunctionFactory` 指定 `MyFunctionFactory` 实现类的全类名，或注册同类型 Bean 覆盖默认的 `DefaultMyFunctionFactory`。完整写法见 [链式操作 Flex](/usage/flex)，函数清单与方言映射见 [SQL 函数映射](/reference/sql-functions)。
 
-`@函数`（`@?`、`@foreach`、`@*` 等）由 `InvokerFactory` 注册，内置 13 个，见 [内置 @函数](/reference/functions)。
+`@函数`（`@arg`、`@foreach`、`@*` 等）由 `InvokerFactory` 注册，内置 13 个，见 [内置 @函数](/reference/functions)。
 
 ## 方言类选择
 
@@ -120,8 +120,8 @@ PostgreSQL 方言会把它转换为 `STRING_AGG(CAST(name AS TEXT), ',')`，其�
 ### MySQL UPSERT
 
 ```sql
-insert into account(id,name) values(@?(id),@?(name))
-on duplicate key update name=@?(name)
+insert into account(id,name) values(@arg(id),@arg(name))
+on duplicate key update name=@arg(name)
 ```
 
 - MySQL 保留 UPSERT；

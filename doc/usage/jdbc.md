@@ -486,7 +486,7 @@ int execute(String sql, Object arg);
 两者不要混淆：
 
 ```text
-Session.selectList("select ... where id=@?(id)", arg, type)
+Session.selectList("select ... where id=@arg(id)", arg, type)
     → Dream SQL 解析、插件和方言翻译
 
 JdbcMapper.queryForList("select ... where id=?", type, id)

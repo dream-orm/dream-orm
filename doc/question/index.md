@@ -12,9 +12,9 @@ description: "dream-orm 最佳实践、常见报错定位与三步排查流程�
 
 **表类字段必须写 `@Column`。** 可以省略它的 `value`（按驼峰转下划线推导列名），但注解本身不能省。
 
-**`@Fetch` 的 `reuse`。** 子查询里带 `@not` / `@non` / `@between` / `@foreach` 时必须设为 `false`；纯静态 SQL 保持默认 `true` 以复用编译结果。
+**`@Fetch` 的 `reuse`。** 子查询里带 `@rm_empty` / `@rm_null` / `@between` / `@foreach` 时必须设为 `false`；纯静态 SQL 保持默认 `true` 以复用编译结果。
 
-**`@rep` 谨慎使用。** 它是字符串拼接，不走预编译；只用于表名、排序方向等结构性位置，不要拼接外部输入。
+**`@raw` 谨慎使用。** 它是字符串拼接，不走预编译；只用于表名、排序方向等结构性位置，不要拼接外部输入。
 
 **分页交给框架。** 模板与 Flex 分页是自动的；手写 SQL 用 `@PageQuery` 或 `@limit` / `@offset`，COUNT 语句由框架改写。注意 `@limit(sql, startRow, pageSize)` 与 `@offset(sql, pageSize, startRow)` 参数顺序不同。
 

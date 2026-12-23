@@ -11,17 +11,17 @@ import com.dream.antlr.util.ExprUtil;
 import com.dream.system.antlr.handler.non.BraceHandler;
 import com.dream.system.antlr.handler.non.ConditionHandler;
 import com.dream.system.antlr.handler.non.FunctionHandler;
-import com.dream.system.antlr.handler.non.MarkHandler;
+import com.dream.system.antlr.handler.non.ArgHandler;
 
 import java.util.List;
 
 /**
- * {@code @non} 空值条件消除 Invoker。
+ * {@code @rm_null} 空值条件消除 Invoker。
  * 参数仅将 null 视为空：命中时移除占位参数和所在表达式；整个条件都被消去时输出 {@code 1=1} 保持语法有效。
  */
-public class NonInvoker extends AbstractInvoker {
+public class RemoveNullInvoker extends AbstractInvoker {
 
-    public static final String FUNCTION = "non";
+    public static final String FUNCTION = "rm_null";
 
     @Override
     public String invoker(InvokerStatement invokerStatement, Assist assist, ToSQL toSQL, List<Invoker> invokerList) throws AntlrException {
@@ -34,7 +34,7 @@ public class NonInvoker extends AbstractInvoker {
 
     @Override
     public Handler[] handler() {
-        return new Handler[]{new MarkHandler(this), new ConditionHandler(), new BraceHandler(), new FunctionHandler()};
+        return new Handler[]{new ArgHandler(this), new ConditionHandler(), new BraceHandler(), new FunctionHandler()};
     }
 
     public boolean isEmpty(Object value) {

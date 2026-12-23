@@ -16,8 +16,8 @@ import java.util.List;
  * 预编译参数占位 Invoker。
  * 按参数路径从当前 ObjectWrapper 取值，把参数名和值依次加入绑定列表，并在最终 SQL 中输出 {@code ?}。
  */
-public class MarkInvoker extends AbstractInvoker {
-    public static final String FUNCTION = "?";
+public class ArgInvoker extends AbstractInvoker {
+    public static final String FUNCTION = "arg";
     private final List<ParamInfo> paramInfoList = new ArrayList<>();
     ObjectWrapper paramWrapper;
 

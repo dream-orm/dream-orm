@@ -6,7 +6,7 @@ import com.dream.antlr.smt.PackageStatement;
 import com.dream.antlr.smt.SymbolStatement;
 import com.dream.antlr.util.AntlrUtil;
 import com.dream.system.antlr.invoker.LimitInvoker;
-import com.dream.system.antlr.invoker.MarkInvoker;
+import com.dream.system.antlr.invoker.ArgInvoker;
 import com.dream.system.antlr.invoker.OffSetInvoker;
 import com.dream.system.config.MethodInfo;
 import com.dream.util.common.ObjectUtil;
@@ -45,8 +45,8 @@ public class PageInject implements Inject {
                 pageStatement = AntlrUtil.invokerStatement(
                         OffSetInvoker.FUNCTION,
                         statement.getStatement(),
-                        AntlrUtil.invokerStatement(MarkInvoker.FUNCTION, new SymbolStatement.LetterStatement(pageSize)),
-                        AntlrUtil.invokerStatement(MarkInvoker.FUNCTION, new SymbolStatement.LetterStatement(startRow)));
+                        AntlrUtil.invokerStatement(ArgInvoker.FUNCTION, new SymbolStatement.LetterStatement(pageSize)),
+                        AntlrUtil.invokerStatement(ArgInvoker.FUNCTION, new SymbolStatement.LetterStatement(startRow)));
             } else {
                 if (invokerFactory.getInvoker(LimitInvoker.FUNCTION) == null) {
                     invokerFactory.addInvoker(LimitInvoker.FUNCTION, LimitInvoker::new);
@@ -54,8 +54,8 @@ public class PageInject implements Inject {
                 pageStatement = AntlrUtil.invokerStatement(
                         LimitInvoker.FUNCTION,
                         statement.getStatement(),
-                        AntlrUtil.invokerStatement(MarkInvoker.FUNCTION, new SymbolStatement.LetterStatement(startRow)),
-                        AntlrUtil.invokerStatement(MarkInvoker.FUNCTION, new SymbolStatement.LetterStatement(pageSize)));
+                        AntlrUtil.invokerStatement(ArgInvoker.FUNCTION, new SymbolStatement.LetterStatement(startRow)),
+                        AntlrUtil.invokerStatement(ArgInvoker.FUNCTION, new SymbolStatement.LetterStatement(pageSize)));
             }
             statement.setStatement(pageStatement);
         }

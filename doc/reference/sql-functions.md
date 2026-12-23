@@ -163,8 +163,8 @@ JSON
 `CONVERT` 支持相应目标类型以及 `CONVERT(expr USING charset)`：
 
 ```sql
-SELECT CAST(@?(amount) AS DECIMAL(10,2)),
-       CONVERT(@?(payload) USING utf8mb4)
+SELECT CAST(@arg(amount) AS DECIMAL(10,2)),
+       CONVERT(@arg(payload) USING utf8mb4)
 FROM `account`;
 ```
 
@@ -217,7 +217,7 @@ FROM `account`;
 SELECT `id`
 FROM `article`
 WHERE MATCH(`title`,`body`)
-      AGAINST(@?(keyword) IN BOOLEAN MODE);
+      AGAINST(@arg(keyword) IN BOOLEAN MODE);
 ```
 
 ## 通用函数透传

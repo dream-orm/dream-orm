@@ -151,7 +151,7 @@ public abstract class AbstractAuditListener implements Listener {
         StringBuilder builder = new StringBuilder();
         if (columnSet != null && !columnSet.isEmpty()) {
             builder.append("select  ").append(columnSet.stream().map(column -> "`" + column + "`").collect(Collectors.joining(", "))).append(" from `").append(tableInfo.getTable()).append("` where  ");
-            builder.append(primValueMap.keySet().stream().map(column -> "`" + column + "` = @?(" + column + ")").collect(Collectors.joining(" and ")));
+            builder.append(primValueMap.keySet().stream().map(column -> "`" + column + "` = @arg(" + column + ")").collect(Collectors.joining(" and ")));
             return session.selectOne(builder.toString(), primValueMap, Map.class);
         }
         return null;

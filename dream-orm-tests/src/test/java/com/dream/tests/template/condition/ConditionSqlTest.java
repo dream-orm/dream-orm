@@ -19,20 +19,20 @@ class ConditionSqlTest {
 
     private static Stream<Arguments> markerConditions() {
         return Stream.of(
-                arguments(new EqCondition(), "`display_name`=@?(name)"),
-                arguments(new NeqCondition(), "`display_name`<>@?(name)"),
-                arguments(new GtCondition(), "`display_name`>@?(name)"),
-                arguments(new GeqCondition(), "`display_name`>=@?(name)"),
-                arguments(new LtCondition(), "`display_name`<@?(name)"),
-                arguments(new LeqCondition(), "`display_name`<=@?(name)"),
+                arguments(new EqCondition(), "`display_name`=@arg(name)"),
+                arguments(new NeqCondition(), "`display_name`<>@arg(name)"),
+                arguments(new GtCondition(), "`display_name`>@arg(name)"),
+                arguments(new GeqCondition(), "`display_name`>=@arg(name)"),
+                arguments(new LtCondition(), "`display_name`<@arg(name)"),
+                arguments(new LeqCondition(), "`display_name`<=@arg(name)"),
                 arguments(new ContainsCondition(),
-                        "`display_name` like concat('%',@?(name),'%')"),
+                        "`display_name` like concat('%',@arg(name),'%')"),
                 arguments(new StartWithCondition(),
-                        "`display_name` like concat(@?(name),'%')"),
+                        "`display_name` like concat(@arg(name),'%')"),
                 arguments(new EndWithCondition(),
-                        "`display_name` like concat('%',@?(name))"),
+                        "`display_name` like concat('%',@arg(name))"),
                 arguments(new InStrCondition(),
-                        "FIND_IN_SET(@?(name),`display_name`)>0"),
+                        "FIND_IN_SET(@arg(name),`display_name`)>0"),
                 arguments(new NullCondition(), "`display_name` is null"),
                 arguments(new NotNullCondition(), "`display_name` is not null")
         );

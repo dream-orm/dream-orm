@@ -7,7 +7,7 @@ import com.dream.antlr.read.ExprReader;
 import com.dream.antlr.smt.*;
 import com.dream.antlr.sql.*;
 import com.dream.system.antlr.factory.DefaultInvokerFactory;
-import com.dream.system.antlr.invoker.MarkInvoker;
+import com.dream.system.antlr.invoker.ArgInvoker;
 import com.dream.util.common.ObjectWrapper;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -428,8 +428,8 @@ class SqlEnhancedSyntaxTest {
 
     @Test
     void scansParametersInsideUpsertAssignmentsAndWindowOffsets() throws Exception {
-        String upsertSql = "INSERT INTO `account`(`name`)VALUES(@?(name))"
-                + "ON DUPLICATE KEY UPDATE `name`=@?(name),`age`=`age`+@?(increment)";
+        String upsertSql = "INSERT INTO `account`(`name`)VALUES(@arg(name))"
+                + "ON DUPLICATE KEY UPDATE `name`=@arg(name),`age`=`age`+@arg(increment)";
         Map<String, Object> args = new HashMap<>();
         args.put("name", "Alice");
         args.put("increment", 2);
@@ -447,15 +447,15 @@ class SqlEnhancedSyntaxTest {
                 "increment",
                 upsert.parameters.get(2).getParamName(),
                 upsert.parameters.stream()
-                        .map(MarkInvoker.ParamInfo::getParamName)
+                        .map(ArgInvoker.ParamInfo::getParamName)
                         .collect(Collectors.joining(","))
         );
         assertEquals(2, upsert.parameters.get(2).getParamValue());
 
         args.put("order_shift", 0);
         RenderResult window = renderWithMarks(
-                "SELECT SUM(amount) OVER(ORDER BY created_at+@?(order_shift) "
-                        + "ROWS BETWEEN @?(lookback) PRECEDING AND CURRENT ROW) FROM account",
+                "SELECT SUM(amount) OVER(ORDER BY created_at+@arg(order_shift) "
+                        + "ROWS BETWEEN @arg(lookback) PRECEDING AND CURRENT ROW) FROM account",
                 args
         );
         assertEquals(
@@ -509,8 +509,8 @@ class SqlEnhancedSyntaxTest {
         custom.put(PackageStatement.class, packageStatement);
         Assist assist = new Assist(new DefaultInvokerFactory(), custom);
         String rendered = new ToMySQL().toStr(packageStatement, assist, null);
-        MarkInvoker markInvoker = (MarkInvoker) assist.getInvoker(MarkInvoker.FUNCTION);
-        return new RenderResult(rendered, markInvoker.getParamInfoList());
+        ArgInvoker argInvoker = (ArgInvoker) assist.getInvoker(ArgInvoker.FUNCTION);
+        return new RenderResult(rendered, argInvoker.getParamInfoList());
     }
 
     private Statement findSumOver(PackageStatement packageStatement) {
@@ -529,9 +529,9 @@ class SqlEnhancedSyntaxTest {
      */
     private static final class RenderResult {
         private final String sql;
-        private final List<MarkInvoker.ParamInfo> parameters;
+        private final List<ArgInvoker.ParamInfo> parameters;
 
-        private RenderResult(String sql, List<MarkInvoker.ParamInfo> parameters) {
+        private RenderResult(String sql, List<ArgInvoker.ParamInfo> parameters) {
             this.sql = sql;
             this.parameters = parameters;
         }

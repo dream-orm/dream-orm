@@ -2,7 +2,7 @@ package com.dream.system.util;
 
 import com.dream.antlr.smt.InvokerStatement;
 import com.dream.antlr.smt.Statement;
-import com.dream.system.antlr.invoker.MarkInvoker;
+import com.dream.system.antlr.invoker.ArgInvoker;
 
 /**
  * SQL 函数 AST 判断工具。
@@ -13,7 +13,7 @@ public class InvokerUtil {
         if (InvokerUtil.isInvoker(statement)) {
             InvokerStatement invokerStatement = (InvokerStatement) statement;
             String function = invokerStatement.getFunction();
-            return MarkInvoker.FUNCTION.equals(function);
+            return ArgInvoker.FUNCTION.equals(function);
         } else {
             return false;
         }

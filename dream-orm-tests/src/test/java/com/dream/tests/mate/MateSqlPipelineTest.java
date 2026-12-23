@@ -33,8 +33,8 @@ import com.dream.mate.version.invoker.NextVersionGetInvoker;
 import com.dream.mate.version.invoker.VersionInvoker;
 import com.dream.system.antlr.factory.DefaultInvokerFactory;
 import com.dream.system.antlr.invoker.ForEachInvoker;
-import com.dream.system.antlr.invoker.MarkInvoker;
-import com.dream.system.antlr.invoker.RepInvoker;
+import com.dream.system.antlr.invoker.ArgInvoker;
+import com.dream.system.antlr.invoker.RawInvoker;
 import com.dream.system.config.Configuration;
 import com.dream.system.config.MethodInfo;
 import com.dream.system.inject.Inject;
@@ -773,16 +773,16 @@ class MateSqlPipelineTest {
                 Collections.singletonList(TransformInvoker.FUNCTION)
         );
         String dynamic = render(
-                "SELECT @?(password) FROM account",
+                "SELECT @arg(password) FROM account",
                 new TransformInject(handler),
-                Collections.singletonList(MarkInvoker.FUNCTION)
+                Collections.singletonList(ArgInvoker.FUNCTION)
         );
 
         assertEquals("SELECT `password`,password_hash FROM account", transformed);
         assertEquals("SELECT ? FROM account", dynamic);
         assertFalse(handler.intercept("name", Collections.emptyList()));
         assertTrue(handler.intercept("password", Collections.emptyList()));
-        assertFalse(handler.intercept("password", Collections.singletonList(new RepInvoker())));
+        assertFalse(handler.intercept("password", Collections.singletonList(new RawInvoker())));
         assertFalse(handler.intercept("password", Collections.singletonList(new ForEachInvoker())));
     }
 

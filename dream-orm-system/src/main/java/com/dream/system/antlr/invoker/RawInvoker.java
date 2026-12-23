@@ -13,11 +13,11 @@ import com.dream.util.common.ObjectWrapper;
 import java.util.List;
 
 /**
- * {@code @rep} 原文替换 Invoker。
+ * {@code @raw} 原文替换 Invoker。
  * 读取参数值并直接拼入 SQL，null 替换为空串；不经过预编译参数绑定，只应用于表名、排序方向等可信结构片段。
  */
-public class RepInvoker extends AbstractInvoker {
-    public static final String FUNCTION = "rep";
+public class RawInvoker extends AbstractInvoker {
+    public static final String FUNCTION = "raw";
     ObjectWrapper paramWrapper;
 
     @Override

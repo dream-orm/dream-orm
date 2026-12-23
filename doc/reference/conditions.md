@@ -45,7 +45,7 @@ public class AccountCondition {
 ```
 
 ::: info
-`nullFlag = true` 的条件整体被 `@not(...)` 包裹，字段值为 `null` 或空字符串时该条件消去；空白字符串和空集合不会被视为空。
+`nullFlag = true` 的条件整体被 `@rm_empty(...)` 包裹，字段值为 `null` 或空字符串时该条件消去；空白字符串和空集合不会被视为空。
 :::
 
 ## 条件组合
@@ -106,7 +106,7 @@ OR 条件全部为空时只保留 AND 条件；过滤后整个条件对象为空
 
 ### 空集合与 null
 
-`@not` 只判断 `null` 和空字符串，不判断集合是否为空：
+`@rm_empty` 只判断 `null` 和空字符串，不判断集合是否为空：
 
 ```java
 condition.setIds(Collections.emptyList());
@@ -163,7 +163,7 @@ public interface Condition {
 
 ```java
 import com.dream.antlr.util.AntlrUtil;
-import com.dream.system.antlr.invoker.MarkInvoker;
+import com.dream.system.antlr.invoker.ArgInvoker;
 import com.dream.system.util.SystemUtil;
 
 public class MyCondition implements Condition {
@@ -171,7 +171,7 @@ public class MyCondition implements Condition {
     public String getCondition(String column, Field field) {
         // SystemUtil.key(column) 生成带反引号的列名
         return SystemUtil.key(column) + " like "
-                + AntlrUtil.invokerSQL(MarkInvoker.FUNCTION, field.getName());
+                + AntlrUtil.invokerSQL(ArgInvoker.FUNCTION, field.getName());
     }
 }
 ```

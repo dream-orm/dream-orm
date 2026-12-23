@@ -23,7 +23,7 @@ public @interface Fetch {
     String value();
 
     /**
-     * 复用第一次编译的MethodInfo，提高速度，查询条件含有@not，@non，@between，@foreach等需要动态计算的条件时，则必须设置成false
+     * 复用第一次编译的MethodInfo，提高速度，查询条件含有@rm_empty，@rm_null，@between，@foreach等需要动态计算的条件时，则必须设置成false
      *
      * @return 是否复用第一次编译的MethodInfo
      */

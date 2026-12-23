@@ -10,7 +10,7 @@ description: "@Mapper、@Sql、@Param、@Provider、@PageQuery、@Processor 的�
 | --- | --- | --- | --- |
 | `@Mapper` | `TYPE` | 无 | 声明为可执行 Mapper，配合 `dream.mapperPackages` 扫描注册 |
 | `@Sql` | `METHOD` | `String value()` **必填**、`int timeOut() default 0` | 方法对应的 SQL；`timeOut` 只作用于查询 |
-| `@Param` | `PARAMETER` | `String value()` **必填** | 参数名，SQL 中用 `@?(参数名)` 引用 |
+| `@Param` | `PARAMETER` | `String value()` **必填** | 参数名，SQL 中用 `@arg(参数名)` 引用 |
 | `@Provider` | `METHOD` | `Class type()` **必填**、`String method() default ""` | SQL 由指定类的同名方法（或 method 指定）动态提供 |
 | `@PageQuery` | `METHOD` | `String value() default "page"` | 开启分页，值为分页参数名 |
 | `@Processor` | `ANNOTATION_TYPE` | `Class<? extends ActionProcessor> value()` **必填** | 字段注解上声明结果处理器 |
@@ -20,12 +20,12 @@ description: "@Mapper、@Sql、@Param、@Provider、@PageQuery、@Processor 的�
 ```java
 @Mapper
 public interface AccountMapper {
-    @Sql("select @*() from account where id=@?(id)")
+    @Sql("select @*() from account where id=@arg(id)")
     AccountView selectById(@Param("id") Integer id);
 }
 ```
 
-- `@?(对象.属性)` 支持属性路径，如 `@?(account.name)`；
+- `@arg(对象.属性)` 支持属性路径，如 `@arg(account.name)`；
 - `timeOut` 最终作用于 `Statement.setQueryTimeout`，属性名是 `timeOut`（大写 O）；
 - 扫描到的 Mapper 接口会被注册为 Bean，可直接 `@Autowired`。
 
@@ -52,7 +52,7 @@ public interface ProviderAccountMapper {
 
 public class AccountProvider {
     public String selectProvideById(Class type) {
-        return "select @*() from account where id=@?(id)";
+        return "select @*() from account where id=@arg(id)";
     }
 }
 ```

@@ -7,7 +7,7 @@ import com.dream.antlr.read.ExprReader;
 import com.dream.antlr.smt.PackageStatement;
 import com.dream.antlr.sql.*;
 import com.dream.system.antlr.factory.DefaultInvokerFactory;
-import com.dream.system.antlr.invoker.MarkInvoker;
+import com.dream.system.antlr.invoker.ArgInvoker;
 import com.dream.util.common.ObjectWrapper;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -378,8 +378,8 @@ class SqlMysqlAdvancedSyntaxTest {
     @Test
     void scansParametersInMysqlDmlAndJsonPaths() throws Exception {
         RenderResult update = renderWithMarks(
-                "UPDATE `account` SET `name`=@?(name),`version`=`version`+1 "
-                        + "WHERE `id`=@?(id) ORDER BY `id` LIMIT @?(size)",
+                "UPDATE `account` SET `name`=@arg(name),`version`=`version`+1 "
+                        + "WHERE `id`=@arg(id) ORDER BY `id` LIMIT @arg(size)",
                 args("name", "Alice", "id", 1, "size", 10)
         );
         assertEquals(
@@ -390,7 +390,7 @@ class SqlMysqlAdvancedSyntaxTest {
         assertParamNames(update.parameters, "name", "id", "size");
 
         RenderResult json = renderWithMarks(
-                "SELECT `payload`->>@?(path) FROM `account`",
+                "SELECT `payload`->>@arg(path) FROM `account`",
                 args("path", "$.name")
         );
         assertEquals(
@@ -444,13 +444,13 @@ class SqlMysqlAdvancedSyntaxTest {
     }
 
     private void assertParamNames(
-            List<MarkInvoker.ParamInfo> parameters,
+            List<ArgInvoker.ParamInfo> parameters,
             String... expected
     ) {
         assertEquals(
                 Stream.of(expected).collect(Collectors.joining(",")),
                 parameters.stream()
-                        .map(MarkInvoker.ParamInfo::getParamName)
+                        .map(ArgInvoker.ParamInfo::getParamName)
                         .collect(Collectors.joining(","))
         );
     }
@@ -474,8 +474,8 @@ class SqlMysqlAdvancedSyntaxTest {
         custom.put(PackageStatement.class, packageStatement);
         Assist assist = new Assist(new DefaultInvokerFactory(), custom);
         String rendered = new ToMySQL().toStr(packageStatement, assist, null);
-        MarkInvoker markInvoker = (MarkInvoker) assist.getInvoker(MarkInvoker.FUNCTION);
-        return new RenderResult(rendered, markInvoker.getParamInfoList());
+        ArgInvoker argInvoker = (ArgInvoker) assist.getInvoker(ArgInvoker.FUNCTION);
+        return new RenderResult(rendered, argInvoker.getParamInfoList());
     }
 
     /**
@@ -483,9 +483,9 @@ class SqlMysqlAdvancedSyntaxTest {
      */
     private static final class RenderResult {
         private final String sql;
-        private final List<MarkInvoker.ParamInfo> parameters;
+        private final List<ArgInvoker.ParamInfo> parameters;
 
-        private RenderResult(String sql, List<MarkInvoker.ParamInfo> parameters) {
+        private RenderResult(String sql, List<ArgInvoker.ParamInfo> parameters) {
             this.sql = sql;
             this.parameters = parameters;
         }

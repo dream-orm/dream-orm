@@ -7,7 +7,7 @@ import com.dream.antlr.read.ExprReader;
 import com.dream.antlr.smt.PackageStatement;
 import com.dream.antlr.sql.*;
 import com.dream.system.antlr.factory.DefaultInvokerFactory;
-import com.dream.system.antlr.invoker.MarkInvoker;
+import com.dream.system.antlr.invoker.ArgInvoker;
 import com.dream.util.common.ObjectWrapper;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -323,7 +323,7 @@ class SqlMysqlQueryExtensionsTest {
         PackageStatement packageStatement = parse(
                 "SELECT `id` FROM `article` "
                         + "WHERE MATCH(`title`,`body`) "
-                        + "AGAINST(@?(keyword) IN BOOLEAN MODE)"
+                        + "AGAINST(@arg(keyword) IN BOOLEAN MODE)"
         );
         Map<String, Object> args = new HashMap<>();
         args.put("keyword", "+database -legacy");
@@ -339,12 +339,12 @@ class SqlMysqlQueryExtensionsTest {
                         + "AGAINST(? IN BOOLEAN MODE)",
                 sql
         );
-        MarkInvoker markInvoker =
-                (MarkInvoker) assist.getInvoker(MarkInvoker.FUNCTION);
+        ArgInvoker argInvoker =
+                (ArgInvoker) assist.getInvoker(ArgInvoker.FUNCTION);
         assertEquals(
                 "keyword",
-                markInvoker.getParamInfoList().stream()
-                        .map(MarkInvoker.ParamInfo::getParamName)
+                argInvoker.getParamInfoList().stream()
+                        .map(ArgInvoker.ParamInfo::getParamName)
                         .collect(Collectors.joining(","))
         );
     }

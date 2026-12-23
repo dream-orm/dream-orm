@@ -8,7 +8,7 @@ import com.dream.antlr.smt.PackageStatement;
 import com.dream.antlr.smt.QueryStatement;
 import com.dream.antlr.sql.*;
 import com.dream.system.antlr.factory.DefaultInvokerFactory;
-import com.dream.system.antlr.invoker.MarkInvoker;
+import com.dream.system.antlr.invoker.ArgInvoker;
 import com.dream.tdengine.sql.ToTdEngine;
 import com.dream.tdengine.statement.TdQueryStatement;
 import com.dream.util.common.ObjectWrapper;
@@ -390,7 +390,7 @@ class SqlNativeDialectContractTest {
     void findInSetParameterIsScannedOnlyForRenderedPlaceholders()
             throws Exception {
         PackageStatement statement = parse(
-                "SELECT FIND_IN_SET(@?(needle),@?(list)) FROM `account`"
+                "SELECT FIND_IN_SET(@arg(needle),@arg(list)) FROM `account`"
         );
         Map<String, Object> args = new HashMap<>();
         args.put("needle", "a");
@@ -406,12 +406,12 @@ class SqlNativeDialectContractTest {
                         + "CAST(? AS TEXT)),0) END FROM \"account\"",
                 new ToPostgreSQL().toStr(statement, assist, null)
         );
-        MarkInvoker markInvoker =
-                (MarkInvoker) assist.getInvoker(MarkInvoker.FUNCTION);
+        ArgInvoker argInvoker =
+                (ArgInvoker) assist.getInvoker(ArgInvoker.FUNCTION);
         assertEquals(
                 "needle,list,list,list,needle",
-                markInvoker.getParamInfoList().stream()
-                        .map(MarkInvoker.ParamInfo::getParamName)
+                argInvoker.getParamInfoList().stream()
+                        .map(ArgInvoker.ParamInfo::getParamName)
                         .collect(Collectors.joining(","))
         );
     }
@@ -428,7 +428,7 @@ class SqlNativeDialectContractTest {
         );
         for (ToSQL dialect : dialects) {
             PackageStatement statement = parse(
-                    "SELECT FIND_IN_SET(@?(needle),@?(list)) FROM `account`"
+                    "SELECT FIND_IN_SET(@arg(needle),@arg(list)) FROM `account`"
             );
             Map<String, Object> args = new HashMap<>();
             args.put("needle", "a");
@@ -444,11 +444,11 @@ class SqlNativeDialectContractTest {
             long placeholderCount = sql.chars()
                     .filter(character -> character == '?')
                     .count();
-            MarkInvoker markInvoker =
-                    (MarkInvoker) assist.getInvoker(MarkInvoker.FUNCTION);
+            ArgInvoker argInvoker =
+                    (ArgInvoker) assist.getInvoker(ArgInvoker.FUNCTION);
             assertEquals(
                     placeholderCount,
-                    markInvoker.getParamInfoList().size(),
+                    argInvoker.getParamInfoList().size(),
                     dialect.getName() + ": " + sql
             );
         }
@@ -458,24 +458,24 @@ class SqlNativeDialectContractTest {
     void allDialectFormulasKeepPlaceholdersAndScannedParamsAligned()
             throws Exception {
         List<String> sqlList = Arrays.asList(
-                "SELECT REPEAT(@?(value),@?(count))",
-                "SELECT LPAD(@?(value),@?(length),@?(pad))",
-                "SELECT RPAD(@?(value),@?(length),@?(pad))",
-                "SELECT TRUNCATE(@?(value),@?(scale))",
-                "SELECT LOCATE(@?(needle),@?(value),@?(position))",
-                "SELECT FIND_IN_SET(@?(needle),@?(value))",
-                "SELECT SUBSTR(@?(value),@?(start))",
-                "SELECT LAST_DAY(@?(dayValue))",
-                "SELECT WEEKDAY(@?(dayValue)),DAYOFWEEK(@?(dayValue))",
-                "SELECT DATEDIFF(@?(firstDay),@?(secondDay))",
-                "SELECT DATE_ADD(@?(dayValue),INTERVAL @?(count) DAY)",
-                "SELECT @?(a)&@?(b),@?(a)|@?(b),@?(a)^@?(b)",
-                "SELECT @?(a)<<@?(b),@?(a)>>@?(b)",
-                "SELECT GROUP_CONCAT(@?(value) ORDER BY @?(sort) SEPARATOR @?(sep))",
-                "SELECT DATE_FORMAT(@?(dayValue),'%Y-%m-%d %H:%i:%s')",
-                "SELECT STR_TO_DATE(@?(value),'%Y-%m-%d')",
-                "SELECT CONCAT(@?(a),@?(b),@?(c)),"
-                        + "CONCAT_WS(@?(sep),@?(a),@?(b))"
+                "SELECT REPEAT(@arg(value),@arg(count))",
+                "SELECT LPAD(@arg(value),@arg(length),@arg(pad))",
+                "SELECT RPAD(@arg(value),@arg(length),@arg(pad))",
+                "SELECT TRUNCATE(@arg(value),@arg(scale))",
+                "SELECT LOCATE(@arg(needle),@arg(value),@arg(position))",
+                "SELECT FIND_IN_SET(@arg(needle),@arg(value))",
+                "SELECT SUBSTR(@arg(value),@arg(start))",
+                "SELECT LAST_DAY(@arg(dayValue))",
+                "SELECT WEEKDAY(@arg(dayValue)),DAYOFWEEK(@arg(dayValue))",
+                "SELECT DATEDIFF(@arg(firstDay),@arg(secondDay))",
+                "SELECT DATE_ADD(@arg(dayValue),INTERVAL @arg(count) DAY)",
+                "SELECT @arg(a)&@arg(b),@arg(a)|@arg(b),@arg(a)^@arg(b)",
+                "SELECT @arg(a)<<@arg(b),@arg(a)>>@arg(b)",
+                "SELECT GROUP_CONCAT(@arg(value) ORDER BY @arg(sort) SEPARATOR @arg(sep))",
+                "SELECT DATE_FORMAT(@arg(dayValue),'%Y-%m-%d %H:%i:%s')",
+                "SELECT STR_TO_DATE(@arg(value),'%Y-%m-%d')",
+                "SELECT CONCAT(@arg(a),@arg(b),@arg(c)),"
+                        + "CONCAT_WS(@arg(sep),@arg(a),@arg(b))"
         );
         List<String> mismatches = new ArrayList<>();
         for (ToSQL dialect : sqlDialects()) {
@@ -512,18 +512,18 @@ class SqlNativeDialectContractTest {
                     long placeholderCount = sql.chars()
                             .filter(character -> character == '?')
                             .count();
-                    MarkInvoker markInvoker =
-                            (MarkInvoker) assist.getInvoker(
-                                    MarkInvoker.FUNCTION
+                    ArgInvoker argInvoker =
+                            (ArgInvoker) assist.getInvoker(
+                                    ArgInvoker.FUNCTION
                             );
                     if (placeholderCount
-                            != markInvoker.getParamInfoList().size()) {
+                            != argInvoker.getParamInfoList().size()) {
                         mismatches.add(
                                 dialect.getName()
                                         + " placeholders="
                                         + placeholderCount
                                         + " params="
-                                        + markInvoker.getParamInfoList().size()
+                                        + argInvoker.getParamInfoList().size()
                                         + " sql="
                                         + sql
                         );
@@ -960,8 +960,8 @@ class SqlNativeDialectContractTest {
     @Test
     void sqlServerDateArithmeticParametersFollowOutputOrder() throws Exception {
         PackageStatement statement = parse(
-                "SELECT DATE_ADD(@?(dayValue),INTERVAL @?(count) DAY),"
-                        + "DATE_SUB(@?(dayValue),INTERVAL @?(count) DAY) FROM `t`"
+                "SELECT DATE_ADD(@arg(dayValue),INTERVAL @arg(count) DAY),"
+                        + "DATE_SUB(@arg(dayValue),INTERVAL @arg(count) DAY) FROM `t`"
         );
         Map<String, Object> args = new HashMap<>();
         args.put("dayValue", "2020-01-01");
@@ -974,12 +974,12 @@ class SqlNativeDialectContractTest {
                 "SELECT DATEADD(dd,?,?),DATEADD(dd,-(?),?) FROM \"t\"",
                 new ToSQLServer().toStr(statement, assist, null)
         );
-        MarkInvoker markInvoker =
-                (MarkInvoker) assist.getInvoker(MarkInvoker.FUNCTION);
+        ArgInvoker argInvoker =
+                (ArgInvoker) assist.getInvoker(ArgInvoker.FUNCTION);
         assertEquals(
                 "count,dayValue,count,dayValue",
-                markInvoker.getParamInfoList().stream()
-                        .map(MarkInvoker.ParamInfo::getParamName)
+                argInvoker.getParamInfoList().stream()
+                        .map(ArgInvoker.ParamInfo::getParamName)
                         .collect(Collectors.joining(","))
         );
     }
@@ -987,8 +987,8 @@ class SqlNativeDialectContractTest {
     @Test
     void clickHouseGroupConcatParametersFollowOutputOrder() throws Exception {
         PackageStatement statement = parse(
-                "SELECT GROUP_CONCAT(@?(value) ORDER BY @?(sort) DESC "
-                        + "SEPARATOR @?(sep)) FROM `t`"
+                "SELECT GROUP_CONCAT(@arg(value) ORDER BY @arg(sort) DESC "
+                        + "SEPARATOR @arg(sep)) FROM `t`"
         );
         Map<String, Object> args = new HashMap<>();
         args.put("value", "name");
@@ -1000,12 +1000,12 @@ class SqlNativeDialectContractTest {
 
         String sql = new ToClickHouse().toStr(statement, assist, null);
         assertBalancedParentheses(sql);
-        MarkInvoker markInvoker =
-                (MarkInvoker) assist.getInvoker(MarkInvoker.FUNCTION);
+        ArgInvoker argInvoker =
+                (ArgInvoker) assist.getInvoker(ArgInvoker.FUNCTION);
         assertEquals(
                 "value,sort,value,sort,sep",
-                markInvoker.getParamInfoList().stream()
-                        .map(MarkInvoker.ParamInfo::getParamName)
+                argInvoker.getParamInfoList().stream()
+                        .map(ArgInvoker.ParamInfo::getParamName)
                         .collect(Collectors.joining(","))
         );
     }
@@ -1193,7 +1193,7 @@ class SqlNativeDialectContractTest {
     void tdEngineQueryRendersAndScansParametersInOutputOrder()
             throws Exception {
         PackageStatement parsed = parse(
-                "SELECT @?(selected) FROM `sensor` WHERE `temp`>@?(threshold)"
+                "SELECT @arg(selected) FROM `sensor` WHERE `temp`>@arg(threshold)"
         );
         TdQueryStatement tdQuery = copyToTdQuery(
                 (QueryStatement) parsed.getStatement()
@@ -1209,12 +1209,12 @@ class SqlNativeDialectContractTest {
                 "SELECT ? FROM `sensor` WHERE `temp`>?",
                 new ToTdEngine().toStr(tdQuery, assist, null)
         );
-        MarkInvoker markInvoker =
-                (MarkInvoker) assist.getInvoker(MarkInvoker.FUNCTION);
+        ArgInvoker argInvoker =
+                (ArgInvoker) assist.getInvoker(ArgInvoker.FUNCTION);
         assertEquals(
                 "selected,threshold",
-                markInvoker.getParamInfoList().stream()
-                        .map(MarkInvoker.ParamInfo::getParamName)
+                argInvoker.getParamInfoList().stream()
+                        .map(ArgInvoker.ParamInfo::getParamName)
                         .collect(Collectors.joining(","))
         );
     }

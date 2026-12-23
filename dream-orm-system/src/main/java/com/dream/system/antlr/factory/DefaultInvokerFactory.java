@@ -10,10 +10,10 @@ import com.dream.system.antlr.invoker.*;
 public class DefaultInvokerFactory extends AntlrInvokerFactory {
     public DefaultInvokerFactory() {
         addInvoker(ScanInvoker.FUNCTION, ScanInvoker::new);
-        addInvoker(MarkInvoker.FUNCTION, MarkInvoker::new);
-        addInvoker(RepInvoker.FUNCTION, RepInvoker::new);
-        addInvoker(NonInvoker.FUNCTION, NonInvoker::new);
-        addInvoker(NotInvoker.FUNCTION, NotInvoker::new);
+        addInvoker(ArgInvoker.FUNCTION, ArgInvoker::new);
+        addInvoker(RawInvoker.FUNCTION, RawInvoker::new);
+        addInvoker(RemoveNullInvoker.FUNCTION, RemoveNullInvoker::new);
+        addInvoker(RemoveEmptyInvoker.FUNCTION, RemoveEmptyInvoker::new);
         addInvoker(ForEachInvoker.FUNCTION, ForEachInvoker::new);
         addInvoker(BetweenInvoker.FUNCTION, BetweenInvoker::new);
         addInvoker(StarInvoker.FUNCTION, StarInvoker::new);

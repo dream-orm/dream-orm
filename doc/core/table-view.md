@@ -85,12 +85,12 @@ public class AccountWithDeptView {
     private Integer id;
     private Integer deptId;
 
-    @Fetch("select name from dept where id=@?(deptId)")
+    @Fetch("select name from dept where id=@arg(deptId)")
     private String deptName;
 }
 ```
 
-`@Fetch` 的属性是 `String value()` 与 `boolean reuse() default true`。SQL 中含 `@not` / `@non` / `@between` / `@foreach` 等按参数动态计算的条件时必须设 `reuse = false`，否则第二次调用会沿用首次编译结果。见 [字段拦截](/plugin/processor)。
+`@Fetch` 的属性是 `String value()` 与 `boolean reuse() default true`。SQL 中含 `@rm_empty` / `@rm_null` / `@between` / `@foreach` 等按参数动态计算的条件时必须设 `reuse = false`，否则第二次调用会沿用首次编译结果。见 [字段拦截](/plugin/processor)。
 
 ## 条件对象
 
@@ -233,7 +233,7 @@ FROM `account`
 
 ### `@Fetch` 为什么返回 null
 
-检查子查询 SQL 中 `@?(当前对象属性)` 是否能从当前结果对象读取，并确保字段提供 setter。
+检查子查询 SQL 中 `@arg(当前对象属性)` 是否能从当前结果对象读取，并确保字段提供 setter。
 
 ## 相关
 

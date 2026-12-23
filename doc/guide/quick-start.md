@@ -138,12 +138,12 @@ import com.dream.system.annotation.Sql;
 
 @Mapper
 public interface AccountMapper {
-    @Sql("select @*() from account where id=@?(id)")
+    @Sql("select @*() from account where id=@arg(id)")
     AccountView selectById(@Param("id") Integer id);
 }
 ```
 
-`@*()` 按返回值类型推导查询列，`@?(id)` 生成预编译占位符。更多写法见 [Mapper 接口操作](/usage/mapper) 与 [内置 @函数](/reference/functions)。
+`@*()` 按返回值类型推导查询列，`@arg(id)` 生成预编译占位符。更多写法见 [Mapper 接口操作](/usage/mapper) 与 [内置 @函数](/reference/functions)。
 
 四种入口各来一例：
 

@@ -10,7 +10,7 @@ import com.dream.antlr.sql.ToMySQL;
 import com.dream.antlr.sql.ToPostgreSQL;
 import com.dream.antlr.sql.ToSQL;
 import com.dream.system.antlr.factory.DefaultInvokerFactory;
-import com.dream.system.antlr.invoker.MarkInvoker;
+import com.dream.system.antlr.invoker.ArgInvoker;
 import com.dream.system.compile.DefaultCompileFactory;
 import com.dream.system.config.Command;
 import com.dream.system.config.Configuration;
@@ -224,7 +224,7 @@ class SqlMysqlOperationalSyntaxTest {
         PackageStatement packageStatement = parse(
                 "LOAD DATA INFILE '/tmp/account.csv' INTO TABLE `account` "
                         + "(`id`,`name`) SET "
-                        + "`name`=@?(name),`age`=@?(age)"
+                        + "`name`=@arg(name),`age`=@arg(age)"
         );
         Map<String, Object> args = new HashMap<>();
         args.put("name", "Alice");
@@ -240,12 +240,12 @@ class SqlMysqlOperationalSyntaxTest {
                         + "SET `name`=?,`age`=?",
                 new ToMySQL().toStr(packageStatement, assist, null)
         );
-        MarkInvoker markInvoker =
-                (MarkInvoker) assist.getInvoker(MarkInvoker.FUNCTION);
+        ArgInvoker argInvoker =
+                (ArgInvoker) assist.getInvoker(ArgInvoker.FUNCTION);
         assertEquals(
                 "name,age",
-                markInvoker.getParamInfoList().stream()
-                        .map(MarkInvoker.ParamInfo::getParamName)
+                argInvoker.getParamInfoList().stream()
+                        .map(ArgInvoker.ParamInfo::getParamName)
                         .collect(Collectors.joining(","))
         );
     }
@@ -272,7 +272,7 @@ class SqlMysqlOperationalSyntaxTest {
                 .setSql(
                         "LOAD DATA INFILE '/tmp/account.csv' "
                                 + "INTO TABLE `account`(`id`,`name`) "
-                                + "SET `age`=@?(age)"
+                                + "SET `age`=@arg(age)"
                 );
         Map<String, Object> args = new HashMap<>();
         args.put("age", 28);

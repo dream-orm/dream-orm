@@ -1134,7 +1134,7 @@ Flex 主 API 收口到标准关系型 SQL。当前尚未提供链式入口的标
 `JdbcMapper` 使用，仍可享受 AST 解析和方言翻译：
 
 ```java
-@Sql("select * from account where name regexp @?(pattern)")
+@Sql("select * from account where name regexp @arg(pattern)")
 List<AccountView> search(@Param("pattern") String pattern);
 ```
 

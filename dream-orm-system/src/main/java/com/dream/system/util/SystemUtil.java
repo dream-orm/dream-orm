@@ -4,7 +4,7 @@ package com.dream.system.util;
 import com.dream.antlr.exception.AntlrException;
 import com.dream.antlr.smt.*;
 import com.dream.antlr.sql.ToSQL;
-import com.dream.system.antlr.invoker.MarkInvoker;
+import com.dream.system.antlr.invoker.ArgInvoker;
 import com.dream.system.cache.CacheKey;
 import com.dream.util.exception.DreamRunTimeException;
 
@@ -126,10 +126,10 @@ public class SystemUtil {
             ListColumnStatement paramStatements = new ListColumnStatement();
             Statement[] statements = new Statement[columns.size()];
             for (int i = 0; i < columns.size(); i++) {
-                InvokerStatement markInvokerStatement = new InvokerStatement();
-                markInvokerStatement.setFunction(MarkInvoker.FUNCTION);
-                markInvokerStatement.setParamStatement(new SymbolStatement.LetterStatement(columnRefs.get(i)));
-                statements[i] = markInvokerStatement;
+                InvokerStatement argInvokerStatement = new InvokerStatement();
+                argInvokerStatement.setFunction(ArgInvoker.FUNCTION);
+                argInvokerStatement.setParamStatement(new SymbolStatement.LetterStatement(columnRefs.get(i)));
+                statements[i] = argInvokerStatement;
             }
             paramStatements.add(statements);
             statementList[index] = new BraceStatement(paramStatements);

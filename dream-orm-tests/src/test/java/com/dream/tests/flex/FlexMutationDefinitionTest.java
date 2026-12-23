@@ -10,7 +10,7 @@ import com.dream.flex.factory.DefaultFlexInsertFactory;
 import com.dream.flex.factory.DefaultFlexUpdateFactory;
 import com.dream.flex.invoker.TakeMarkInvoker;
 import com.dream.system.antlr.factory.DefaultInvokerFactory;
-import com.dream.system.antlr.invoker.MarkInvoker;
+import com.dream.system.antlr.invoker.ArgInvoker;
 import org.junit.jupiter.api.Test;
 
 import java.util.*;
@@ -152,7 +152,7 @@ class FlexMutationDefinitionTest {
         factory.addInvoker(TakeMarkInvoker.FUNCTION, TakeMarkInvoker::new);
         List<Invoker> invokers = new ArrayList<>();
         invokers.add(factory.getInvoker(TakeMarkInvoker.FUNCTION));
-        invokers.add(factory.getInvoker(MarkInvoker.FUNCTION));
+        invokers.add(factory.getInvoker(ArgInvoker.FUNCTION));
         return new ToMySQL().toStr(
                 statement,
                 new Assist(factory, null),

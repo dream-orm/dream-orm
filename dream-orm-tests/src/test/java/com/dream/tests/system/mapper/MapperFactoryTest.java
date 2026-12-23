@@ -31,7 +31,7 @@ class MapperFactoryTest {
 
         MethodInfo query = factory.get(GoodMapper.class.getName() + ".query");
         assertNotNull(query);
-        assertEquals("select from account where id=@?(id)", query.getSql());
+        assertEquals("select from account where id=@arg(id)", query.getSql());
         assertEquals(9, query.getTimeOut());
         assertEquals("pageValue", query.getPage());
         assertSame(List.class, query.getRowType());
@@ -161,7 +161,7 @@ class MapperFactoryTest {
 
     @Mapper
     public interface GoodMapper extends BaseMapper {
-        @Sql(value = "select from account where id=@?(id)", timeOut = 9)
+        @Sql(value = "select from account where id=@arg(id)", timeOut = 9)
         @PageQuery("pageValue")
         List<String> query(@Param("id") Long id, @Param("page") Object page);
 
@@ -196,7 +196,7 @@ class MapperFactoryTest {
 
     @Mapper
     interface ObjectParameterMapper {
-        @Sql("select @?(name)")
+        @Sql("select @arg(name)")
         String query(Payload payload);
     }
 

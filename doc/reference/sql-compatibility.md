@@ -37,7 +37,7 @@ MySQL 风格 SQL
   → JDBC 参数绑定
 ```
 
-SQL 中可以混用框架的 `@函数`，例如 `@?()`、`@*()`、`@foreach()`。`@?()` 在渲染时扫描为 JDBC 占位符，参数顺序严格跟随最终 SQL 的占位符顺序。参见 [内置 @函数](/reference/functions)。
+SQL 中可以混用框架的 `@函数`，例如 `@arg()`、`@*()`、`@foreach()`。`@arg()` 在渲染时扫描为 JDBC 占位符，参数顺序严格跟随最终 SQL 的占位符顺序。参见 [内置 @函数](/reference/functions)。
 
 ## 查询
 
@@ -213,7 +213,7 @@ MySQL、PostgreSQL 和 Oracle 方言支持该节点；PostgreSQL / Oracle 会转
 SELECT `id`
 FROM `article`
 WHERE MATCH(`title`,`body`)
-      AGAINST(@?(keyword) IN BOOLEAN MODE WITH QUERY EXPANSION);
+      AGAINST(@arg(keyword) IN BOOLEAN MODE WITH QUERY EXPANSION);
 ```
 
 支持自然语言模式、布尔模式、`WITH QUERY EXPANSION` 以及它们的组合。
@@ -235,7 +235,7 @@ WHERE MATCH(`title`,`body`)
 
 ```sql
 INSERT LOW_PRIORITY INTO `account`(`id`,`name`,`age`)
-VALUES(@?(id),@?(name),@?(age)) AS `new`(`id_alias`,`name_alias`,`age_alias`)
+VALUES(@arg(id),@arg(name),@arg(age)) AS `new`(`id_alias`,`name_alias`,`age_alias`)
 ON DUPLICATE KEY UPDATE
   `name`=VALUES(`name`),
   `age`=`new`.`age_alias`;
@@ -245,7 +245,7 @@ ON DUPLICATE KEY UPDATE
 
 ```sql
 INSERT INTO `account`
-SET `name`=@?(name), `age`=@?(age) AS `new`
+SET `name`=@arg(name), `age`=@arg(age) AS `new`
 ON DUPLICATE KEY UPDATE `age`=`new`.`age`;
 ```
 
@@ -255,7 +255,7 @@ ON DUPLICATE KEY UPDATE `age`=`new`.`age`;
 
 ```sql
 REPLACE LOW_PRIORITY INTO `account` PARTITION (`p0`)
-SET `name`=@?(name), `age`=@?(age);
+SET `name`=@arg(name), `age`=@arg(age);
 ```
 
 支持可选 `INTO`、`LOW_PRIORITY` / `DELAYED`、MySQL hint、`PARTITION`、列清单、`VALUES` / `VALUE`、`SET` 和 `SELECT`。
@@ -277,8 +277,8 @@ SET `name`=@?(name), `age`=@?(age);
 ```sql
 UPDATE /*+ NO_RANGE_OPTIMIZATION(`account`) */ `account` `a`
 JOIN `profile` `p` ON `p`.`account_id`=`a`.`id`
-SET `a`.`name`=@?(name), `p`.`bio`=@?(bio)
-WHERE `a`.`id`=@?(id)
+SET `a`.`name`=@arg(name), `p`.`bio`=@arg(bio)
+WHERE `a`.`id`=@arg(id)
 ORDER BY `a`.`id`
 LIMIT 1;
 ```
@@ -298,7 +298,7 @@ LIMIT 1;
 DELETE `a`, `p`
 FROM `account` `a`
 JOIN `profile` `p` ON `p`.`account_id`=`a`.`id`
-WHERE `a`.`id`=@?(id);
+WHERE `a`.`id`=@arg(id);
 ```
 
 ## DDL
@@ -357,7 +357,7 @@ FIELDS TERMINATED BY ','
 LINES STARTING BY '>' TERMINATED BY '\n'
 IGNORE 1 LINES
 (`id`,`name`)
-SET `age`=@?(age);
+SET `age`=@arg(age);
 ```
 
 支持：
@@ -373,7 +373,7 @@ SET `age`=@?(age);
 - `IGNORE n LINES/ROWS`
 - 导入列清单和 `SET` 赋值
 
-`LOAD DATA` 只在 MySQL 方言中输出。执行链路会把它识别为写入命令并登记目标表，`SET` 中的 `@?()` 会照常参与预编译参数绑定。
+`LOAD DATA` 只在 MySQL 方言中输出。执行链路会把它识别为写入命令并登记目标表，`SET` 中的 `@arg()` 会照常参与预编译参数绑定。
 
 ### SELECT INTO
 
@@ -388,7 +388,7 @@ FIELDS TERMINATED BY '\t'
   ESCAPED BY '\\'
 LINES STARTING BY '' TERMINATED BY '\n'
 FROM `account`
-WHERE `id`>=@?(minId);
+WHERE `id`>=@arg(minId);
 ```
 
 `INTO` 可以出现在结果列之后或查询子句之后；规范化输出统一放在结果列之后。
@@ -518,11 +518,11 @@ SELECT `id` FROM `account` FOR SHARE SKIP LOCKED;
 
 ## 参数扫描规则
 
-`@?()` 按最终 SQL 的渲染顺序登记参数。以下写法会得到 `payload,path,id` 的顺序：
+`@arg()` 按最终 SQL 的渲染顺序登记参数。以下写法会得到 `payload,path,id` 的顺序：
 
 ```sql
-SELECT JSON_VALUE(@?(payload), @?(path))
-FROM (VALUES ROW(@?(id))) AS `t`(`id`)
+SELECT JSON_VALUE(@arg(payload), @arg(path))
+FROM (VALUES ROW(@arg(id))) AS `t`(`id`)
 ```
 
 因此渲染器必须先确定子句顺序，再按 SQL 输出顺序处理每个节点。使用 `@*()` 时，查询会先扫描当前 `FROM` / `JOIN` 表，再展开列清单，避免在 `SELECT` 渲染阶段拿不到表元数据。

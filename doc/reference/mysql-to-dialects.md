@@ -126,7 +126,7 @@ FROM `account`;
 MySQL 的动态间隔：
 
 ```sql
-SELECT DATE_ADD(`created_at`, INTERVAL @?(days) DAY)
+SELECT DATE_ADD(`created_at`, INTERVAL @arg(days) DAY)
 FROM `account`;
 ```
 
@@ -150,11 +150,11 @@ SELECT
   COUNT(*) AS `total`,
   SUM(`amount`) AS `amount_sum`
 FROM `account`
-WHERE `status` = @?(status)
+WHERE `status` = @arg(status)
 GROUP BY `dept_id`
 HAVING COUNT(*) > 0
 ORDER BY `amount_sum` DESC
-LIMIT @?(offset), @?(size);
+LIMIT @arg(offset), @arg(size);
 ```
 
 可优先使用的能力包括：

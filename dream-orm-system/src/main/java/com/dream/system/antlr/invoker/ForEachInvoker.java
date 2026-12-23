@@ -63,13 +63,13 @@ public class ForEachInvoker extends AbstractInvoker {
                 paramMap.remove(this.index);
                 paramMap.remove(this.item);
             } else {
-                MarkInvoker sqlInvoker = (MarkInvoker) assist.getInvoker(MarkInvoker.FUNCTION);
-                List<MarkInvoker.ParamInfo> paramInfoList = sqlInvoker.getParamInfoList();
+                ArgInvoker sqlInvoker = (ArgInvoker) assist.getInvoker(ArgInvoker.FUNCTION);
+                List<ArgInvoker.ParamInfo> paramInfoList = sqlInvoker.getParamInfoList();
                 int index = 0;
                 Statement[] statements = new Statement[collection.size()];
                 for (Object item : collection) {
                     statements[index] = new SymbolStatement.MarkStatement();
-                    paramInfoList.add(new MarkInvoker.ParamInfo(list + "." + index, item));
+                    paramInfoList.add(new ArgInvoker.ParamInfo(list + "." + index, item));
                     index++;
                 }
                 listColumnStatement.add(statements);

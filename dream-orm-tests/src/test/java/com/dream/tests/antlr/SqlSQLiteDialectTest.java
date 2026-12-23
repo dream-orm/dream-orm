@@ -7,7 +7,7 @@ import com.dream.antlr.read.ExprReader;
 import com.dream.antlr.smt.PackageStatement;
 import com.dream.antlr.sql.ToSQLite;
 import com.dream.system.antlr.factory.DefaultInvokerFactory;
-import com.dream.system.antlr.invoker.MarkInvoker;
+import com.dream.system.antlr.invoker.ArgInvoker;
 import com.dream.util.common.ObjectWrapper;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -418,13 +418,13 @@ class SqlSQLiteDialectTest {
 
     @Test
     void keepsPlaceholderAndScannedParameterCountsAligned() throws Exception {
-        String sql = "SELECT FIND_IN_SET(@?(needle),@?(list)),"
-                + "CONCAT_WS(@?(sep),@?(first),NULL,@?(last)),"
-                + "DATE_ADD(@?(dateValue),INTERVAL 1 DAY),"
-                + "LPAD(@?(padValue),@?(padLength),@?(padText)),"
-                + "LOCATE(@?(haystackNeedle),@?(haystack),@?(position)),"
-                + "SUBSTR(@?(text),@?(start),@?(subLength)),"
-                + "REPEAT(@?(repeatValue),@?(repeatCount))";
+        String sql = "SELECT FIND_IN_SET(@arg(needle),@arg(list)),"
+                + "CONCAT_WS(@arg(sep),@arg(first),NULL,@arg(last)),"
+                + "DATE_ADD(@arg(dateValue),INTERVAL 1 DAY),"
+                + "LPAD(@arg(padValue),@arg(padLength),@arg(padText)),"
+                + "LOCATE(@arg(haystackNeedle),@arg(haystack),@arg(position)),"
+                + "SUBSTR(@arg(text),@arg(start),@arg(subLength)),"
+                + "REPEAT(@arg(repeatValue),@arg(repeatCount))";
         PackageStatement statement = parse(sql);
         Map<String, Object> values = new HashMap<>();
         values.put("needle", "b");
@@ -449,12 +449,12 @@ class SqlSQLiteDialectTest {
         Assist assist = new Assist(new DefaultInvokerFactory(), custom);
 
         String rendered = new ToSQLite().toStr(statement, assist, null);
-        MarkInvoker marks = (MarkInvoker) assist.getInvoker(
-                MarkInvoker.FUNCTION
+        ArgInvoker marks = (ArgInvoker) assist.getInvoker(
+                ArgInvoker.FUNCTION
         );
 
         assertEquals(count(rendered, '?'), marks.getParamInfoList().size());
-        assertFalse(rendered.contains("@?"));
+        assertFalse(rendered.contains("@arg"));
 
         try (Connection connection = DriverManager.getConnection("jdbc:sqlite::memory:");
              PreparedStatement preparedStatement = connection.prepareStatement(rendered)) {

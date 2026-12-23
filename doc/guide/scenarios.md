@@ -183,7 +183,7 @@ SELECT
   GROUP_CONCAT(`name` ORDER BY `id`),
   IFNULL(`remark`, '')
 FROM `account`
-WHERE `age`>=@?(age)
+WHERE `age`>=@arg(age)
 ORDER BY `id`
 LIMIT 0,20
 ```
@@ -213,7 +213,7 @@ LIMIT 20 OFFSET 0
 2. 检查插件是否错误命中了某些表或字段。
 3. 用 `Database` 和 [方言兼容矩阵](/reference/dialect-matrix) 判断目标库是否支持该语法。
 4. 如果 SQL 在解析阶段就失败，用 `SqlParserFeatureTest` 的写法做最小复现。
-5. 如果参数值错位，检查 `@?()`、`@foreach()`、`@*()` 与查询子句的顺序。
+5. 如果参数值错位，检查 `@arg()`、`@foreach()`、`@*()` 与查询子句的顺序。
 
 ## 相关
 

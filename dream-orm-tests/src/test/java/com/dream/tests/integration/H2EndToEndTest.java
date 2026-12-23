@@ -149,7 +149,7 @@ class H2EndToEndTest {
         Account arg = new Account();
         arg.setName("Bob");
         List<Account> sessionResult = drive.session().selectList(
-                "select id,name,age from account where name=@?(name)",
+                "select id,name,age from account where name=@arg(name)",
                 arg,
                 Account.class
         );
@@ -413,8 +413,8 @@ class H2EndToEndTest {
         args.put("name", "Alice");
         args.put("age", 28);
         String sql = "INSERT INTO `account`(`id`,`name`,`age`)"
-                + "VALUES(@?(id),@?(name),@?(age))"
-                + "ON DUPLICATE KEY UPDATE `name`=@?(name),`age`=`age`+1";
+                + "VALUES(@arg(id),@arg(name),@arg(age))"
+                + "ON DUPLICATE KEY UPDATE `name`=@arg(name),`age`=`age`+1";
 
         assertEquals(1, drive.session().execute(sql, args));
 
@@ -450,8 +450,8 @@ class H2EndToEndTest {
         assertEquals(
                 1,
                 drive.session().execute(
-                        "INSERT INTO `account` SET `id`=@?(id),"
-                                + "`name`=@?(name),`age`=@?(age)",
+                        "INSERT INTO `account` SET `id`=@arg(id),"
+                                + "`name`=@arg(name),`age`=@arg(age)",
                         args
                 )
         );
@@ -460,8 +460,8 @@ class H2EndToEndTest {
         assertEquals(
                 1,
                 drive.session().execute(
-                        "UPDATE `account` SET `name`=@?(name) "
-                                + "WHERE `id`=@?(id) ORDER BY `id` LIMIT 1",
+                        "UPDATE `account` SET `name`=@arg(name) "
+                                + "WHERE `id`=@arg(id) ORDER BY `id` LIMIT 1",
                         args
                 )
         );
@@ -484,8 +484,8 @@ class H2EndToEndTest {
         args.put("max", 4);
         List<Integer> values = drive.session().selectList(
                 "WITH RECURSIVE seq(n) AS("
-                        + "SELECT @?(seed) UNION ALL "
-                        + "SELECT n+1 FROM seq WHERE n<@?(max)"
+                        + "SELECT @arg(seed) UNION ALL "
+                        + "SELECT n+1 FROM seq WHERE n<@arg(max)"
                         + ")SELECT n FROM seq ORDER BY n",
                 args,
                 Integer.class

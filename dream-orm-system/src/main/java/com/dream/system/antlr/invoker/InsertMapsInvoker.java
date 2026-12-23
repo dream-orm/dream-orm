@@ -20,11 +20,11 @@ import com.dream.util.exception.DreamRunTimeException;
 import java.util.*;
 
 /**
- * {@code @insertMaps} 批量 Map 插入 Invoker。
+ * {@code @insert_maps} 批量 Map 插入 Invoker。
  * 沿用首行 Map 的列顺序，为集合中每一行生成对应的参数路径和 VALUES 元组。
  */
 public class InsertMapsInvoker extends AbstractInvoker {
-    public static final String FUNCTION = "insertMaps";
+    public static final String FUNCTION = "insert_maps";
 
     @Override
     protected String invoker(InvokerStatement invokerStatement, Assist assist, ToSQL toSQL, List<Invoker> invokerList) throws AntlrException {

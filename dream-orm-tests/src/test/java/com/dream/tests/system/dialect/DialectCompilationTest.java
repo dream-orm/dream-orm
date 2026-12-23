@@ -32,7 +32,7 @@ class DialectCompilationTest {
     void compilesSqlOnceAndBindsFreshValuesFromEveryStaticExecution() throws Exception {
         DefaultDialectFactory dialect = dialect();
         MethodInfo methodInfo = methodInfo("select `id`,`name` from `account` "
-                + "where `id`=@?(id) and `name`=@?(name)");
+                + "where `id`=@arg(id) and `name`=@arg(name)");
         Map<String, Object> firstArgs = new HashMap<>();
         firstArgs.put("id", 1);
         firstArgs.put("name", "first");
@@ -55,7 +55,7 @@ class DialectCompilationTest {
     void mapsRepeatedNamedParametersIndependently() throws Exception {
         DefaultDialectFactory dialect = dialect();
         MethodInfo methodInfo = methodInfo(
-                "select `id` from `account` where `id`=@?(id) or `parent_id`=@?(id)"
+                "select `id` from `account` where `id`=@arg(id) or `parent_id`=@arg(id)"
         );
         Map<String, Object> args = new HashMap<>();
         args.put("id", 7);
