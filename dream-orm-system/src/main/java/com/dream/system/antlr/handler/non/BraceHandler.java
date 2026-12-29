@@ -12,6 +12,10 @@ import com.dream.antlr.util.ExprUtil;
 
 import java.util.List;
 
+/**
+ * 动态括号表达式处理器。
+ * 在内部 Invoker 完成展开后重新渲染括号内容；内容为空时删除整个括号，避免产生空 {@code ()}。
+ */
 public class BraceHandler extends AbstractHandler {
 
     @Override

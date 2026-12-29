@@ -22,6 +22,10 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+/**
+ * {@code @insert} 实体插入 Invoker。
+ * 读取实体表与字段元数据，按注册表信息生成带参数占位符的 INSERT AST，并把展开后的 AST 回写到调用节点。
+ */
 public class InsertInvoker extends AbstractInvoker {
     public static final String FUNCTION = "insert";
 

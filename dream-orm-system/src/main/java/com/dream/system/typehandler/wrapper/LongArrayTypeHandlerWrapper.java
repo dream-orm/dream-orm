@@ -6,6 +6,10 @@ import com.dream.system.typehandler.util.TypeUtil;
 
 import java.sql.Types;
 
+/**
+ * {@code Long[]} 类型转换器注册包装。
+ * 将长整型数组映射到字符和大文本 JDBC 类型，并返回 {@link LongArrayTypeHandler}。
+ */
 public class LongArrayTypeHandlerWrapper implements TypeHandlerWrapper {
     @Override
     public TypeHandler<Long[]> getTypeHandler() {

@@ -3,6 +3,10 @@ package com.dream.util.common;
 import java.util.Collection;
 import java.util.Iterator;
 
+/**
+ * 空结果占位集合。
+ * 当前所有集合操作均抛出 {@link UnsupportedOperationException}，用于需要集合类型但不应承载数据的结果分支。
+ */
 public final class NullObject implements Collection {
     @Override
     public int size() {

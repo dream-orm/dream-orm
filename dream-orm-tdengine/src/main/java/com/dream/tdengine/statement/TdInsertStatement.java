@@ -4,6 +4,10 @@ import com.dream.antlr.smt.InsertStatement;
 import com.dream.antlr.smt.ListColumnStatement;
 import com.dream.antlr.smt.Statement;
 
+/**
+ * TDengine INSERT AST 扩展。
+ * 在通用插入字段之外保存 USING 超级表、标签列和标签值，支持子表与标签的联合写入及深层复制。
+ */
 public class TdInsertStatement extends InsertStatement {
     private Statement stdTable;
     private Statement tagColumn;

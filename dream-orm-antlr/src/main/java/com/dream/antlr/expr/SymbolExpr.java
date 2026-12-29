@@ -18,14 +18,16 @@ public class SymbolExpr extends SqlExpr {
 
     public SymbolExpr(ExprReader exprReader, MyFunctionFactory myFunctionFactory) {
         super(exprReader, myFunctionFactory);
-        setExprTypes(ExprType.STR,
+        setExprTypes(Constant.IDENTIFIER_KEYWORD).addExprTypes(
+                ExprType.STR,
                 ExprType.JAVA_STR,
                 ExprType.MARK,
                 ExprType.SINGLE_MARK,
                 ExprType.LETTER,
                 ExprType.NUMBER,
                 ExprType.STAR,
-                ExprType.NULL);
+                ExprType.NULL,
+                ExprType.DEFAULT);
     }
 
     @Override
@@ -45,6 +47,16 @@ public class SymbolExpr extends SqlExpr {
     protected Statement exprNull(ExprInfo exprInfo) throws AntlrException {
         push();
         statement = new SymbolStatement.LetterStatement("NULL");
+        setExprTypes(ExprType.NIL);
+        return expr();
+    }
+
+    @Override
+    protected Statement exprDefault(ExprInfo exprInfo) throws AntlrException {
+        push();
+        statement = new SymbolStatement.LetterStatement(
+                exprInfo.getInfo()
+        );
         setExprTypes(ExprType.NIL);
         return expr();
     }
@@ -70,6 +82,16 @@ public class SymbolExpr extends SqlExpr {
         }
         setExprTypes(ExprType.NIL);
         return expr();
+    }
+
+    @Override
+    protected Statement exprKeyWord(ExprInfo exprInfo) throws AntlrException {
+        return exprLetter(exprInfo);
+    }
+
+    @Override
+    protected Statement exprFunction(ExprInfo exprInfo) throws AntlrException {
+        return exprLetter(exprInfo);
     }
 
     @Override
@@ -100,7 +122,17 @@ public class SymbolExpr extends SqlExpr {
 
         public LetterExpr(ExprReader exprReader, MyFunctionFactory myFunctionFactory) {
             super(exprReader, myFunctionFactory);
-            setExprTypes(Constant.FUNCTION).addExprTypes(ExprType.LETTER, ExprType.NUMBER, ExprType.STR, ExprType.JAVA_STR, ExprType.STAR, ExprType.SINGLE_MARK, ExprType.INT);
+            setExprTypes(Constant.FUNCTION).addExprTypes(
+                    Constant.IDENTIFIER_KEYWORD
+            ).addExprTypes(
+                    ExprType.LETTER,
+                    ExprType.NUMBER,
+                    ExprType.STR,
+                    ExprType.JAVA_STR,
+                    ExprType.STAR,
+                    ExprType.SINGLE_MARK,
+                    ExprType.INT
+            );
         }
 
         @Override
@@ -114,6 +146,11 @@ public class SymbolExpr extends SqlExpr {
             statement = new SymbolStatement.LetterStatement(exprInfo.getInfo());
             setExprTypes(ExprType.NIL);
             return expr();
+        }
+
+        @Override
+        protected Statement exprKeyWord(ExprInfo exprInfo) throws AntlrException {
+            return exprLetter(exprInfo);
         }
 
         @Override

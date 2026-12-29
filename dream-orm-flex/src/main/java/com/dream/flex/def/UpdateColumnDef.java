@@ -7,6 +7,9 @@ import java.util.Map;
 import java.util.Set;
 
 
+/**
+ * Flex UPDATE 列赋值阶段，可继续追加 SET 项，也可进入 WHERE 条件阶段。
+ */
 public interface UpdateColumnDef<UpdateColumn extends UpdateColumnDef, Update extends UpdateDef> extends UpdateDef {
     default UpdateColumn set(ColumnDef columnDef, ColumnDef columnDef2) {
         Statement where = statement().getConditionList();
@@ -29,7 +32,8 @@ public interface UpdateColumnDef<UpdateColumn extends UpdateColumnDef, Update ex
     }
 
     default UpdateColumn set(ColumnDef columnDef, QueryDef queryDef) {
-        BraceStatement braceStatement = new BraceStatement(queryDef.statement());
+        BraceStatement braceStatement =
+                new BraceStatement(queryDef.statement());
         set(columnDef, new ColumnDef(braceStatement));
         return (UpdateColumn) this;
     }

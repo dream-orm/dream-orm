@@ -5,6 +5,9 @@ import com.dream.system.core.session.Session;
 import com.dream.system.table.TableInfo;
 
 
+/**
+ * 按主键删除单条记录的操作。
+ */
 public class DeleteByIdMapper extends DeleteMapper {
     public DeleteByIdMapper(Session session) {
         super(session);

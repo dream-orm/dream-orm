@@ -3,7 +3,10 @@ package com.dream.tests.mate;
 import com.dream.antlr.smt.*;
 import com.dream.antlr.sql.ToMySQL;
 import com.dream.mate.share.annotation.Share;
+import com.dream.mate.share.connection.ShareConnection;
+import com.dream.mate.share.datasource.ShareDataSource;
 import com.dream.mate.share.holder.DataSourceHolder;
+import com.dream.mate.share.listener.ShardListener;
 import com.dream.mate.share.strategy.DefaultShardStrategy;
 import com.dream.mate.util.MateUtil;
 import com.dream.system.config.MappedStatement;
@@ -12,6 +15,11 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Method;
+import java.lang.reflect.Proxy;
+import java.sql.Connection;
+import java.sql.DatabaseMetaData;
+import java.util.Collections;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -53,12 +61,96 @@ class MateBehaviorTest {
             return null;
         });
 
-        assertNull(DataSourceHolder.get());
+        assertEquals("outer", DataSourceHolder.get());
+        DataSourceHolder.remove();
         assertEquals("restored", DataSourceHolder.use("temporary", () -> {
             assertEquals("temporary", DataSourceHolder.get());
             return "restored";
         }));
         assertNull(DataSourceHolder.get());
+    }
+
+    @Test
+    void shardListenerRestoresOuterDataSourceAfterSuccessAndFailure()
+            throws Exception {
+        ShardListener listener = new ShardListener(
+                statement -> "slave"
+        );
+        MappedStatement mappedStatement =
+                statement(
+                        MethodTargets.class.getDeclaredMethod("plain")
+                );
+
+        DataSourceHolder.set("outer");
+        listener.before(mappedStatement, null);
+        assertEquals("slave", DataSourceHolder.get());
+        listener.afterReturn(null, mappedStatement, null);
+        assertEquals("outer", DataSourceHolder.get());
+
+        listener.before(mappedStatement, null);
+        assertEquals("slave", DataSourceHolder.get());
+        listener.exception(new RuntimeException("test"), mappedStatement, null);
+        assertEquals("outer", DataSourceHolder.get());
+
+        ShardListener noOpListener = new ShardListener(
+                statement -> null
+        );
+        noOpListener.before(mappedStatement, null);
+        noOpListener.afterReturn(null, mappedStatement, null);
+        assertEquals("outer", DataSourceHolder.get());
+    }
+
+    @Test
+    void shareConnectionAppliesSettingsToOpenedConnection() throws Exception {
+        AtomicBoolean autoCommit = new AtomicBoolean(true);
+        AtomicBoolean closed = new AtomicBoolean(false);
+        DatabaseMetaData metaData = (DatabaseMetaData) Proxy.newProxyInstance(
+                DatabaseMetaData.class.getClassLoader(),
+                new Class[]{DatabaseMetaData.class},
+                (proxy, method, arguments) -> null
+        );
+        Connection delegate = (Connection) Proxy.newProxyInstance(
+                Connection.class.getClassLoader(),
+                new Class[]{Connection.class},
+                (proxy, method, arguments) -> {
+                    if ("getMetaData".equals(method.getName())) {
+                        return metaData;
+                    }
+                    if ("setAutoCommit".equals(method.getName())) {
+                        autoCommit.set((Boolean) arguments[0]);
+                        return null;
+                    }
+                    if ("close".equals(method.getName())) {
+                        closed.set(true);
+                        return null;
+                    }
+                    if ("isClosed".equals(method.getName())) {
+                        return closed.get();
+                    }
+                    if (method.getReturnType() == boolean.class) {
+                        return false;
+                    }
+                    return null;
+                }
+        );
+        ShareDataSource dataSource = new ShareDataSource(
+                "master",
+                Collections.emptyMap()
+        ) {
+            @Override
+            public Connection getConnection(String dataSourceName) {
+                return delegate;
+            }
+        };
+        ShareConnection connection =
+                new ShareConnection(dataSource);
+
+        assertNotNull(connection.getMetaData());
+        connection.setAutoCommit(false);
+        assertFalse(autoCommit.get());
+        connection.close();
+        assertTrue(closed.get());
+        assertTrue(connection.isClosed());
     }
 
     @Test

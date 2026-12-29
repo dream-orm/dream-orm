@@ -8,6 +8,10 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 
+/**
+ * 字段默认值包装注解。
+ * 指定字段使用哪个 Wrapper 以及包装时机；是否仅在运行期值为 null 时补默认值由 Wrapper 实现决定。
+ */
 @Retention(RetentionPolicy.RUNTIME)
 @Target(ElementType.FIELD)
 public @interface Wrap {

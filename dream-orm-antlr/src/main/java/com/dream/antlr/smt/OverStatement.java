@@ -1,59 +1,41 @@
 package com.dream.antlr.smt;
 
+/**
+ * 窗口函数 OVER 子句 AST。
+ * 表示直接引用命名窗口，或包含 PARTITION BY、ORDER BY、窗口 frame 的完整定义。
+ */
 public class OverStatement extends Statement {
-    private Statement partitionStatement;
-    private Statement orderStatement;
+    private Statement windowName;
+    private WindowSpecificationStatement specification;
 
-    public Statement getPartitionStatement() {
-        return partitionStatement;
+    public Statement getWindowName() {
+        return windowName;
     }
 
-    public void setPartitionStatement(Statement partitionStatement) {
-        this.partitionStatement = partitionStatement;
+    public void setWindowName(Statement windowName) {
+        this.windowName = windowName;
     }
 
-    public Statement getOrderStatement() {
-        return orderStatement;
+    public WindowSpecificationStatement getSpecification() {
+        return specification;
     }
 
-    public void setOrderStatement(Statement orderStatement) {
-        this.orderStatement = orderStatement;
+    public void setSpecification(WindowSpecificationStatement specification) {
+        this.specification = specification;
     }
 
     @Override
     protected Boolean isNeedInnerCache() {
-        return isNeedInnerCache(partitionStatement, orderStatement);
+        return isNeedInnerCache(windowName, specification);
     }
 
     @Override
     public OverStatement clone() {
         OverStatement overStatement = (OverStatement) super.clone();
-        overStatement.setPartitionStatement(clone(partitionStatement));
-        overStatement.setOrderStatement(clone(orderStatement));
+        overStatement.setWindowName(clone(windowName));
+        overStatement.setSpecification(
+                specification == null ? null : specification.clone()
+        );
         return overStatement;
-    }
-
-    public static class PartitionStatement extends Statement {
-        private Statement statement;
-
-        public Statement getStatement() {
-            return statement;
-        }
-
-        public void setStatement(Statement statement) {
-            this.statement = statement;
-        }
-
-        @Override
-        protected Boolean isNeedInnerCache() {
-            return isNeedInnerCache(statement);
-        }
-
-        @Override
-        public PartitionStatement clone() {
-            PartitionStatement partitionStatement = (PartitionStatement) super.clone();
-            partitionStatement.setStatement(clone(statement));
-            return partitionStatement;
-        }
     }
 }

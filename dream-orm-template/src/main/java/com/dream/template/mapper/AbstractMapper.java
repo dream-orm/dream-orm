@@ -1,8 +1,8 @@
 package com.dream.template.mapper;
 
 import com.dream.antlr.util.AntlrUtil;
+import com.dream.system.antlr.invoker.ArgInvoker;
 import com.dream.system.antlr.invoker.ForEachInvoker;
-import com.dream.system.antlr.invoker.MarkInvoker;
 import com.dream.system.config.Configuration;
 import com.dream.system.config.MappedStatement;
 import com.dream.system.config.MethodInfo;
@@ -23,6 +23,10 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 
+/**
+ * TemplateMapper 操作类基类。
+ * 封装实体表元数据、主键条件、参数对象和 Session 执行链，为各类增删改查映射器提供公共能力。
+ */
 public abstract class AbstractMapper {
     protected final MapperFactory mapperFactory;
     protected Session session;
@@ -97,7 +101,7 @@ public abstract class AbstractMapper {
         if (primKeys == null || primKeys.isEmpty()) {
             throw new DreamRunTimeException("表'" + tableInfo.getTable() + "'未注册主键");
         }
-        return "where " + primKeys.stream().map(columnInfo -> SystemUtil.key(tableInfo.getTable()) + "." + SystemUtil.key(columnInfo.getColumn()) + "=" + AntlrUtil.invokerSQL(MarkInvoker.FUNCTION, columnInfo.getName())).collect(Collectors.joining(" and "));
+        return "where " + primKeys.stream().map(columnInfo -> SystemUtil.key(tableInfo.getTable()) + "." + SystemUtil.key(columnInfo.getColumn()) + "=" + AntlrUtil.invokerSQL(ArgInvoker.FUNCTION, columnInfo.getName())).collect(Collectors.joining(" and "));
     }
 
     protected String getIdsWhere(TableInfo tableInfo) {

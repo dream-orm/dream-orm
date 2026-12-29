@@ -12,6 +12,10 @@ import java.lang.reflect.Array;
 import java.util.List;
 import java.util.stream.Collectors;
 
+/**
+ * 主键取值包装器。
+ * 对自增策略声明主键列并把 JDBC 生成键回填到实体；对非自增策略执行底层 Sequence 后同步主键参数值。
+ */
 public class FetchKeySequence implements SequenceWrapper {
     private final Sequence sequence;
 

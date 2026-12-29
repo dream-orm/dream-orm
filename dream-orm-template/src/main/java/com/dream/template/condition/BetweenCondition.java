@@ -8,6 +8,9 @@ import com.dream.util.exception.DreamRunTimeException;
 import java.lang.reflect.Field;
 import java.util.Collection;
 
+/**
+ * 区间条件，将两个边界值组合为 SQL BETWEEN 表达式。
+ */
 public class BetweenCondition implements Condition {
 
     @Override

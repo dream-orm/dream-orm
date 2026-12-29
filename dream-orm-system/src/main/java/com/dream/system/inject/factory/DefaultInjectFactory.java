@@ -4,9 +4,12 @@ import com.dream.system.config.MethodInfo;
 import com.dream.system.inject.*;
 import com.dream.util.common.ObjectUtil;
 
-import java.util.LinkedHashMap;
-import java.util.Map;
+import java.util.*;
 
+/**
+ * 默认注入器工厂。
+ * 注册内置 Action、Annotation、Page、Scan 注入器，并按 {@link Inject#order()} 稳定排序执行。
+ */
 public class DefaultInjectFactory implements InjectFactory {
     private Map<Class<? extends Inject>, Inject> injectMap = new LinkedHashMap<>();
 
@@ -32,7 +35,11 @@ public class DefaultInjectFactory implements InjectFactory {
 
     @Override
     public void inject(MethodInfo methodInfo) {
-        for (Inject inject : injectMap.values()) {
+        List<Inject> injectList = new ArrayList<>(injectMap.values());
+        injectList.sort(
+                Comparator.comparingInt(Inject::order)
+        );
+        for (Inject inject : injectList) {
             inject.inject(methodInfo);
         }
     }

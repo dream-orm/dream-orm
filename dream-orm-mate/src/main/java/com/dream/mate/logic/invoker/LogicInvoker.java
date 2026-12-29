@@ -16,6 +16,10 @@ import com.dream.system.config.MethodInfo;
 
 import java.util.List;
 
+/**
+ * 逻辑删除总控 Invoker。
+ * 在 SQL 编译遍历阶段协调查询过滤、逻辑删除改写与更新条件，并统一读取用户配置的策略值。
+ */
 public class LogicInvoker extends AbstractInvoker {
     public static final String FUNCTION = "dream_mate_logic";
     private final LogicHandler logicHandler;

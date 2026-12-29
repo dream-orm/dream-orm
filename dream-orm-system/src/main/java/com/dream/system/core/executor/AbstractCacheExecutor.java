@@ -8,12 +8,16 @@ import com.dream.system.config.MappedStatement;
 import com.dream.system.core.session.Session;
 
 import java.sql.SQLException;
-import java.util.HashSet;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
+/**
+ * 缓存执行器模板。
+ * 在委托真实执行器之前查询缓存，之后按读写出入更新或清理缓存。
+ */
 public abstract class AbstractCacheExecutor implements Executor {
     protected Executor nextExecutor;
-    protected Set<CacheKey> nullSet = new HashSet<>();
+    protected Set<CacheKey> nullSet = ConcurrentHashMap.newKeySet();
 
     public AbstractCacheExecutor(Executor nextExecutor) {
         this.nextExecutor = nextExecutor;
@@ -32,13 +36,19 @@ public abstract class AbstractCacheExecutor implements Executor {
     protected Object query(MappedStatement mappedStatement, Session session) throws SQLException {
         Object result;
         if (cache(mappedStatement)) {
+            CacheKey uniqueKey = mappedStatement.getUniqueKey();
             result = queryFromCache(mappedStatement);
-            if (result == null && !nullSet.contains(mappedStatement.getUniqueKey())) {
+            if (result == null
+                    && (uniqueKey == null
+                    || !nullSet.contains(uniqueKey))) {
                 result = nextExecutor.execute(mappedStatement, session);
                 if (result != null) {
                     storeObject(mappedStatement, result);
-                } else {
-                    nullSet.add(mappedStatement.getUniqueKey());
+                    if (uniqueKey != null) {
+                        nullSet.remove(uniqueKey);
+                    }
+                } else if (uniqueKey != null) {
+                    nullSet.add(uniqueKey);
                 }
             }
         } else {
@@ -50,12 +60,14 @@ public abstract class AbstractCacheExecutor implements Executor {
     protected Object update(MappedStatement mappedStatement, Session session) throws SQLException {
         Object result = nextExecutor.execute(mappedStatement, session);
         clearObject(mappedStatement);
+        nullSet.clear();
         return result;
     }
 
     protected Object batch(BatchMappedStatement batchMappedStatement, Session session) throws SQLException {
         Object result = nextExecutor.execute(batchMappedStatement, session);
         clearObject(batchMappedStatement);
+        nullSet.clear();
         return result;
     }
 

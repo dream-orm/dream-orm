@@ -18,6 +18,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * 带字段校验的 Mapper 基类。
+ * 在执行 SQL 前解析实体注解、注册 Validator 并运行校验器链。
+ */
 public abstract class ValidateMapper extends AbstractMapper {
     public ValidateMapper(Session session) {
         super(session);

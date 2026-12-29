@@ -5,6 +5,11 @@ import java.util.Map;
 import java.util.Properties;
 import java.util.concurrent.Executor;
 
+/**
+ * 组合连接适配基类。
+ * 将创建 Statement、PreparedStatement 和 CallableStatement 等常用操作委派给实际连接，
+ * 会话或目录等尚未支持的 JDBC 能力则显式抛出异常，避免静默返回错误结果。
+ */
 public abstract class AbstractConnection implements Connection {
 
     @Override

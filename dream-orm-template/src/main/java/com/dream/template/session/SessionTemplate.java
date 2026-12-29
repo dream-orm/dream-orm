@@ -14,6 +14,11 @@ import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.util.Map;
 
+/**
+ * 模板层的会话代理入口。
+ * 每次执行都通过 {@link SessionHolder} 获取当前环境会话，执行成功后对非托管会话提交，并在 finally 中关闭或释放；
+ * 同时复用配置中的 MapperFactory 为代理接口提供 Session 实例。
+ */
 public class SessionTemplate implements Session {
     private final Session sessionProxy;
     private Configuration configuration;
@@ -71,6 +76,9 @@ public class SessionTemplate implements Session {
         return this.configuration;
     }
 
+    /**
+     * 为每次 Session 调用绑定、提交和释放实际会话的代理处理器。
+     */
     private class SessionInvocationHandler implements InvocationHandler {
         @Override
         public Object invoke(Object proxy, Method method, Object[] args) throws Throwable {

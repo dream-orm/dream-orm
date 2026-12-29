@@ -14,6 +14,10 @@ import com.dream.system.config.MethodInfo;
 
 import java.util.List;
 
+/**
+ * {@code @offset} 内联分页 Invoker。
+ * 参数顺序为 {@code (sql, pageSize, startRow)}，通过 PageHandler 按 OFFSET 形式改写查询并统计总数。
+ */
 public class OffSetInvoker extends AbstractInvoker {
     public static final String FUNCTION = "offset";
     PageHandler pageHandler;

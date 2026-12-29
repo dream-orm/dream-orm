@@ -17,13 +17,16 @@ import com.dream.util.exception.DreamRunTimeException;
 import java.lang.reflect.Field;
 import java.util.Map;
 
+/**
+ * 唯一性校验器，通过 Session 查询确认待写入值在数据库对应列中不存在。
+ */
 public class NotExistValidator implements Validator<Object> {
     private MethodInfo methodInfo;
     private Session session;
 
     @Override
     public boolean isValid(Session session, Class type, Field field, Command command) {
-        if (command == Command.INSERT || command == Command.DELETE) {
+        if (command == Command.INSERT) {
             Configuration configuration = session.getConfiguration();
             TableFactory tableFactory = configuration.getTableFactory();
             NotExist notExist = field.getAnnotation(NotExist.class);
@@ -49,7 +52,7 @@ public class NotExistValidator implements Validator<Object> {
             }
             methodInfo = new MethodInfo();
             methodInfo.setConfiguration(configuration);
-            methodInfo.setSql("select 1 from " + SystemUtil.key(tableName) + " where " + SystemUtil.key(column) + "=@?(v) limit 1");
+            methodInfo.setSql("select 1 from " + SystemUtil.key(tableName) + " where " + SystemUtil.key(column) + "=@arg(v) limit 1");
             methodInfo.setRowType(NonCollection.class);
             methodInfo.setColType(Integer.class);
             this.session = session;

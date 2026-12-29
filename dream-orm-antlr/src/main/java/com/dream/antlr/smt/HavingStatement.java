@@ -1,5 +1,8 @@
 package com.dream.antlr.smt;
 
+/**
+ * HAVING 子句 AST，保存聚合结果过滤条件。
+ */
 public class HavingStatement extends Statement {
     private Statement condition;
 

@@ -11,6 +11,11 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.function.Supplier;
 
+/**
+ * Java Bean 对象工厂选择器及属性访问器缓存。
+ * 构造阶段使用 MethodHandle/LambdaMetafactory 为无参构造、getter 和 setter 生成可序列化调用器，
+ * 后续 ORM 参数转换或结果赋值可直接调用，降低重复反射开销。
+ */
 public class BeanObjectFactoryWrapper implements ObjectFactoryWrapper {
     public static final Integer FLAG_SERIALIZABLE = 1;
     private Supplier<Object> objectSupplier;
@@ -62,6 +67,13 @@ public class BeanObjectFactoryWrapper implements ObjectFactoryWrapper {
             throw new DreamRunTimeException(result.getClass().getName() + "没有属性" + property + " getter方法");
         }
         return propertyGetter.apply(result);
+    }
+
+    /**
+     * 判断当前类型是否包含指定名称的 getter。
+     */
+    public boolean hasGetter(String property) {
+        return getterMap.containsKey(property);
     }
 
     private void lambdaProperty(Class type) {

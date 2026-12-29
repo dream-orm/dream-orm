@@ -2,6 +2,10 @@ package com.dream.system.config;
 
 import java.util.Collection;
 
+/**
+ * 通用分页模型。
+ * 同时保存页码、每页数量、总行数和结果集合，并据此计算起始行位置。
+ */
 public class Page<E> {
     private int pageNum;
     private int pageSize;

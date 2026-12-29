@@ -3,6 +3,10 @@ package com.dream.drive.config;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * dream-orm 外部属性模型。
+ * 保存方言类名、注入器类名、分页与调试等可由配置文件设置的选项。
+ */
 public class DreamProperties {
 
     private String toSQL;

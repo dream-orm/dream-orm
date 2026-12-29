@@ -3,12 +3,15 @@ package com.dream.template.validate;
 
 import java.util.Map;
 
-public class MinValidator implements Validator<Double> {
+/**
+ * 最小值校验器，要求数值不小于声明下界。
+ */
+public class MinValidator implements Validator<Number> {
     @Override
-    public String validate(Double value, Map<String, Object> paramMap) {
+    public String validate(Number value, Map<String, Object> paramMap) {
         if (value != null) {
-            Double min = (Double) paramMap.get("value");
-            if (value < min) {
+            Number min = NumberValidatorSupport.requireNumber(paramMap.get("value"), "value");
+            if (NumberValidatorSupport.compare(value, min) < 0) {
                 return (String) paramMap.get("msg");
             }
         }

@@ -8,6 +8,10 @@ import com.dream.tdengine.def.TdChainInsertIntoColumnsDef;
 import com.dream.tdengine.def.TdChainInsertIntoTableDef;
 import com.dream.tdengine.def.TdChainInsertIntoValuesDef;
 
+/**
+ * TDengine 链式插入工厂。
+ * 创建 INSERT 目标表、列、VALUES 和最终执行节点，并在整条链中传递执行用 {@link FlexMapper}。
+ */
 public class TdChainFlexInsertFactory implements FlexInsertFactory<TdChainInsertIntoTableDef, TdChainInsertIntoColumnsDef, TdChainInsertIntoValuesDef, TdChainInsertDef> {
     private FlexMapper flexMapper;
 

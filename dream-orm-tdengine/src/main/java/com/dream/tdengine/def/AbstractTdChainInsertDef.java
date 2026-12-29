@@ -10,6 +10,10 @@ import com.dream.flex.mapper.FlexMapper;
 import com.dream.tdengine.statement.TdFileStatement;
 import com.dream.tdengine.statement.TdInsertStatement;
 
+/**
+ * TDengine 链式插入定义的公共基类。
+ * 在普通 INSERT AST 上支持 {@code FILE} 文件导入子句，并负责把链式定义交给 FlexMapper 执行。
+ */
 public abstract class AbstractTdChainInsertDef extends AbstractInsertDef implements InsertDef, TdChainInsert {
     private FlexMapper flexMapper;
 

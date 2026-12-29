@@ -1,5 +1,9 @@
 package com.dream.mate.logic.bean;
 
+/**
+ * 逻辑删除时附带更新的字段描述。
+ * 保存字段名与待写入 SQL 的值，用于在标记删除的同时维护删除时间、操作人等辅助列。
+ */
 public class LogicField {
 
     /**

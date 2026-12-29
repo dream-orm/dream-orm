@@ -10,6 +10,10 @@ import com.dream.flex.def.defaults.DefaultInsertIntoColumnsDef;
 import com.dream.flex.def.defaults.DefaultInsertIntoTableDef;
 import com.dream.flex.def.defaults.DefaultInsertIntoValuesDef;
 
+/**
+ * 默认 Flex 插入工厂。
+ * 使用标准节点串联目标表、列、VALUES 与最终插入语句，供通用 FlexMapper 执行。
+ */
 public class DefaultFlexInsertFactory implements FlexInsertFactory {
 
     @Override

@@ -9,6 +9,11 @@ import java.sql.DatabaseMetaData;
 import java.sql.SQLException;
 import java.util.*;
 
+/**
+ * 跨数据源共享事务的连接外观。
+ * 根据当前线程绑定的数据源名称懒加载对应物理连接，并统一维护初始化参数、提交、回滚和关闭顺序。
+ * 同一事务内可以访问多个数据源，物理连接则在事务结束时逆序释放。
+ */
 public class ShareConnection extends AbstractConnection {
     private Map<String, Connection> connectionMap = new LinkedHashMap<>();
     private List<Initialization> initializationList = new ArrayList<>(4);
@@ -24,6 +29,9 @@ public class ShareConnection extends AbstractConnection {
 
     @Override
     protected Connection getConnection() throws SQLException {
+        if (close) {
+            throw new SQLException("连接已关闭");
+        }
         String dataSourceName = getDataSourceName();
         Connection connection = connectionMap.get(dataSourceName);
         if (connection == null) {
@@ -63,6 +71,7 @@ public class ShareConnection extends AbstractConnection {
         for (int i = connectionArray.length - 1; i >= 0; i--) {
             connectionArray[i].close();
         }
+        connectionMap.clear();
         close = true;
     }
 
@@ -73,13 +82,7 @@ public class ShareConnection extends AbstractConnection {
 
     @Override
     public DatabaseMetaData getMetaData() throws SQLException {
-        String dataSourceName = getDataSourceName();
-        Connection connection = connectionMap.get(dataSourceName);
-        if (connection != null) {
-            return connection.getMetaData();
-        } else {
-            return null;
-        }
+        return getConnection().getMetaData();
     }
 
     @Override
@@ -89,7 +92,7 @@ public class ShareConnection extends AbstractConnection {
 
     @Override
     public void setReadOnly(boolean readOnly) throws SQLException {
-        initializationList.add(connection -> connection.setReadOnly(readOnly));
+        addInitialization(connection -> connection.setReadOnly(readOnly));
         this.readOnly = readOnly;
     }
 
@@ -100,7 +103,7 @@ public class ShareConnection extends AbstractConnection {
 
     @Override
     public void setAutoCommit(boolean autoCommit) throws SQLException {
-        initializationList.add(connection -> connection.setAutoCommit(autoCommit));
+        addInitialization(connection -> connection.setAutoCommit(autoCommit));
         this.autoCommit = autoCommit;
     }
 
@@ -111,8 +114,19 @@ public class ShareConnection extends AbstractConnection {
 
     @Override
     public void setTransactionIsolation(int level) throws SQLException {
-        initializationList.add(connection -> connection.setTransactionIsolation(level));
+        addInitialization(
+                connection -> connection.setTransactionIsolation(level)
+        );
         this.level = level;
+    }
+
+    private void addInitialization(
+            Initialization initialization
+    ) throws SQLException {
+        initializationList.add(initialization);
+        for (Connection connection : connectionMap.values()) {
+            initialization.doInit(connection);
+        }
     }
 
     protected String getDataSourceName() {

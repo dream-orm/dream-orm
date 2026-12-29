@@ -12,7 +12,8 @@ import com.dream.antlr.util.ExprUtil;
 import java.util.*;
 
 /**
- * 翻译顶级抽象语法解析类
+ * 语法表达式解析基类。
+ * 根据当前可接受的 ExprType 集合分发表达式节点，并提供子句解析器的统一遍历框架。
  */
 public abstract class SqlExpr {
     //单词读取流
@@ -92,6 +93,18 @@ public abstract class SqlExpr {
                 break;
             case LIKE:
                 statement = exprLike(exprInfo);
+                break;
+            case SOUNDS:
+                statement = exprSounds(exprInfo);
+                break;
+            case MEMBER:
+                statement = exprMember(exprInfo);
+                break;
+            case ESCAPE:
+                statement = exprEscape(exprInfo);
+                break;
+            case REGEXP:
+                statement = exprRegExp(exprInfo);
                 break;
             case BETWEEN:
                 statement = exprBetween(exprInfo);
@@ -435,6 +448,12 @@ public abstract class SqlExpr {
             case UNION:
                 statement = exprUnion(exprInfo);
                 break;
+            case INTERSECT:
+                statement = exprIntersect(exprInfo);
+                break;
+            case EXCEPT:
+                statement = exprExcept(exprInfo);
+                break;
             case FOR:
                 statement = exprFor(exprInfo);
                 break;
@@ -480,6 +499,9 @@ public abstract class SqlExpr {
             case AND:
                 statement = exprAnd(exprInfo);
                 break;
+            case XOR:
+                statement = exprXor(exprInfo);
+                break;
             case BITAND://&
                 statement = exprBitAnd(exprInfo);
                 break;
@@ -494,6 +516,9 @@ public abstract class SqlExpr {
                 break;
             case EQ:
                 statement = exprEq(exprInfo);
+                break;
+            case NULL_SAFE_EQ:
+                statement = exprNullSafeEq(exprInfo);
                 break;
             case IS:
                 statement = exprIs(exprInfo);
@@ -555,6 +580,9 @@ public abstract class SqlExpr {
             case OUTER:
                 statement = exprOuter(exprInfo);
                 break;
+            case NATURAL:
+                statement = exprNatural(exprInfo);
+                break;
             case JOIN:
                 statement = exprJoin(exprInfo);
                 break;
@@ -570,8 +598,17 @@ public abstract class SqlExpr {
             case DIVIDE:
                 statement = exprDivide(exprInfo);
                 break;
+            case DIV:
+                statement = exprDiv(exprInfo);
+                break;
             case MOD:
                 statement = exprMod(exprInfo);
+                break;
+            case JSON_ARROW:
+                statement = exprJsonArrow(exprInfo);
+                break;
+            case JSON_UNQUOTE_ARROW:
+                statement = exprJsonUnquoteArrow(exprInfo);
                 break;
             case INSERT:
                 statement = exprInsert(exprInfo);
@@ -582,8 +619,404 @@ public abstract class SqlExpr {
             case VALUES:
                 statement = exprValues(exprInfo);
                 break;
+            case BINARY:
+                statement = exprBinary(exprInfo);
+                break;
+            case COLLATE:
+                statement = exprCollate(exprInfo);
+                break;
+            case LATERAL:
+                statement = exprLateral(exprInfo);
+                break;
+            case LITERAL:
+                statement = exprLiteral(exprInfo);
+                break;
+            case LOCK:
+                statement = exprLock(exprInfo);
+                break;
             case DELETE:
                 statement = exprDelete(exprInfo);
+                break;
+            case CREATE:
+                statement = exprCreate(exprInfo);
+                break;
+            case ALTER:
+                statement = exprAlter(exprInfo);
+                break;
+            case DROP:
+                statement = exprDrop(exprInfo);
+                break;
+            case RENAME:
+                statement = exprRename(exprInfo);
+                break;
+            case LOAD:
+                statement = exprLoad(exprInfo);
+                break;
+            case DATA:
+                statement = exprData(exprInfo);
+                break;
+            case TABLE:
+                statement = exprTable(exprInfo);
+                break;
+            case OUTFILE:
+                statement = exprOutfile(exprInfo);
+                break;
+            case DUMPFILE:
+                statement = exprDumpfile(exprInfo);
+                break;
+            case INFILE:
+                statement = exprInfile(exprInfo);
+                break;
+            case CONCURRENT:
+                statement = exprConcurrent(exprInfo);
+                break;
+            case FIELDS:
+                statement = exprFields(exprInfo);
+                break;
+            case LOW_PRIORITY:
+                statement = exprLowPriority(exprInfo);
+                break;
+            case HIGH_PRIORITY:
+                statement = exprHighPriority(exprInfo);
+                break;
+            case DELAYED:
+                statement = exprDelayed(exprInfo);
+                break;
+            case QUICK:
+                statement = exprQuick(exprInfo);
+                break;
+            case DISTINCTROW:
+                statement = exprDistinctRow(exprInfo);
+                break;
+            case RECURSIVE:
+                statement = exprRecursive(exprInfo);
+                break;
+            case STRAIGHT_JOIN:
+                statement = exprStraightJoin(exprInfo);
+                break;
+            case ANY:
+                statement = exprAny(exprInfo);
+                break;
+            case SOME:
+                statement = exprSome(exprInfo);
+                break;
+            case CURRENT:
+                statement = exprCurrent(exprInfo);
+                break;
+            case ROW:
+                statement = exprRow(exprInfo);
+                break;
+            case ROWS:
+                statement = exprRows(exprInfo);
+                break;
+            case RANGE:
+                statement = exprRange(exprInfo);
+                break;
+            case GROUPS:
+                statement = exprGroups(exprInfo);
+                break;
+            case UNBOUNDED:
+                statement = exprUnbounded(exprInfo);
+                break;
+            case PRECEDING:
+                statement = exprPreceding(exprInfo);
+                break;
+            case FOLLOWING:
+                statement = exprFollowing(exprInfo);
+                break;
+            case SHARE:
+                statement = exprShare(exprInfo);
+                break;
+            case SKIP:
+                statement = exprSkip(exprInfo);
+                break;
+            case LOCKED:
+                statement = exprLocked(exprInfo);
+                break;
+            case OF:
+                statement = exprOf(exprInfo);
+                break;
+            case RETURNING:
+                statement = exprReturning(exprInfo);
+                break;
+            case EMPTY:
+                statement = exprEmpty(exprInfo);
+                break;
+            case DEFAULT:
+                statement = exprDefault(exprInfo);
+                break;
+            case CHARACTER:
+                statement = exprCharacter(exprInfo);
+                break;
+            case LINES:
+                statement = exprLines(exprInfo);
+                break;
+            case TERMINATED:
+                statement = exprTerminated(exprInfo);
+                break;
+            case STARTING:
+                statement = exprStarting(exprInfo);
+                break;
+            case OPTIONALLY:
+                statement = exprOptionally(exprInfo);
+                break;
+            case ENCLOSED:
+                statement = exprEnclosed(exprInfo);
+                break;
+            case ESCAPED:
+                statement = exprEscaped(exprInfo);
+                break;
+            case DUPLICATE:
+                statement = exprDuplicate(exprInfo);
+                break;
+            case MODE:
+                statement = exprMode(exprInfo);
+                break;
+            case BOOLEAN:
+                statement = exprBoolean(exprInfo);
+                break;
+            case LANGUAGE:
+                statement = exprLanguage(exprInfo);
+                break;
+            case QUERY:
+                statement = exprQuery(exprInfo);
+                break;
+            case EXPANSION:
+                statement = exprExpansion(exprInfo);
+                break;
+            case BOTH:
+                statement = exprBoth(exprInfo);
+                break;
+            case LEADING:
+                statement = exprLeading(exprInfo);
+                break;
+            case TRAILING:
+                statement = exprTrailing(exprInfo);
+                break;
+            case NESTED:
+                statement = exprNested(exprInfo);
+                break;
+            case PATH:
+                statement = exprPath(exprInfo);
+                break;
+            case ERROR:
+                statement = exprError(exprInfo);
+                break;
+            case VALUE:
+                statement = exprValue(exprInfo);
+                break;
+            case ROLLUP:
+                statement = exprRollup(exprInfo);
+                break;
+            case JSON:
+                statement = exprJson(exprInfo);
+                break;
+            case SQL_SMALL_RESULT:
+                statement = exprSqlSmallResult(exprInfo);
+                break;
+            case SQL_BIG_RESULT:
+                statement = exprSqlBigResult(exprInfo);
+                break;
+            case SQL_BUFFER_RESULT:
+                statement = exprSqlBufferResult(exprInfo);
+                break;
+            case SQL_NO_CACHE:
+                statement = exprSqlNoCache(exprInfo);
+                break;
+            case SQL_CACHE:
+                statement = exprSqlCache(exprInfo);
+                break;
+            case SQL_CALC_FOUND_ROWS:
+                statement = exprSqlCalcFoundRows(exprInfo);
+                break;
+            case POSITION:
+                statement = exprPosition(exprInfo);
+                break;
+            case ACTION:
+                statement = exprAction(exprInfo);
+                break;
+            case AFTER:
+                statement = exprAfter(exprInfo);
+                break;
+            case ALGORITHM:
+                statement = exprAlgorithm(exprInfo);
+                break;
+            case ALWAYS:
+                statement = exprAlways(exprInfo);
+                break;
+            case AUTO_INCREMENT:
+                statement = exprAutoIncrement(exprInfo);
+                break;
+            case CASCADE:
+                statement = exprCascade(exprInfo);
+                break;
+            case CASCADED:
+                statement = exprCascaded(exprInfo);
+                break;
+            case CHANGE:
+                statement = exprChange(exprInfo);
+                break;
+            case CHARSET:
+                statement = exprCharset(exprInfo);
+                break;
+            case CHECK:
+                statement = exprCheck(exprInfo);
+                break;
+            case COLUMN:
+                statement = exprColumn(exprInfo);
+                break;
+            case COLUMNS:
+                statement = exprColumns(exprInfo);
+                break;
+            case COMMENT:
+                statement = exprComment(exprInfo);
+                break;
+            case CONSTRAINT:
+                statement = exprConstraint(exprInfo);
+                break;
+            case DATABASE:
+                statement = exprDatabase(exprInfo);
+                break;
+            case DEFINER:
+                statement = exprDefiner(exprInfo);
+                break;
+            case ENCRYPTION:
+                statement = exprEncryption(exprInfo);
+                break;
+            case ENFORCED:
+                statement = exprEnforced(exprInfo);
+                break;
+            case ENGINE:
+                statement = exprEngine(exprInfo);
+                break;
+            case ENGINE_ATTRIBUTE:
+                statement = exprEngineAttribute(exprInfo);
+                break;
+            case FIRST:
+                statement = exprFirst(exprInfo);
+                break;
+            case FOREIGN:
+                statement = exprForeign(exprInfo);
+                break;
+            case FULLTEXT:
+                statement = exprFullText(exprInfo);
+                break;
+            case GENERATED:
+                statement = exprGenerated(exprInfo);
+                break;
+            case HASH:
+                statement = exprHash(exprInfo);
+                break;
+            case INDEX:
+                statement = exprIndex(exprInfo);
+                break;
+            case INVISIBLE:
+                statement = exprInvisible(exprInfo);
+                break;
+            case KEY:
+                statement = exprKey(exprInfo);
+                break;
+            case KEY_BLOCK_SIZE:
+                statement = exprKeyBlockSize(exprInfo);
+                break;
+            case LESS:
+                statement = exprLess(exprInfo);
+                break;
+            case LINEAR:
+                statement = exprLinear(exprInfo);
+                break;
+            case LIST:
+                statement = exprList(exprInfo);
+                break;
+            case LOCAL:
+                statement = exprLocal(exprInfo);
+                break;
+            case MAXVALUE:
+                statement = exprMaxValue(exprInfo);
+                break;
+            case MODIFY:
+                statement = exprModify(exprInfo);
+                break;
+            case NO:
+                statement = exprNo(exprInfo);
+                break;
+            case OPTION:
+                statement = exprOption(exprInfo);
+                break;
+            case PARSER:
+                statement = exprParser(exprInfo);
+                break;
+            case PARTITIONS:
+                statement = exprPartitions(exprInfo);
+                break;
+            case PRECISION:
+                statement = exprPrecision(exprInfo);
+                break;
+            case PRIMARY:
+                statement = exprPrimary(exprInfo);
+                break;
+            case REFERENCES:
+                statement = exprReferences(exprInfo);
+                break;
+            case REORGANIZE:
+                statement = exprReorganize(exprInfo);
+                break;
+            case RESTRICT:
+                statement = exprRestrict(exprInfo);
+                break;
+            case ROW_FORMAT:
+                statement = exprRowFormat(exprInfo);
+                break;
+            case SCHEMA:
+                statement = exprSchema(exprInfo);
+                break;
+            case SECONDARY_ENGINE_ATTRIBUTE:
+                statement = exprSecondaryEngineAttribute(exprInfo);
+                break;
+            case SECURITY:
+                statement = exprSecurity(exprInfo);
+                break;
+            case SPATIAL:
+                statement = exprSpatial(exprInfo);
+                break;
+            case SQL:
+                statement = exprSql(exprInfo);
+                break;
+            case STORED:
+                statement = exprStored(exprInfo);
+                break;
+            case TEMPORARY:
+                statement = exprTemporary(exprInfo);
+                break;
+            case THAN:
+                statement = exprThan(exprInfo);
+                break;
+            case TO:
+                statement = exprTo(exprInfo);
+                break;
+            case UNIQUE:
+                statement = exprUnique(exprInfo);
+                break;
+            case VARYING:
+                statement = exprVarying(exprInfo);
+                break;
+            case VIEW:
+                statement = exprView(exprInfo);
+                break;
+            case VIRTUAL:
+                statement = exprVirtual(exprInfo);
+                break;
+            case VISIBLE:
+                statement = exprVisible(exprInfo);
+                break;
+            case WITHOUT:
+                statement = exprWithout(exprInfo);
+                break;
+            case ZEROFILL:
+                statement = exprZerofill(exprInfo);
+                break;
+            case ZONE:
+                statement = exprZone(exprInfo);
                 break;
             case UPDATE:
                 statement = exprUpdate(exprInfo);
@@ -621,6 +1054,36 @@ public abstract class SqlExpr {
             case TO_TIMESTAMP:
                 statement = exprToTimeStamp(exprInfo);
                 break;
+            case JSON_EXTRACT:
+                statement = exprJsonExtract(exprInfo);
+                break;
+            case JSON_UNQUOTE:
+                statement = exprJsonUnquote(exprInfo);
+                break;
+            case JSON_OBJECT:
+                statement = exprJsonObject(exprInfo);
+                break;
+            case JSON_ARRAY:
+                statement = exprJsonArray(exprInfo);
+                break;
+            case JSON_ARRAYAGG:
+                statement = exprJsonArrayAgg(exprInfo);
+                break;
+            case JSON_VALUE:
+                statement = exprJsonValue(exprInfo);
+                break;
+            case JSON_TABLE:
+                statement = exprJsonTable(exprInfo);
+                break;
+            case MATCH:
+                statement = exprMatch(exprInfo);
+                break;
+            case WINDOW:
+                statement = exprWindow(exprInfo);
+                break;
+            case USING:
+                statement = exprUsing(exprInfo);
+                break;
             case ACC:
                 statement = exprAcc(exprInfo);
                 break;
@@ -640,6 +1103,14 @@ public abstract class SqlExpr {
     }
 
     protected Statement exprUnion(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprIntersect(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprExcept(ExprInfo exprInfo) throws AntlrException {
         return exprKeyWord(exprInfo);
     }
 
@@ -719,6 +1190,454 @@ public abstract class SqlExpr {
         return exprKeyWord(exprInfo);
     }
 
+    protected Statement exprCreate(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprAlter(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprDrop(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprRename(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprLoad(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprTable(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprOutfile(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprDumpfile(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprInfile(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprLowPriority(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprHighPriority(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprDelayed(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprQuick(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprDistinctRow(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprRecursive(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprStraightJoin(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprAny(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprSome(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprCurrent(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprRow(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprRows(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprRange(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprGroups(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprUnbounded(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprPreceding(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprFollowing(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprShare(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprSkip(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprLocked(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprOf(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprReturning(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprEmpty(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprDefault(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprCharacter(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprLines(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprTerminated(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprStarting(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprOptionally(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprEnclosed(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprEscaped(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprDuplicate(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprMode(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprBoolean(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprLanguage(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprQuery(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprExpansion(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprBoth(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprLeading(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprTrailing(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprPosition(ExprInfo exprInfo) throws AntlrException {
+        return exprFunction(exprInfo);
+    }
+
+    protected Statement exprAction(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprAfter(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprAlgorithm(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprAlways(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprAutoIncrement(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprCascade(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprCascaded(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprChange(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprCharset(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprCheck(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprColumn(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprColumns(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprComment(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprConstraint(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprDatabase(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprDefiner(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprEncryption(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprEnforced(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprEngine(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprEngineAttribute(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprFirst(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprForeign(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprFullText(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprGenerated(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprHash(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprIndex(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprInvisible(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprKey(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprKeyBlockSize(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprLess(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprLinear(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprList(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprLocal(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprMaxValue(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprModify(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprNo(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprOption(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprParser(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprPartitions(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprPrecision(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprPrimary(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprReferences(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprReorganize(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprRestrict(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprRowFormat(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprSchema(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprSecondaryEngineAttribute(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprSecurity(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprSpatial(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprSql(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprStored(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprTemporary(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprThan(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprTo(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprUnique(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprVarying(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprView(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprVirtual(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprVisible(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprWithout(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprZerofill(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprZone(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
     protected Statement exprValues(ExprInfo exprInfo) throws AntlrException {
         return exprKeyWord(exprInfo);
     }
@@ -765,6 +1684,22 @@ public abstract class SqlExpr {
 
     protected Statement exprLike(ExprInfo exprInfo) throws AntlrException {
         return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprSounds(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprMember(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprEscape(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprRegExp(ExprInfo exprInfo) throws AntlrException {
+        return exprOper(exprInfo);
     }
 
     protected Statement exprAcc(ExprInfo exprInfo) throws AntlrException {
@@ -1051,6 +1986,18 @@ public abstract class SqlExpr {
         return exprFunction(exprInfo);
     }
 
+    protected Statement exprDiv(ExprInfo exprInfo) throws AntlrException {
+        return exprOper(exprInfo);
+    }
+
+    protected Statement exprJsonArrow(ExprInfo exprInfo) throws AntlrException {
+        return exprOper(exprInfo);
+    }
+
+    protected Statement exprJsonUnquoteArrow(ExprInfo exprInfo) throws AntlrException {
+        return exprOper(exprInfo);
+    }
+
     protected Statement exprMin(ExprInfo exprInfo) throws AntlrException {
         return exprFunction(exprInfo);
     }
@@ -1203,6 +2150,10 @@ public abstract class SqlExpr {
         return exprKeyWord(exprInfo);
     }
 
+    protected Statement exprNatural(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
     protected Statement exprCross(ExprInfo exprInfo) throws AntlrException {
         return exprKeyWord(exprInfo);
     }
@@ -1264,7 +2215,15 @@ public abstract class SqlExpr {
         return exprOper(exprInfo);
     }
 
+    protected Statement exprNullSafeEq(ExprInfo exprInfo) throws AntlrException {
+        return exprOper(exprInfo);
+    }
+
     protected Statement exprOr(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprXor(ExprInfo exprInfo) throws AntlrException {
         return exprKeyWord(exprInfo);
     }
 
@@ -1468,6 +2427,72 @@ public abstract class SqlExpr {
         return exprFunction(exprInfo);
     }
 
+    protected Statement exprData(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprConcurrent(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprFields(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprNested(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprPath(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprError(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprValue(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprRollup(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprJson(ExprInfo exprInfo) throws AntlrException {
+        return exprFunction(exprInfo);
+    }
+
+    protected Statement exprSqlSmallResult(ExprInfo exprInfo)
+            throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprSqlBigResult(ExprInfo exprInfo)
+            throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprSqlBufferResult(ExprInfo exprInfo)
+            throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprSqlNoCache(ExprInfo exprInfo)
+            throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprSqlCache(ExprInfo exprInfo)
+            throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprSqlCalcFoundRows(ExprInfo exprInfo)
+            throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
     protected Statement exprToNumber(ExprInfo exprInfo) throws AntlrException {
         return exprFunction(exprInfo);
     }
@@ -1478,6 +2503,66 @@ public abstract class SqlExpr {
 
     protected Statement exprToTimeStamp(ExprInfo exprInfo) throws AntlrException {
         return exprFunction(exprInfo);
+    }
+
+    protected Statement exprJsonExtract(ExprInfo exprInfo) throws AntlrException {
+        return exprFunction(exprInfo);
+    }
+
+    protected Statement exprJsonUnquote(ExprInfo exprInfo) throws AntlrException {
+        return exprFunction(exprInfo);
+    }
+
+    protected Statement exprJsonObject(ExprInfo exprInfo) throws AntlrException {
+        return exprFunction(exprInfo);
+    }
+
+    protected Statement exprJsonArray(ExprInfo exprInfo) throws AntlrException {
+        return exprFunction(exprInfo);
+    }
+
+    protected Statement exprJsonArrayAgg(ExprInfo exprInfo) throws AntlrException {
+        return exprFunction(exprInfo);
+    }
+
+    protected Statement exprJsonValue(ExprInfo exprInfo) throws AntlrException {
+        return exprFunction(exprInfo);
+    }
+
+    protected Statement exprJsonTable(ExprInfo exprInfo) throws AntlrException {
+        return exprFunction(exprInfo);
+    }
+
+    protected Statement exprMatch(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprBinary(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprCollate(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprLateral(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprLiteral(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprLock(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprWindow(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
+    }
+
+    protected Statement exprUsing(ExprInfo exprInfo) throws AntlrException {
+        return exprKeyWord(exprInfo);
     }
 
     protected abstract Statement nil();

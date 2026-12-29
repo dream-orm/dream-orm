@@ -6,6 +6,9 @@ import com.dream.util.reflection.factory.TreeMapObjectFactory;
 
 import java.util.TreeMap;
 
+/**
+ * {@link TreeMap} 对象工厂选择器。
+ */
 public class TreeMapObjectFactoryWrapper implements ObjectFactoryWrapper {
 
     @Override

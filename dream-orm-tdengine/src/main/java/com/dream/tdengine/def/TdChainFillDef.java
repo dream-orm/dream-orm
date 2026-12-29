@@ -13,6 +13,10 @@ import com.dream.tdengine.statement.TdWindowStatement;
 
 import java.util.Arrays;
 
+/**
+ * TDengine 时序窗口的 FILL 子句阶段。
+ * 在 INTERVAL/SLIDING 窗口上选择 NONE、VALUE、PREV、NULL、LINEAR、NEXT 等缺省值填充策略。
+ */
 public class TdChainFillDef extends TdChainOrderByDef {
     public TdChainFillDef(QueryStatement queryStatement, FlexQueryFactory flexQueryFactory, FlexMapper flexMapper) {
         super(queryStatement, flexQueryFactory, flexMapper);

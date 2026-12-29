@@ -6,6 +6,10 @@ import com.dream.system.typehandler.util.TypeUtil;
 
 import java.sql.Types;
 
+/**
+ * {@code String[]} 类型转换器注册包装。
+ * 将字符串数组映射到字符和大文本 JDBC 类型，并返回 {@link StringArrayTypeHandler}。
+ */
 public class StringArrayTypeHandlerWrapper implements TypeHandlerWrapper {
     @Override
     public TypeHandler<String[]> getTypeHandler() {

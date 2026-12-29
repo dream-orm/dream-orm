@@ -12,6 +12,11 @@ import com.dream.util.common.ObjectUtil;
 
 import java.util.List;
 
+/**
+ * 分页查询 AST 处理器。
+ * 为原始查询追加方言分页子句，并生成忽略排序的 COUNT 查询及总数回填动作；
+ * 集合运算或已有 LIMIT 的查询会先包成子查询，确保分页和统计语义正确。
+ */
 public class PageHandler extends AbstractHandler {
     private final MethodInfo methodInfo;
     private final Invoker invoker;

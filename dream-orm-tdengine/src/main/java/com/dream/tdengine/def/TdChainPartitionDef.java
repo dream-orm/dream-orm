@@ -12,6 +12,10 @@ import com.dream.tdengine.statement.TdQueryStatement;
 
 import java.util.Arrays;
 
+/**
+ * TDengine 查询的 PARTITION BY 分组分区阶段。
+ * 将分区列写入 {@link TdQueryStatement}，并继续进入时序窗口或常规查询子句链。
+ */
 public class TdChainPartitionDef extends TdChainIntervalDef {
     public TdChainPartitionDef(QueryStatement queryStatement, FlexQueryFactory flexQueryFactory, FlexMapper flexMapper) {
         super(queryStatement, flexQueryFactory, flexMapper);

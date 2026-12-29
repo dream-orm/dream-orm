@@ -32,8 +32,8 @@ if (ObjectUtil.isNull(column)) {
 
 `columnInfoMap` 同时以**属性名**和**列名**为 key 存同一列，所以按任一名称都能查到。
 
-::: warning 与旧文档不同
-早期资料写「表类里字段名与列名不同才需要 `@Column`，否则自动推导」——按 1.4.3 源码，**`@Column` 注解本身是必需的**，可省略的只是它的 `value`。
+::: warning 注解要求
+表类字段必须标注 `@Column`，可省略的只是它的 `value`。未标注 `@Column` 的字段不会注册为数据库列。
 :::
 
 ## 视图类 / 条件对象：按名字匹配
@@ -52,7 +52,8 @@ if (ObjectUtil.isNull(column)) {
 | `@Value` | **是**（作为常量/SQL 表达式列） | 编译 SQL 时 |
 | `@Fetch` | 否 | 结果集映射时逐行执行 |
 
-::: info 旧文档写「`@Value` / `@Fetch` 都不参与 `@*` 推导」，前半句与源码不符。`@Value("123")` 会真实出现在 select 列表里。
+::: info
+`@Value("123")` 会作为常量或 SQL 表达式列出现在 `@*` 推导出的 select 列表中；`@Fetch` 字段不参与列推导。
 :::
 
 ## 可以放心放业务字段
@@ -75,18 +76,6 @@ public class AccountListVo {
 private Integer delFlag;
 ```
 
-## 已删除的注解
-
-| 旧写法 | 现状 |
-| --- | --- |
-| `@Ignore` | v1.4.0 已删除，源码中不存在 |
-| `@EasyFetch` | v1.4.0 已删除 |
-| `@FlexAPT` | 正确名称是 `@EnableFlexAPT` |
-| `FlexChainMapper` | v1.4.0 已删除（flexchain） |
-| `selectTree` / tree 查询 | v1.4.2 已删除 |
-
-现在「忽略字段」靠的是：表类只注册带 `@Column` 的字段 + `static`/`final` 自动跳过 + 属性名匹配不上即忽略。
-
 ## 常见报错
 
 | 现象 | 原因 |
@@ -95,6 +84,134 @@ private Integer delFlag;
 | 「属性 xxx，没有 setter 方法」 | 结果映射时列在目标类型上找不到对应 setter（JDBC 场景按列名与驼峰匹配） |
 | `@*` 报「参数值 xx 未出现在操作表语句」 | `@*(表名)` 写的表没有出现在同一条 SQL 的 `from` / `join` 中 |
 | 某个视图字段查不出值 | 属性名与表列名对不上，用 `@Column` 显式指定列名或改属性名 |
+
+## 端到端映射示例
+
+### 表类
+
+```java
+@Table("account")
+public class Account {
+    @Id
+    @Column("id")
+    private Long id;
+
+    @Column("display_name")
+    private String displayName;
+
+    @Column("created_at")
+    private LocalDateTime createdAt;
+}
+```
+
+`TableInfo` 可以使用以下两种键找到同一列：
+
+```text
+displayName -> ColumnInfo(column = "display_name")
+display_name -> ColumnInfo(column = "display_name", name = "displayName")
+```
+
+### 结果视图
+
+```java
+@View(Account.class)
+public class AccountView {
+    private Long id;
+    private String displayName;
+
+    @Value("date_format(created_at,'%Y-%m-%d')")
+    private String createdDate;
+
+    private String selected;
+}
+```
+
+`@*()` 推导：
+
+```sql
+SELECT
+  `account`.`id` AS `id`,
+  `account`.`display_name` AS `displayName`,
+  date_format(created_at,'%Y-%m-%d') AS `createdDate`
+FROM `account`
+```
+
+`selected` 不在表中，不进入 SQL。
+
+### 条件对象
+
+```java
+public class AccountCondition {
+    @Conditional(EqCondition.class)
+    private String displayName;
+
+    @Conditional(GeqCondition.class)
+    private LocalDateTime createdAt;
+}
+```
+
+条件对象按属性名 `displayName` 查 `TableInfo`，最终使用真实列 `display_name`：
+
+```sql
+WHERE `display_name`=? AND `created_at`>=?
+```
+
+## 不同入口的映射差异
+
+### Mapper + `@*`
+
+`@*()` 使用返回类型字段和 `TableInfo` 推导列，并读取 `@Value`：
+
+```sql
+select @*() from account where id=@arg(id)
+```
+
+### TemplateMapper
+
+结果类型字段通过 `TableInfo` 映射：
+
+- 普通字段查列；
+- `@Value` 参与投影；
+- `@Fetch` 在结果映射阶段执行。
+
+### FlexMapper
+
+Flex 显式指定投影，不自动读取 `@View`：
+
+```java
+select(account.id, account.display_name.as("displayName"))
+```
+
+结果仍按数据库返回列标签映射到 Java 属性。
+
+### JdbcMapper
+
+原始 SQL 结果由 `BeanPropertyRowMapping` 映射：
+
+1. 结果表名能查 `TableInfo` 时，按表元数据找属性名；
+2. 查不到表元数据时，按列标签找 setter；
+3. 仍未找到时，把下划线列标签转成驼峰名再找 setter。
+
+自定义 SQL 可以通过别名保证映射：
+
+```sql
+select display_name as displayName from account
+```
+
+## 属性名、列名与别名
+
+```text
+Java 属性名        displayName
+@Column 列名       display_name
+SQL AS 别名        displayName
+DBMS 原始列标签    display_name
+```
+
+推荐保持：
+
+- 数据库使用 snake_case；
+- Java 属性使用 camelCase；
+- Flex/JDBC 手写投影时，用 `as` 让别名与 Java 属性一致。
 
 ## 相关
 

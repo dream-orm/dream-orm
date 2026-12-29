@@ -4,7 +4,7 @@ description: "dream.* 全部 9 个配置项的类型、默认值、读取方式�
 
 # 配置项总表
 
-配置绑定类是 `com.dream.boot.autoconfigure.DreamProperties`（空壳，标注 `@ConfigurationProperties(prefix = "dream")`），字段全部继承自 `com.dream.drive.config.DreamProperties`，Spring Boot 与 Solon 共用。
+Spring Boot 配置绑定类是 `com.dream.boot.autoconfigure.DreamProperties`，标注 `@ConfigurationProperties(prefix = "dream")`，通过继承复用 `com.dream.drive.config.DreamProperties` 的公共字段，Spring Boot 与 Solon 使用同一套配置模型。
 
 ## 全部配置项
 
@@ -22,11 +22,9 @@ description: "dream.* 全部 9 个配置项的类型、默认值、读取方式�
 
 ::: warning 三个容易忽略的细节
 1. **所有字段默认值都是 `null`**，「默认方言 ToMySQL」「默认自增主键」等行为来自自动装配的 if/else 分支，不是字段默认值。
-2. `tablePackages` / `mapperPackages` **没有 getter/setter**，由 `com.dream.boot.bean.ConfigurationBean` 通过 `Environment.getProperty("dream.tablePackages[0]")` 之类的索引读取；Solon 侧用 `context.cfg().getList(...)`。YAML 写列表即可。
+2. `tablePackages` / `mapperPackages` 由 `com.dream.boot.bean.ConfigurationBean` 通过 `Environment.getProperty("dream.tablePackages[0]")` 这样的索引形式读取；Solon 侧通过 `context.cfg().getList(...)` 读取。YAML 按列表配置即可。
 3. `interceptors` 对应的 Java 字段名是 `Interceptors`（首字母大写），配置 key 由 setter `setInterceptors` 决定为 `dream.interceptors`。
 :::
-
-仓库中**没有** `additional-spring-configuration-metadata.json`，因此 IDE 不会给出这些配置项的提示与描述。
 
 ## `interceptors` 与 `injects` 的区别
 

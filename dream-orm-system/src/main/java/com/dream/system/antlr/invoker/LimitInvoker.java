@@ -14,6 +14,10 @@ import com.dream.system.config.MethodInfo;
 
 import java.util.List;
 
+/**
+ * {@code @limit} 内联分页 Invoker。
+ * 参数顺序为 {@code (sql, startRow, pageSize)}，通过 PageHandler 改写查询并生成总数统计。
+ */
 public class LimitInvoker extends AbstractInvoker {
     public static final String FUNCTION = "limit";
     PageHandler pageHandler;

@@ -15,6 +15,10 @@ import com.dream.system.table.factory.TableFactory;
 import com.dream.system.transaction.factory.TransactionFactory;
 import com.dream.system.typehandler.factory.TypeHandlerFactory;
 
+/**
+ * dream-orm 运行时总配置。
+ * 集中持有映射、表元数据、方言、插件、缓存、事务、数据源和执行器等工厂，供 Session 共享。
+ */
 public class Configuration {
     private MapperFactory mapperFactory;
     private TableFactory tableFactory;

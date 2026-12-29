@@ -6,6 +6,8 @@ description: "VersionInject 与 VersionHandler 的 ObjectWrapper 参数签名、
 
 `VersionInject` 在更新时自动追加 `version = 当前值` 条件，并写入新版本值；版本不匹配则更新 0 行。
 
+多表 UPDATE 中版本条件和新版本赋值都会使用主表别名限定；JOIN 表存在同名列时不会被误认为主版本列。
+
 ## Handler 接口
 
 `com.dream.mate.version.inject.VersionHandler`：
@@ -31,6 +33,8 @@ public interface VersionHandler {
 | `getVersionColumn()` | 版本列名，**无参数** |
 
 `ObjectWrapper` 的全名是 `com.dream.util.common.ObjectWrapper`，用于读取入参对象的字段值。
+
+`getCurVersion` 或 `getNextVersion` 返回 `null` 时会输出 SQL `NULL`，不会生成字符串 `null`。
 
 ## 启用
 

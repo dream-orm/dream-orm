@@ -2,6 +2,10 @@ package com.dream.tdengine.statement;
 
 import com.dream.antlr.smt.QueryStatement;
 
+/**
+ * TDengine 查询 AST 扩展。
+ * 在通用 SELECT 结构上保存 PARTITION BY、窗口表达式和 SLIMIT/SOFFSET，并随查询节点一起克隆。
+ */
 public class TdQueryStatement extends QueryStatement {
 
     private TdPartitionStatement partitionBy;

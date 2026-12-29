@@ -9,6 +9,10 @@ dream-orm 的治理能力全部实现 `com.dream.system.inject.Inject` 接口：
 ```java
 public interface Inject {
     void inject(MethodInfo methodInfo);
+
+    default int order() {
+        return 70;
+    }
 }
 ```
 
@@ -25,11 +29,7 @@ public interface Inject {
 | `DynamicInject` | 动态表名 | [动态表名](/plugin/dynamic) |
 | `TransformInject` | 关键字转义 | [关键字转义](/plugin/transform) |
 
-此外字段拦截（脱敏、加密、一对一）走 `@Processor` + `ActionProcessor`，见 [字段拦截](/plugin/processor)；分片路由走 `ShardListener`，见 [多数据源与分片](/plugin/datasource)。
-
-::: info
-源码里**没有** `ShardInject`，也没有 `@IgnoreTenant` 注解。跳过租户需要覆写 `TenantHandler.isTenant(...)`。
-:::
+此外字段拦截（脱敏、加密、一对一）走 `@Processor` + `ActionProcessor`，见 [字段拦截](/plugin/processor)；分片路由走 `ShardListener`，见 [多数据源与分片](/plugin/datasource)；按表或方法跳过租户时，覆写 `TenantHandler.isTenant(...)`。
 
 ## 三种启用方式
 
@@ -71,21 +71,31 @@ public InjectFactory injectFactory() {
 
 `InjectFactory` 只有两个方法：`void addInjects(Inject... injects)` 与 `void inject(MethodInfo)`。
 
-::: danger 旧文档里的方法名是错的
-部分旧页面写 `injectFactory.injects(...)` —— 源码中**没有**这个方法，正确名称是 `addInjects(Inject...)`。
-:::
-
 注册自定义 `DialectFactory` / `InjectFactory` / `CacheFactory` 等工厂 Bean 时，自动装配的同名 Bean 会因 `@ConditionalOnMissingBean` 被跳过，因此「方式三」会接管整条注入链，建议用 `DefaultInjectFactory` 作为基类。
 
 ## 注入链顺序
 
-`DefaultInjectFactory` 构造时按固定顺序注册四个系统注入器：
+`DefaultInjectFactory` 按 `Inject.order()` 排序执行，相同顺序保持注册顺序：
 
 ```text
-ActionInject → AnnotationInject → PageInject(true) → ScanInject
+ActionInject(0)
+→ AnnotationInject(10)
+→ TenantInject(20)
+→ PermissionInject(30)
+→ VersionInject(40)
+→ LogicInject(50)
+→ TransformInject(60)
+→ 自定义 Inject(默认 70)
+→ DynamicInject(100)
+→ PageInject(1000)
+→ ScanInject(1100)
 ```
 
-`addInjects()` 加入自定义插件后，会把 `PageInject` 与 `ScanInject` **移到末尾**，保证分页与表扫描看到的是插件改写后的完整语句。
+这样可以保证租户、权限、乐观锁和逻辑删除先识别原始逻辑表，动态表名再负责替换，分页与表扫描最后看到完整的改写结果。
+
+::: warning 无 ON 的连接与治理插件
+`NATURAL JOIN` 和 `JOIN ... USING(...)` 没有独立的 `ON` 节点。若右表触发租户、数据权限或逻辑删除条件注入，框架会明确拒绝，而不是生成同时包含 `USING` 和 `ON` 的非法 SQL；需要治理右表时请改用 `JOIN ... ON ...`。
+:::
 
 ## 不使用容器
 

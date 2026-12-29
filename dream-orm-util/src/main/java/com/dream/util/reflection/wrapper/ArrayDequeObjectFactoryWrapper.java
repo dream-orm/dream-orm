@@ -6,6 +6,9 @@ import com.dream.util.reflection.factory.ObjectFactory;
 
 import java.util.ArrayDeque;
 
+/**
+ * {@link ArrayDeque} 对象工厂选择器。
+ */
 public class ArrayDequeObjectFactoryWrapper implements ObjectFactoryWrapper {
     @Override
     public ObjectFactory newObjectFactory(Object target) {

@@ -12,6 +12,10 @@ import java.util.Enumeration;
 import java.util.List;
 import java.util.jar.JarEntry;
 
+/**
+ * 基于线程上下文的类路径资源加载器。
+ * 支持读取单个资源，以及从目录或 JAR 中递归扫描指定包下的 Class，供扫描式注解注入和 Mapper 发现使用。
+ */
 public class DefaultResourceLoader implements ResourceLoader {
 
 

@@ -5,6 +5,9 @@ import com.dream.antlr.smt.ListColumnStatement;
 import com.dream.antlr.smt.Statement;
 import com.dream.antlr.smt.SymbolStatement;
 
+/**
+ * Flex CASE 表达式结果的列定义，用于组装 CASE WHEN 分支的返回列。
+ */
 public class CaseColumnDef extends ColumnDef {
     public CaseColumnDef(Statement statement) {
         super(statement);

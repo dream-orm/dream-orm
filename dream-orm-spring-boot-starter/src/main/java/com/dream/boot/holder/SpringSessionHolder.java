@@ -8,6 +8,11 @@ import org.springframework.transaction.support.ResourceHolderSupport;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
+/**
+ * Spring 事务感知的 Session 持有器。
+ * 在 Spring 事务同步上下文中绑定当前会话，并按 DataSource 同步顺序注册提交、挂起、恢复和关闭回调，
+ * 让 ORM 会话生命周期与 Spring 事务管理器保持一致。
+ */
 public class SpringSessionHolder implements SessionHolder {
     private SessionFactory sessionFactory;
 
@@ -64,6 +69,9 @@ public class SpringSessionHolder implements SessionHolder {
         return session;
     }
 
+    /**
+     * 将 Dream Session 绑定到 Spring 事务同步事件的回调。
+     */
     static class SessionSynchronization implements TransactionSynchronization {
         private final SessionHolderSupport holder;
         private final SessionHolder sessionHolder;
@@ -120,6 +128,9 @@ public class SpringSessionHolder implements SessionHolder {
         }
     }
 
+    /**
+     * Spring 资源持有层使用的会话包装。
+     */
     static class SessionHolderSupport extends ResourceHolderSupport {
 
         private final Session session;

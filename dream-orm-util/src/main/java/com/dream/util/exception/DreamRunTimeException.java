@@ -1,5 +1,9 @@
 package com.dream.util.exception;
 
+/**
+ * Dream ORM 运行时异常。
+ * 通常用于不可恢复的配置错误、反射失败和运行时状态错误，并复用受检异常的根因诊断格式。
+ */
 public class DreamRunTimeException extends RuntimeException {
     public DreamRunTimeException(String msg) {
         super(msg);

@@ -5,12 +5,13 @@ import com.dream.antlr.config.ExprType;
 import com.dream.antlr.exception.AntlrException;
 import com.dream.antlr.factory.MyFunctionFactory;
 import com.dream.antlr.read.ExprReader;
-import com.dream.antlr.smt.ReplaceIntoStatement;
-import com.dream.antlr.smt.Statement;
-import com.dream.antlr.smt.SymbolStatement;
+import com.dream.antlr.smt.*;
+
+import java.util.Locale;
 
 /**
- * replace into语法解析器
+ * REPLACE INTO 语句解析器。
+ * 支持 MySQL REPLACE 的修饰符、分区、VALUES/VALUE、SET 和 SELECT 写入形式。
  */
 public class ReplaceIntoExpr extends HelperExpr {
     private final ReplaceIntoStatement replaceIntoStatement = new ReplaceIntoStatement();
@@ -27,7 +28,21 @@ public class ReplaceIntoExpr extends HelperExpr {
     @Override
     protected Statement exprReplace(ExprInfo exprInfo) throws AntlrException {
         push();
-        setExprTypes(ExprType.INTO);
+        ExprInfo current = exprReader.getLastInfo();
+        if (current != null && current.getExprType() == ExprType.HINT) {
+            replaceIntoStatement.setHint(new HintStatement(current.getInfo()));
+            push();
+            current = exprReader.getLastInfo();
+        }
+        if (current != null
+                && (current.getExprType() == ExprType.LOW_PRIORITY
+                || current.getExprType() == ExprType.DELAYED)) {
+            replaceIntoStatement.setPriority(
+                    current.getInfo().toUpperCase(Locale.ROOT)
+            );
+            push();
+        }
+        setExprTypes(ExprType.INTO, ExprType.MY_FUNCTION, ExprType.HELP);
         return expr();
     }
 
@@ -43,7 +58,12 @@ public class ReplaceIntoExpr extends HelperExpr {
         BraceExpr braceExpr = new BraceExpr(exprReader, myFunctionFactory);
         Statement statement = braceExpr.expr();
         replaceIntoStatement.setColumns(statement);
-        setExprTypes(ExprType.VALUES, ExprType.SELECT);
+        setExprTypes(
+                ExprType.VALUES,
+                ExprType.VALUE,
+                ExprType.SELECT,
+                ExprType.SET
+        );
         return expr();
     }
 
@@ -65,6 +85,51 @@ public class ReplaceIntoExpr extends HelperExpr {
     }
 
     @Override
+    protected Statement exprValue(ExprInfo exprInfo) throws AntlrException {
+        parseValueList();
+        setExprTypes(ExprType.NIL);
+        return expr();
+    }
+
+    @Override
+    protected Statement exprSet(ExprInfo exprInfo) throws AntlrException {
+        push();
+        ListColumnStatement assignments = (ListColumnStatement) new ListColumnExpr(
+                exprReader,
+                new ExprInfo(ExprType.COMMA, ","),
+                myFunctionFactory
+        ).expr();
+        if (assignments.getColumnList().length == 0) {
+            throw syntaxError(
+                    "REPLACE SET之后需要赋值",
+                    exprReader.getLastInfo()
+            );
+        }
+        replaceIntoStatement.setSetStatement(assignments);
+        setExprTypes(ExprType.NIL);
+        return expr();
+    }
+
+    @Override
+    protected Statement exprPartition(ExprInfo exprInfo) throws AntlrException {
+        push();
+        TablePartitionStatement partition = new TablePartitionStatement();
+        partition.setTable(replaceIntoStatement.getTable());
+        partition.setPartitions(
+                new BraceExpr(exprReader, myFunctionFactory).expr()
+        );
+        replaceIntoStatement.setTable(partition);
+        setExprTypes(
+                ExprType.LBRACE,
+                ExprType.VALUES,
+                ExprType.VALUE,
+                ExprType.SELECT,
+                ExprType.SET
+        );
+        return expr();
+    }
+
+    @Override
     public Statement nil() {
         return replaceIntoStatement;
     }
@@ -72,7 +137,14 @@ public class ReplaceIntoExpr extends HelperExpr {
     @Override
     protected Statement exprHelp(Statement statement) throws AntlrException {
         replaceIntoStatement.setTable(statement);
-        setExprTypes(ExprType.LBRACE, ExprType.VALUES, ExprType.SELECT);
+        setExprTypes(
+                ExprType.LBRACE,
+                ExprType.PARTITION,
+                ExprType.VALUES,
+                ExprType.VALUE,
+                ExprType.SELECT,
+                ExprType.SET
+        );
         return expr();
     }
 
@@ -80,7 +152,36 @@ public class ReplaceIntoExpr extends HelperExpr {
     protected Statement exprMyFunction(ExprInfo exprInfo) throws AntlrException {
         push();
         replaceIntoStatement.setTable(new SymbolStatement.LetterStatement(exprInfo.getInfo()));
-        setExprTypes(ExprType.LBRACE);
+        setExprTypes(
+                ExprType.LBRACE,
+                ExprType.PARTITION,
+                ExprType.VALUES,
+                ExprType.VALUE,
+                ExprType.SELECT,
+                ExprType.SET
+        );
         return expr();
+    }
+
+    private void parseValueList() throws AntlrException {
+        InsertExpr.ValuesExpr valuesExpr =
+                new InsertExpr.ValuesExpr(
+                        exprReader,
+                        myFunctionFactory
+                );
+        replaceIntoStatement.setValues(valuesExpr.expr());
+    }
+
+    private AntlrException syntaxError(String message, ExprInfo exprInfo) {
+        int position = exprInfo == null ? -1 : exprInfo.getStart();
+        return new AntlrException(
+                AntlrException.format(
+                        "SQL语法错误：" + message,
+                        exprReader.getSource(),
+                        position
+                ),
+                exprReader.getSource(),
+                position
+        );
     }
 }

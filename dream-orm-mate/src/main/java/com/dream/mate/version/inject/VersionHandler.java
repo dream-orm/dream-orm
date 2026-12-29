@@ -5,6 +5,10 @@ import com.dream.system.table.ColumnInfo;
 import com.dream.system.table.TableInfo;
 import com.dream.util.common.ObjectWrapper;
 
+/**
+ * 乐观锁策略回调。
+ * 通过版本列是否存在决定是否启用，并负责从当前参数对象读取旧版本和计算更新后的新版本。
+ */
 public interface VersionHandler {
 
     /**

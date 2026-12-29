@@ -13,6 +13,10 @@ import com.dream.system.config.MethodInfo;
 
 import java.util.List;
 
+/**
+ * 乐观锁总控 Invoker。
+ * 注册版本更新处理器，在 UPDATE 编译时追加版本条件并写入下一版本值。
+ */
 public class VersionInvoker extends AbstractInvoker {
     public static final String FUNCTION = "dream_mate_version";
     private VersionHandler versionHandler;

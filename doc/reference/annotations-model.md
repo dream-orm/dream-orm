@@ -43,7 +43,7 @@ private Integer createTime;   // create_time
 
 ::: warning
 - 表类字段**必须**标注 `@Column` 才会被注册为表字段（`DefaultTableFactory` 遇到无注解字段直接返回 `null`）。
-- `@Column` **没有** `typeHandler` 属性，类型处理器由 `TypeHandlerFactory` 按字段类型选择。
+- `@Column` 用于声明列名和 JDBC 类型；字段值转换由 `TypeHandlerFactory` 按 Java 类型与 JDBC 类型选择，内置映射与自定义方式见[类型处理器](/reference/type-handler)。
 :::
 
 ## @Value
@@ -72,7 +72,7 @@ public class AccountWithDeptView {
     private Integer id;
     private Integer deptId;
 
-    @Fetch("select name from dept where id=@?(deptId)")
+    @Fetch("select name from dept where id=@arg(deptId)")
     private String deptName;
 }
 ```
@@ -81,21 +81,17 @@ public class AccountWithDeptView {
 
 | 属性 | 默认 | 说明 |
 | --- | --- | --- |
-| `value` | 必填 | 子查询 SQL，内部可用 `@?(当前对象字段)` |
+| `value` | 必填 | 子查询 SQL，内部可用 `@arg(当前对象字段)` |
 | `reuse` | `true` | 复用首次编译的 `MethodInfo`，提升性能 |
 
-含 `@not` / `@non` / `@between` / `@foreach` 等动态条件时必须 `reuse = false`：
+含 `@rm_empty` / `@rm_null` / `@between` / `@foreach` 等动态条件时必须 `reuse = false`：
 
 ```java
-@Fetch(value = "select name from dept where @not(id=@?(deptId))", reuse = false)
+@Fetch(value = "select name from dept where @rm_empty(id=@arg(deptId))", reuse = false)
 private String deptName;
 ```
 
 详见 [字段拦截](/plugin/processor) 与 [字段映射规则](/core/mapping)。
-
-## 已删除的注解
-
-`@Ignore`、`@EasyFetch` 在 v1.4.0 已删除；「忽略字段」改由属性名匹配规则与 `static`/`final` 过滤实现。
 
 ## 相关
 

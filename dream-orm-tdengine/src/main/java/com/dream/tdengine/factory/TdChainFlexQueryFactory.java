@@ -5,6 +5,11 @@ import com.dream.flex.factory.FlexQueryFactory;
 import com.dream.flex.mapper.FlexMapper;
 import com.dream.tdengine.def.*;
 
+/**
+ * TDengine 链式查询工厂。
+ * 按 SELECT、FROM、WHERE、分组、窗口、排序、限制和集合运算阶段创建 TDengine 查询节点，
+ * 使每个节点都可通过同一 {@link FlexMapper} 执行查询。
+ */
 public class TdChainFlexQueryFactory implements FlexQueryFactory<TdChainSelectDef, TdChainFromDef, TdChainWhereDef, TdChainGroupByDef, TdChainHavingDef, TdChainOrderByDef, TdChainLimitDef, TdChainUnionDef, TdChainForUpdateDef, TdChainQueryDef> {
     private FlexMapper flexMapper;
 

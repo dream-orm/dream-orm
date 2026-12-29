@@ -10,6 +10,10 @@ import com.dream.util.common.ObjectWrapper;
 
 import java.util.Map;
 
+/**
+ * 分页总数补查动作。
+ * 在分页查询执行前检查总数属性，缺失或为零时执行 PageHandler 生成的 COUNT 查询并回填参数对象。
+ */
 public class PageAction implements InitAction {
     private MethodInfo methodInfo;
     private String property;

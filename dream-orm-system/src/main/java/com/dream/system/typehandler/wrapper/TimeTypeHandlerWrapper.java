@@ -7,6 +7,10 @@ import com.dream.system.typehandler.util.TypeUtil;
 import java.sql.Time;
 import java.sql.Types;
 
+/**
+ * {@link java.sql.Time} 类型转换器注册包装。
+ * 将 SQL 时间映射到 TIME 及相关 JDBC 类型，并返回 {@link TimeTypeHandler}。
+ */
 public class TimeTypeHandlerWrapper implements TypeHandlerWrapper {
     @Override
     public TypeHandler<Time> getTypeHandler() {

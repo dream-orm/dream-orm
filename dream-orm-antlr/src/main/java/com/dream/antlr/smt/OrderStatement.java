@@ -1,5 +1,9 @@
 package com.dream.antlr.smt;
 
+/**
+ * ORDER BY 子句 AST。
+ * 保存排序项列表，排序项由内部 ASC/DESC 节点明确方向，以便方言进行空值排序、参数占位等转换。
+ */
 public class OrderStatement extends Statement {
     private Statement statement;
 
@@ -23,6 +27,9 @@ public class OrderStatement extends Statement {
         return orderStatement;
     }
 
+    /**
+     * ORDER BY 的升序排序项。
+     */
     public static class AscStatement extends Statement {
         private Statement statement;
 
@@ -51,6 +58,9 @@ public class OrderStatement extends Statement {
         }
     }
 
+    /**
+     * ORDER BY 的降序排序项。
+     */
     public static class DescStatement extends Statement {
         private Statement statement;
 

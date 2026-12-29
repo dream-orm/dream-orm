@@ -114,6 +114,39 @@ class AuditAndDebugListenerTest {
     }
 
     @Test
+    void auditContextIsIsolatedPerMappedStatementEvenWhenMethodInfoIsShared() {
+        RecordingAuditListener listener = new RecordingAuditListener();
+        MethodInfo methodInfo = methodInfo();
+        MappedStatement first = statement(
+                methodInfo,
+                Command.INSERT,
+                params("account.id", 1L, "account.name", "first")
+        );
+        MappedStatement second = statement(
+                methodInfo,
+                Command.INSERT,
+                params("account.id", 2L, "account.name", "second")
+        );
+
+        listener.before(first, session(null));
+        listener.before(second, session(null));
+        listener.afterReturn(1, first, session(null));
+
+        assertEquals(Long.valueOf(1L), listener.primary.get("id"));
+        assertEquals(
+                "first",
+                findColumn(listener.columns, "name").getNewValue()
+        );
+
+        listener.afterReturn(1, second, session(null));
+        assertEquals(Long.valueOf(2L), listener.primary.get("id"));
+        assertEquals(
+                "second",
+                findColumn(listener.columns, "name").getNewValue()
+        );
+    }
+
+    @Test
     void debugListenerPrintsSqlParametersAndTimingForBothOutcomes() {
         CapturingDebugListener listener = new CapturingDebugListener();
         MappedStatement statement = statement(Command.QUERY, params("id", 9));
@@ -124,7 +157,7 @@ class AuditAndDebugListenerTest {
 
         assertEquals(2, listener.infoMessages.size());
         assertTrue(
-                listener.infoMessages.get(0).contains("select @?(id)"),
+                listener.infoMessages.get(0).contains("select @arg(id)"),
                 listener.infoMessages.get(0)
         );
         assertTrue(listener.infoMessages.get(0).contains("[9]"));
@@ -133,20 +166,31 @@ class AuditAndDebugListenerTest {
     }
 
     private MappedStatement statement(Command command, List<MappedParam> params) {
+        return statement(methodInfo(), command, params);
+    }
+
+    private MethodInfo methodInfo() {
         Configuration configuration = new Configuration();
         DefaultTableFactory tableFactory = new DefaultTableFactory();
         tableFactory.addTableInfo(Account.class);
         configuration.setTableFactory(tableFactory);
-        MethodInfo methodInfo = new MethodInfo()
+        return new MethodInfo()
                 .setConfiguration(configuration)
                 .setId("audit-operation")
-                .setSql("select @?(id)");
+                .setSql("select @arg(id)");
+    }
+
+    private MappedStatement statement(
+            MethodInfo methodInfo,
+            Command command,
+            List<MappedParam> params
+    ) {
         return new MappedStatement.Builder()
                 .methodInfo(methodInfo)
                 .command(command)
                 .tableSet(Collections.singleton("account"))
                 .mappedParamList(params)
-                .sql("select @?(id)")
+                .sql("select @arg(id)")
                 .build();
     }
 

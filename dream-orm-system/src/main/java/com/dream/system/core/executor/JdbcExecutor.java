@@ -14,6 +14,10 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.sql.Types;
 
+/**
+ * JDBC 执行器。
+ * 根据 SQL 命令选择查询、更新、自增主键读取或批量执行，并负责语句和结果集关闭。
+ */
 public class JdbcExecutor implements Executor {
     protected Transaction transaction;
     protected StatementHandler statementHandler;
@@ -35,6 +39,11 @@ public class JdbcExecutor implements Executor {
                     return query(statement, mappedStatement, session);
                 case UPDATE:
                 case DELETE:
+                case CREATE:
+                case ALTER:
+                case RENAME:
+                case TRUNCATE:
+                case DROP:
                     return update(statement, mappedStatement, session);
                 case INSERT:
                     return insert(statement, mappedStatement, session);
@@ -66,13 +75,35 @@ public class JdbcExecutor implements Executor {
             try (ResultSet generatedKeys = statement.getGeneratedKeys()) {
                 if (generatedKeys != null && generatedKeys.next()) {
                     for (int i = 0; i < columnNames.length; i++) {
-                        results[i] = columnTypeHandlers[i].getResult(generatedKeys, columnNames[i], Types.NULL);
+                        results[i] = getGeneratedKey(
+                                generatedKeys,
+                                columnTypeHandlers[i],
+                                columnNames[i],
+                                i + 1
+                        );
                     }
                     result = results;
                 }
             }
         }
         return result;
+    }
+
+    protected Object getGeneratedKey(ResultSet generatedKeys,
+                                     TypeHandler typeHandler,
+                                     String columnName,
+                                     int index) throws SQLException {
+        try {
+            return typeHandler.getResult(generatedKeys, columnName, Types.NULL);
+        } catch (SQLException columnError) {
+            // 部分驱动（如 SQLite）只能按序号读取生成键，不能可靠匹配请求列名。
+            try {
+                return typeHandler.getResult(generatedKeys, index, Types.NULL);
+            } catch (SQLException indexError) {
+                indexError.addSuppressed(columnError);
+                throw indexError;
+            }
+        }
     }
 
     protected Object batch(Statement statement, MappedStatement mappedStatement, Session session) throws SQLException {

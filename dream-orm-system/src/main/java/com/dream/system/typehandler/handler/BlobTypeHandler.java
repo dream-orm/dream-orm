@@ -1,8 +1,15 @@
 package com.dream.system.typehandler.handler;
 
 import java.io.ByteArrayInputStream;
-import java.sql.*;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.sql.Types;
 
+/**
+ * byte[] 与二进制列的转换器。
+ * 直接通过 getBytes 读取内容，避免依赖不同驱动返回的 Blob 对象生命周期。
+ */
 public class BlobTypeHandler extends BaseTypeHandler<byte[]> {
 
     @Override
@@ -13,24 +20,17 @@ public class BlobTypeHandler extends BaseTypeHandler<byte[]> {
 
     @Override
     public byte[] getResult(ResultSet rs, int index, int jdbcType) throws SQLException {
-        Blob blob = rs.getBlob(index);
-        if (null != blob) {
-            return blob.getBytes(1, (int) blob.length());
-        }
-        return null;
+        return rs.getBytes(index);
     }
 
     @Override
     public byte[] getResult(ResultSet rs, String column, int jdbcType) throws SQLException {
-        Blob blob = rs.getBlob(column);
-        if (null != blob) {
-            return blob.getBytes(1, (int) blob.length());
-        }
-        return null;
+        return rs.getBytes(column);
     }
 
     @Override
     public int getNullType() {
+        // byte[] 的主映射类型是 BLOB。
         return Types.BLOB;
     }
 }

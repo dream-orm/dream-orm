@@ -33,12 +33,12 @@ create table account
 <dependency>
     <groupId>io.github.dream-orm</groupId>
     <artifactId>dream-orm-spring-boot-starter</artifactId>
-    <version>1.4.3</version>
+    <version>1.5.0</version>
 </dependency>
 ```
 
 ::: tip
-`groupId` 是 `io.github.dream-orm`。旧资料中的 `com.dream-orm` 已废弃。
+`groupId` 使用 `io.github.dream-orm`。
 :::
 
 ## 3. 配置扫描包与 SQL 日志
@@ -126,7 +126,7 @@ public class DemoApplication {
 ```
 
 ::: warning
-`@EnableFlexAPT` 的完整类名是 `com.dream.flex.annotation.EnableFlexAPT`。旧文档里的 `@FlexAPT` 已不存在。
+`@EnableFlexAPT` 的完整类名是 `com.dream.flex.annotation.EnableFlexAPT`。
 :::
 
 ## 6. 写第一种查询
@@ -138,12 +138,12 @@ import com.dream.system.annotation.Sql;
 
 @Mapper
 public interface AccountMapper {
-    @Sql("select @*() from account where id=@?(id)")
+    @Sql("select @*() from account where id=@arg(id)")
     AccountView selectById(@Param("id") Integer id);
 }
 ```
 
-`@*()` 按返回值类型推导查询列，`@?(id)` 生成预编译占位符。更多写法见 [Mapper 接口操作](/usage/mapper) 与 [内置 @函数](/reference/functions)。
+`@*()` 按返回值类型推导查询列，`@arg(id)` 生成预编译占位符。更多写法见 [Mapper 接口操作](/usage/mapper) 与 [内置 @函数](/reference/functions)。
 
 四种入口各来一例：
 
@@ -185,6 +185,9 @@ ID：com.example.demo.mapper.AccountMapper.selectById
 
 ## 下一步
 
+- [账号管理 CRUD 教程](/tutorial/account-crud)：在最小闭环上补齐校验、详情、修改、删除和错误处理
+- [条件查询与分页教程](/tutorial/query-and-page)：完成真实列表页常见的可选条件与稳定分页
+- [多租户与逻辑删除教程](/tutorial/tenant-and-logic-delete)：让同一套业务 SQL 自动接入治理插件
 - [核心概念](/core/table-view)：表类、视图类、字段映射、主键、分页、方言
 - [插件与治理](/plugin/)：多租户、逻辑删除、缓存
 - [最佳实践与常见问题](/question/)：踩坑清单与报错定位

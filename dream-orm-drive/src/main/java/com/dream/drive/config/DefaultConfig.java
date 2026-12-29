@@ -20,6 +20,10 @@ import com.dream.util.resource.ResourceUtil;
 import java.util.List;
 
 
+/**
+ * 默认驱动配置入口。
+ * 将数据源、事务、方言、缓存、插件和执行器等配置写入共享 Configuration。
+ */
 public class DefaultConfig {
     private Configuration configuration = new Configuration();
     private List<String> mapperPackages;

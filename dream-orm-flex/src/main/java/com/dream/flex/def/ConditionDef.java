@@ -5,6 +5,10 @@ import com.dream.antlr.smt.ConditionStatement;
 import com.dream.antlr.smt.OperStatement;
 import com.dream.antlr.smt.Statement;
 
+/**
+ * Flex 布尔条件组合。
+ * 将多个可执行条件以 AND/OR 组合，并暴露为可用于 WHERE、HAVING、JOIN 的 Statement。
+ */
 public class ConditionDef {
     protected ConditionStatement statement;
 

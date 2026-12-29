@@ -5,6 +5,9 @@ import com.dream.antlr.smt.ListColumnStatement;
 import com.dream.antlr.smt.Statement;
 import com.dream.antlr.smt.SymbolStatement;
 
+/**
+ * Flex CASE WHEN 条件分支定义，将条件表达式和返回结果组成一个 WHEN 节点。
+ */
 public class CaseConditionDef extends ColumnDef {
     public CaseConditionDef(Statement statement) {
         super(statement);

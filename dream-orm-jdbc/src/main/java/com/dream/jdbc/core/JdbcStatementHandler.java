@@ -11,6 +11,10 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * 原生 JDBC 语句处理器。
+ * 使用 StatementSetter 绑定参数，并直接执行 SQL、查询或批量语句。
+ */
 public class JdbcStatementHandler implements StatementHandler<PreparedStatement> {
     private StatementSetter statementSetter;
 

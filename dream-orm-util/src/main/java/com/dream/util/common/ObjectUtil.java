@@ -2,6 +2,10 @@ package com.dream.util.common;
 
 import java.util.*;
 
+/**
+ * 通用空值判断和数组归并工具。
+ * 字符串会把 null、空串和纯空白串都视为空，集合与数组则判断长度，便于 SQL 参数构建统一过滤无效值。
+ */
 public class ObjectUtil {
 
     public static boolean isNull(Map value) {

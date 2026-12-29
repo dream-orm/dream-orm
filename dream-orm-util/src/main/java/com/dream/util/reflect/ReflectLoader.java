@@ -10,6 +10,10 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * 类型层级递归遍历与泛型变量解析器。
+ * 通过 {@link ReflectHandler} 去重遍历父类和接口，并把子类型绑定到父类型泛型变量上的实参还原为具体类型。
+ */
 class ReflectLoader {
 
     public <T> List<T> find(Class type, ReflectHandler<T> reflectHandler) {

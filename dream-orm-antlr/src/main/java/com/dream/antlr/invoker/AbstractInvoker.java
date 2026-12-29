@@ -8,6 +8,10 @@ import com.dream.antlr.sql.ToSQL;
 
 import java.util.List;
 
+/**
+ * Invoker 的通用生命周期基类。
+ * 执行期间把当前实例压入调用链，以便子节点判断上下文；结束时移出链并恢复可访问状态，同时懒初始化其 AST 处理器。
+ */
 public abstract class AbstractInvoker implements Invoker {
     private boolean accessible = true;
     private Handler[] handlers = null;

@@ -10,6 +10,9 @@ import com.dream.util.common.ObjectMap;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * 分页查询操作，同时执行总数统计和当前页数据查询，并填充 Page 结果。
+ */
 public class SelectPageMapper extends SelectListMapper {
     private final String PAGE = "page";
 

@@ -25,6 +25,18 @@ class DynamicSqlInvokerTest {
     private final ToMySQL toSQL = new ToMySQL();
 
     @Test
+    void registersCanonicalFunctionNames() {
+        DefaultInvokerFactory factory = new DefaultInvokerFactory();
+
+        assertNotNull(factory.getInvoker(ArgInvoker.FUNCTION));
+        assertNotNull(factory.getInvoker(RemoveNullInvoker.FUNCTION));
+        assertNotNull(factory.getInvoker(RemoveEmptyInvoker.FUNCTION));
+        assertNotNull(factory.getInvoker(RawInvoker.FUNCTION));
+        assertNotNull(factory.getInvoker(InsertMapInvoker.FUNCTION));
+        assertNotNull(factory.getInvoker(InsertMapsInvoker.FUNCTION));
+    }
+
+    @Test
     void foreachExpandsACollectionIntoPositionalParameters() throws Exception {
         Map<String, Object> args = new HashMap<>();
         args.put("ids", Arrays.asList(3, 5, 8));
@@ -41,10 +53,10 @@ class DynamicSqlInvokerTest {
 
         assertEquals("?,?,?", sql);
         assertTrue(active.isEmpty());
-        MarkInvoker markInvoker = markInvoker(assist);
-        assertEquals(3, markInvoker.getParamInfoList().size());
-        assertEquals("ids.0", markInvoker.getParamInfoList().get(0).getParamName());
-        assertEquals(8, markInvoker.getParamInfoList().get(2).getParamValue());
+        ArgInvoker argInvoker = argInvoker(assist);
+        assertEquals(3, argInvoker.getParamInfoList().size());
+        assertEquals("ids.0", argInvoker.getParamInfoList().get(0).getParamName());
+        assertEquals(8, argInvoker.getParamInfoList().get(2).getParamValue());
     }
 
     @Test
@@ -59,7 +71,7 @@ class DynamicSqlInvokerTest {
         String sql = new ForEachInvoker().invoke(
                 invoker(ForEachInvoker.FUNCTION,
                         new SymbolStatement.LetterStatement("names"),
-                        invoker(RepInvoker.FUNCTION,
+                        invoker(RawInvoker.FUNCTION,
                                 new SymbolStatement.LetterStatement("item"))),
                 assist(itemArgs),
                 toSQL,
@@ -110,7 +122,7 @@ class DynamicSqlInvokerTest {
         );
 
         assertTrue(sql.startsWith("age BETWEEN "));
-        assertEquals(2, markInvoker(assist).getParamInfoList().size());
+        assertEquals(2, argInvoker(assist).getParamInfoList().size());
 
         assertThrows(AntlrException.class, () -> new BetweenInvoker().invoke(
                 invoker(BetweenInvoker.FUNCTION, literal("age")),
@@ -127,13 +139,13 @@ class DynamicSqlInvokerTest {
     }
 
     @Test
-    void repWritesRawConfiguredSqlAndRejectsWrongArity() throws Exception {
+    void rawWritesConfiguredSqlAndRejectsWrongArity() throws Exception {
         Map<String, Object> args = new HashMap<>();
         args.put("where", "tenant_id=1");
-        RepInvoker invoker = new RepInvoker();
+        RawInvoker invoker = new RawInvoker();
 
         String sql = invoker.invoke(
-                invoker(RepInvoker.FUNCTION, literal("where")),
+                invoker(RawInvoker.FUNCTION, literal("where")),
                 assist(args),
                 toSQL,
                 new ArrayList<>()
@@ -142,36 +154,36 @@ class DynamicSqlInvokerTest {
         assertEquals("tenant_id=1", sql);
         args.put("where", null);
         assertEquals("", invoker.invoke(
-                invoker(RepInvoker.FUNCTION, literal("where")),
+                invoker(RawInvoker.FUNCTION, literal("where")),
                 assist(args),
                 toSQL,
                 new ArrayList<>()
         ));
         AntlrException arity = assertThrows(AntlrException.class, () -> invoker.invoke(
-                invoker(RepInvoker.FUNCTION, literal("a"), literal("b")),
+                invoker(RawInvoker.FUNCTION, literal("a"), literal("b")),
                 assist(args),
                 toSQL,
                 new ArrayList<>()
         ));
-        assertEquals("函数@rep参数个数错误", arity.getMessage());
+        assertEquals("函数@raw参数个数错误", arity.getMessage());
     }
 
     @Test
-    void nonAndNotOnlyTreatTheirOwnEmptyValuesAsEmpty() throws Exception {
-        NonInvoker non = new NonInvoker();
-        NotInvoker not = new NotInvoker();
-        assertTrue(non.isEmpty(null));
-        assertFalse(non.isEmpty(""));
-        assertTrue(not.isEmpty(null));
-        assertTrue(not.isEmpty(""));
-        assertFalse(not.isEmpty("value"));
+    void removeNullAndRemoveEmptyOnlyTreatTheirOwnEmptyValuesAsEmpty() throws Exception {
+        RemoveNullInvoker removeNull = new RemoveNullInvoker();
+        RemoveEmptyInvoker removeEmpty = new RemoveEmptyInvoker();
+        assertTrue(removeNull.isEmpty(null));
+        assertFalse(removeNull.isEmpty(""));
+        assertTrue(removeEmpty.isEmpty(null));
+        assertTrue(removeEmpty.isEmpty(""));
+        assertFalse(removeEmpty.isEmpty("value"));
 
-        InvokerStatement empty = AntlrUtil.invokerStatement(NonInvoker.FUNCTION);
+        InvokerStatement empty = AntlrUtil.invokerStatement(RemoveNullInvoker.FUNCTION);
         empty.setParamStatement(null);
-        assertEquals("1=1", non.invoke(empty, assist(new HashMap<>()), toSQL, new ArrayList<>()));
+        assertEquals("1=1", removeNull.invoke(empty, assist(new HashMap<>()), toSQL, new ArrayList<>()));
 
-        InvokerStatement value = invoker(NonInvoker.FUNCTION, literal("1=1"));
-        assertEquals("1=1", non.invoke(value, assist(new HashMap<>()), toSQL, new ArrayList<>()));
+        InvokerStatement value = invoker(RemoveNullInvoker.FUNCTION, literal("1=1"));
+        assertEquals("1=1", removeNull.invoke(value, assist(new HashMap<>()), toSQL, new ArrayList<>()));
     }
 
     @Test
@@ -192,8 +204,8 @@ class DynamicSqlInvokerTest {
         );
 
         assertEquals("INSERT  INTO `account`(`id`,`name`,`age`)VALUES(?,?,?)", sql);
-        assertEquals(MarkInvoker.ParamInfo.class, markInvoker(assist).getParamInfoList().get(0).getClass());
-        assertEquals("view.id", markInvoker(assist).getParamInfoList().get(0).getParamName());
+        assertEquals(ArgInvoker.ParamInfo.class, argInvoker(assist).getParamInfoList().get(0).getClass());
+        assertEquals("view.id", argInvoker(assist).getParamInfoList().get(0).getParamName());
     }
 
     @Test
@@ -254,8 +266,8 @@ class DynamicSqlInvokerTest {
                 "INSERT  INTO `account`(`name`,`age`)VALUES(?,?),(?,?)",
                 sql
         );
-        assertEquals(4, markInvoker(assist).getParamInfoList().size());
-        assertEquals("rows.1.age", markInvoker(assist).getParamInfoList().get(3).getParamName());
+        assertEquals(4, argInvoker(assist).getParamInfoList().size());
+        assertEquals("rows.1.age", argInvoker(assist).getParamInfoList().get(3).getParamName());
 
         args.put("rows", "not-a-collection");
         DreamRunTimeException type = assertThrows(DreamRunTimeException.class,
@@ -357,12 +369,12 @@ class DynamicSqlInvokerTest {
         return new Assist(new DefaultInvokerFactory(), custom);
     }
 
-    private MarkInvoker markInvoker(Map<String, Object> args) {
-        return markInvoker(assist(args));
+    private ArgInvoker argInvoker(Map<String, Object> args) {
+        return argInvoker(assist(args));
     }
 
-    private MarkInvoker markInvoker(Assist assist) {
-        return (MarkInvoker) assist.getInvoker(MarkInvoker.FUNCTION);
+    private ArgInvoker argInvoker(Assist assist) {
+        return (ArgInvoker) assist.getInvoker(ArgInvoker.FUNCTION);
     }
 
     private String invoke(Invoker invoker, InvokerStatement statement, Assist assist) throws Exception {

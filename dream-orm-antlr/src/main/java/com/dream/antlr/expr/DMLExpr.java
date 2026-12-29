@@ -8,14 +8,24 @@ import com.dream.antlr.read.ExprReader;
 import com.dream.antlr.smt.Statement;
 
 /**
- * 增删改查语法解析器
+ * 顶层 SQL 语句分发器。
+ * 根据起始 token 解析 SELECT、INSERT、UPDATE、DELETE、REPLACE、LOAD DATA、
+ * TABLE 简写查询。
  */
 public class DMLExpr extends SqlExpr {
     private Statement statement;
 
     public DMLExpr(ExprReader exprReader, MyFunctionFactory myFunctionFactory) {
         super(exprReader, myFunctionFactory);
-        setExprTypes(ExprType.SELECT, ExprType.INSERT, ExprType.UPDATE, ExprType.DELETE, ExprType.REPLACE);
+        setExprTypes(
+                ExprType.SELECT,
+                ExprType.INSERT,
+                ExprType.UPDATE,
+                ExprType.DELETE,
+                ExprType.REPLACE,
+                ExprType.LOAD,
+                ExprType.TABLE
+        );
     }
 
     @Override
@@ -46,6 +56,26 @@ public class DMLExpr extends SqlExpr {
     protected Statement exprDelete(ExprInfo exprInfo) throws AntlrException {
         DeleteExpr deleteExpr = new DeleteExpr(exprReader, myFunctionFactory);
         statement = deleteExpr.expr();
+        setExprTypes(ExprType.NIL);
+        return expr();
+    }
+
+    @Override
+    protected Statement exprLoad(ExprInfo exprInfo) throws AntlrException {
+        statement = new LoadDataExpr(
+                exprReader,
+                myFunctionFactory
+        ).expr();
+        setExprTypes(ExprType.NIL);
+        return expr();
+    }
+
+    @Override
+    protected Statement exprTable(ExprInfo exprInfo) throws AntlrException {
+        statement = new TableQueryExpr(
+                exprReader,
+                myFunctionFactory
+        ).expr();
         setExprTypes(ExprType.NIL);
         return expr();
     }

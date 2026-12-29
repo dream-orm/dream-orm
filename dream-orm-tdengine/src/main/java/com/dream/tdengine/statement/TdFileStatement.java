@@ -8,6 +8,10 @@ import com.dream.antlr.sql.ToSQL;
 
 import java.util.List;
 
+/**
+ * TDengine INSERT 的 FILE 子句 AST。
+ * 将文件路径参数渲染为 {@code FILE 'path'}，用于从文件批量导入数据。
+ */
 public class TdFileStatement extends MyFunctionStatement {
     @Override
     public String toString(ToSQL toSQL, Assist assist, List<Invoker> invokerList) throws AntlrException {

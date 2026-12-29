@@ -16,6 +16,10 @@ import com.dream.system.config.MethodInfo;
 
 import java.util.List;
 
+/**
+ * 动态表名总控 Invoker。
+ * 注册各 DML/查询处理器，在遍历表引用时调用动态表名策略，并保持原 AST 在反解析后仍可复用。
+ */
 public class DynamicInvoker extends AbstractInvoker {
     public static final String FUNCTION = "dream_mate_dynamic";
     private DynamicHandler dynamicHandler;

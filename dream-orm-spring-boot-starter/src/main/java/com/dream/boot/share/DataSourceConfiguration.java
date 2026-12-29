@@ -20,6 +20,11 @@ import javax.sql.DataSource;
 import java.util.HashMap;
 import java.util.Map;
 
+/**
+ * {@code @EnableShare} 导入的多数据源配置。
+ * 按 {@code dream.datasource} 配置实例化各物理数据源并包装为 ShareDataSource，
+ * 同时确保 ListenerFactory 中存在负责切换路由的 ShardListener。
+ */
 public class DataSourceConfiguration implements ImportAware, ApplicationContextAware {
     private Class<? extends DataSource> dataSourceType;
 

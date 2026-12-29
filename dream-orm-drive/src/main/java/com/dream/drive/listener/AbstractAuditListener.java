@@ -11,10 +11,21 @@ import com.dream.system.table.TableInfo;
 import com.dream.system.table.factory.TableFactory;
 import com.dream.util.common.ObjectUtil;
 
+import java.math.BigDecimal;
 import java.util.*;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.Collectors;
 
+/**
+ * 审计监听器抽象基类。
+ * 在 SQL 执行前根据参数和主键准备新旧值变化，执行成功后通过 {@link #handle} 交由子类输出或持久化审计记录。
+ */
 public abstract class AbstractAuditListener implements Listener {
+    private static final AtomicLong LISTENER_SEQUENCE =
+            new AtomicLong();
+    private final String auditContextKey =
+            AbstractAuditListener.class.getName() + "#"
+                    + LISTENER_SEQUENCE.incrementAndGet();
 
     @Override
     public void before(MappedStatement mappedStatement, Session session) {
@@ -22,10 +33,14 @@ public abstract class AbstractAuditListener implements Listener {
             Command command = mappedStatement.getCommand();
             if (Command.UPDATE.equals(command) || Command.INSERT.equals(command) || Command.DELETE.equals(command)) {
                 Set<String> tableSet = mappedStatement.getTableSet();
-                String[] tables = tableSet.toArray(new String[0]);
+                if (tableSet == null || tableSet.isEmpty()) {
+                    return;
+                }
                 Configuration configuration = mappedStatement.getConfiguration();
                 TableFactory tableFactory = configuration.getTableFactory();
-                TableInfo tableInfo = tableFactory.getTableInfo(tables[0]);
+                TableInfo tableInfo = tableFactory.getTableInfo(
+                        tableSet.iterator().next()
+                );
                 if (tableInfo != null) {
                     List<ColumnInfo> primKeys = tableInfo.getPrimKeys();
                     if (!ObjectUtil.isNull(primKeys)) {
@@ -97,7 +112,14 @@ public abstract class AbstractAuditListener implements Listener {
                                 }
                             }
                         }
-                        mappedStatement.set(AuditColumnList.class, new AuditColumnList(tableInfo, primValueMap, auditColumnList));
+                        mappedStatement.put(
+                                auditContextKey,
+                                new AuditColumnList(
+                                        tableInfo,
+                                        primValueMap,
+                                        auditColumnList
+                                )
+                        );
                     }
                 }
             }
@@ -106,7 +128,8 @@ public abstract class AbstractAuditListener implements Listener {
 
     @Override
     public void afterReturn(Object result, MappedStatement mappedStatement, Session session) {
-        AuditColumnList auditColumnList = mappedStatement.get(AuditColumnList.class);
+        AuditColumnList auditColumnList =
+                (AuditColumnList) mappedStatement.remove(auditContextKey);
         if (auditColumnList != null) {
             handle(mappedStatement.getCommand(), auditColumnList.getTableInfo(), auditColumnList.getPrimValueMap(), auditColumnList.getAuditColumnList(), session);
         }
@@ -128,7 +151,7 @@ public abstract class AbstractAuditListener implements Listener {
         StringBuilder builder = new StringBuilder();
         if (columnSet != null && !columnSet.isEmpty()) {
             builder.append("select  ").append(columnSet.stream().map(column -> "`" + column + "`").collect(Collectors.joining(", "))).append(" from `").append(tableInfo.getTable()).append("` where  ");
-            builder.append(primValueMap.keySet().stream().map(column -> "`" + column + "` = @?(" + column + ")").collect(Collectors.joining(" and ")));
+            builder.append(primValueMap.keySet().stream().map(column -> "`" + column + "` = @arg(" + column + ")").collect(Collectors.joining(" and ")));
             return session.selectOne(builder.toString(), primValueMap, Map.class);
         }
         return null;
@@ -143,7 +166,15 @@ public abstract class AbstractAuditListener implements Listener {
         if (oldValue instanceof Number && newValue instanceof Number) {
             Number n1 = (Number) oldValue;
             Number n2 = (Number) newValue;
-            return Double.compare(n1.doubleValue(), n2.doubleValue()) != 0;
+            try {
+                return new BigDecimal(n1.toString())
+                        .compareTo(new BigDecimal(n2.toString())) != 0;
+            } catch (NumberFormatException ignored) {
+                return Double.compare(
+                        n1.doubleValue(),
+                        n2.doubleValue()
+                ) != 0;
+            }
         }
 
         if (oldValue.getClass().isArray() && newValue.getClass().isArray()) {
@@ -161,6 +192,9 @@ public abstract class AbstractAuditListener implements Listener {
         return !oldValue.equals(newValue);
     }
 
+    /**
+     * 一次数据变更所涉及的审计上下文。
+     */
     static class AuditColumnList {
         private final TableInfo tableInfo;
         private final Map<String, Object> primValueMap;
@@ -185,6 +219,9 @@ public abstract class AbstractAuditListener implements Listener {
         }
     }
 
+    /**
+     * 单个数据库列的审计变更，记录列名及变更前后的值。
+     */
     public static class AuditColumn {
         private final String column;
         private final Object oldValue;

@@ -3,6 +3,9 @@ package com.dream.system.typehandler.handler;
 import java.io.InputStream;
 import java.sql.*;
 
+/**
+ * InputStream 二进制流处理器，可将输入流写入二进制列并按需读取数据库流。
+ */
 public class BlobInputStreamTypeHandler extends BaseTypeHandler<InputStream> {
 
     @Override

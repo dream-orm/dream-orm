@@ -16,6 +16,10 @@ import java.util.List;
 import java.util.Map;
 
 
+/**
+ * SQL 表扫描调用器。
+ * 聚合查询、插入、更新、删除、LOAD DATA 和 DDL 的扫描结果，形成统一命令类型与表访问信息。
+ */
 public class ScanInvoker extends AbstractInvoker {
 
     public static final String FUNCTION = "scan";
@@ -28,6 +32,10 @@ public class ScanInvoker extends AbstractInvoker {
 
     private final DeleteScanHandler deleteScanHandler;
 
+    private final LoadDataScanHandler loadDataScanHandler;
+
+    private final DdlScanHandler ddlScanHandler;
+
     private final InvokerScanHandler invokerScanHandler;
 
     private final ScanInfo scanInfo = new ScanInfo();
@@ -37,6 +45,8 @@ public class ScanInvoker extends AbstractInvoker {
         insertScanHandler = new InsertScanHandler(scanInfo);
         updateScanHandler = new UpdateScanHandler(scanInfo);
         deleteScanHandler = new DeleteScanHandler(scanInfo);
+        loadDataScanHandler = new LoadDataScanHandler(scanInfo);
+        ddlScanHandler = new DdlScanHandler(scanInfo);
         invokerScanHandler = new InvokerScanHandler(scanInfo);
     }
 
@@ -55,7 +65,7 @@ public class ScanInvoker extends AbstractInvoker {
             int i = 0;
             for (; i < invokerStatementList.size(); i++) {
                 InvokerStatement invoker = invokerStatementList.get(i);
-                if (!invoker.getFunction().equals(MarkInvoker.FUNCTION)) {
+                if (!invoker.getFunction().equals(ArgInvoker.FUNCTION)) {
                     break;
                 }
             }
@@ -63,8 +73,8 @@ public class ScanInvoker extends AbstractInvoker {
                 for (InvokerStatement invoker : invokerStatementList) {
                     invoker.setActualStatement(new SymbolStatement.MarkStatement());
                 }
-                MarkInvoker markInvoker = (MarkInvoker) assist.getInvoker(MarkInvoker.FUNCTION);
-                scanInfo.setParamInfoList(markInvoker.getParamInfoList());
+                ArgInvoker argInvoker = (ArgInvoker) assist.getInvoker(ArgInvoker.FUNCTION);
+                scanInfo.setParamInfoList(argInvoker.getParamInfoList());
                 scanInfo.sql = sql;
             }
         } else {
@@ -76,7 +86,15 @@ public class ScanInvoker extends AbstractInvoker {
 
     @Override
     public Handler[] handler() {
-        return new Handler[]{queryScanHandler, insertScanHandler, updateScanHandler, deleteScanHandler, invokerScanHandler};
+        return new Handler[]{
+                queryScanHandler,
+                insertScanHandler,
+                updateScanHandler,
+                deleteScanHandler,
+                loadDataScanHandler,
+                ddlScanHandler,
+                invokerScanHandler
+        };
     }
 
     public ScanInfo getScanInfo() {
@@ -88,11 +106,15 @@ public class ScanInvoker extends AbstractInvoker {
         return FUNCTION;
     }
 
+    /**
+     * 单次 SQL 扫描结果。
+     * 汇总命令类型、涉及表、调用器参数以及可缓存的最终 SQL。
+     */
     public static class ScanInfo {
         private final Map<String, TableScanInfo> tableScanInfoMap = new LowHashMap<>();
         private final List<InvokerStatement> invokerStatementList = new ArrayList<>();
         private String command = "NONE";
-        private List<MarkInvoker.ParamInfo> paramInfoList;
+        private List<ArgInvoker.ParamInfo> paramInfoList;
         /**
          * 静态 SQL 的渲染结果；volatile 保证 sql 之前的 command/paramInfoList/tableScanInfoMap 对并发线程可见
          */
@@ -122,11 +144,11 @@ public class ScanInvoker extends AbstractInvoker {
             return invokerStatementList;
         }
 
-        public List<MarkInvoker.ParamInfo> getParamInfoList() {
+        public List<ArgInvoker.ParamInfo> getParamInfoList() {
             return paramInfoList;
         }
 
-        public void setParamInfoList(List<MarkInvoker.ParamInfo> paramInfoList) {
+        public void setParamInfoList(List<ArgInvoker.ParamInfo> paramInfoList) {
             this.paramInfoList = paramInfoList;
         }
 
@@ -135,6 +157,10 @@ public class ScanInvoker extends AbstractInvoker {
         }
     }
 
+    /**
+     * 单个表引用信息。
+     * 保存数据库、真实表名、有效别名及是否为主表的标记。
+     */
     public static class TableScanInfo {
         private final String database;
         private final String table;

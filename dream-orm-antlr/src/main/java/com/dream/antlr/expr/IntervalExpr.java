@@ -8,16 +8,39 @@ import com.dream.antlr.read.ExprReader;
 import com.dream.antlr.smt.IntervalStatement;
 import com.dream.antlr.smt.Statement;
 
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Locale;
+import java.util.Set;
+
 /**
- * interval语法解析器
+ * INTERVAL 表达式解析器。
+ * 支持标准年月日等单位和 MySQL DAY_HOUR、SECOND_MICROSECOND 等组合单位。
  */
 public class IntervalExpr extends HelperExpr {
+    private static final Set<String> MYSQL_UNITS = new HashSet<>(Arrays.asList(
+            "MICROSECOND",
+            "YEAR_MONTH",
+            "DAY_HOUR",
+            "HOUR_MINUTE",
+            "MINUTE_SECOND",
+            "DAY_MINUTE",
+            "DAY_SECOND",
+            "HOUR_MICROSECOND",
+            "MINUTE_MICROSECOND",
+            "SECOND_MICROSECOND",
+            "DAY_MICROSECOND"
+    ));
     private IntervalStatement intervalStatement;
 
     private Statement statement;
 
     public IntervalExpr(ExprReader exprReader, MyFunctionFactory myFunctionFactory) {
-        this(exprReader, () -> new SymbolExpr(exprReader, myFunctionFactory), myFunctionFactory);
+        this(
+                exprReader,
+                () -> new ColumnExpr(exprReader, myFunctionFactory),
+                myFunctionFactory
+        );
     }
 
     public IntervalExpr(ExprReader exprReader, Helper helper, MyFunctionFactory myFunctionFactory) {
@@ -34,8 +57,20 @@ public class IntervalExpr extends HelperExpr {
 
     @Override
     protected Statement exprHelp(Statement statement) throws AntlrException {
-        setExprTypes(ExprType.YEAR, ExprType.QUARTER, ExprType.MONTH, ExprType.WEEK, ExprType.DAY, ExprType.HOUR, ExprType.MINUTE, ExprType.SECOND);
+        setExprTypes(ExprType.YEAR, ExprType.QUARTER, ExprType.MONTH, ExprType.WEEK, ExprType.DAY, ExprType.HOUR, ExprType.MINUTE, ExprType.SECOND, ExprType.LETTER);
         this.statement = statement;
+        return expr();
+    }
+
+    @Override
+    protected Statement exprLetter(ExprInfo exprInfo) throws AntlrException {
+        String unit = exprInfo.getInfo().toUpperCase(Locale.ROOT);
+        if (!MYSQL_UNITS.contains(unit)) {
+            throw new AntlrException("SQL语法错误：不支持的INTERVAL单位" + unit);
+        }
+        intervalStatement = new IntervalStatement.MysqlIntervalStatement(unit);
+        push();
+        setExprTypes(ExprType.NIL);
         return expr();
     }
 

@@ -14,6 +14,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * 带实体映射能力的 TDengine Mapper 默认实现。
+ * 根据 {@link Column} 和 {@link Tag} 注解拆分普通列与标签值，并自动把实体插入到指定子表或 USING 超级表。
+ */
 public class DefaultFlexTdMapper extends DefaultFlexTdChainMapper implements FlexTdMapper {
     public DefaultFlexTdMapper(Session session) {
         super(session);

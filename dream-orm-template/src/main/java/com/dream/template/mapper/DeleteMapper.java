@@ -8,6 +8,10 @@ import com.dream.system.table.TableInfo;
 import com.dream.system.util.SystemUtil;
 import com.dream.util.common.NonCollection;
 
+/**
+ * DELETE 操作基类。
+ * 统一构造表目标、删除条件和校验逻辑，具体子类决定删除范围。
+ */
 public abstract class DeleteMapper extends ValidateMapper {
     public DeleteMapper(Session session) {
         super(session);

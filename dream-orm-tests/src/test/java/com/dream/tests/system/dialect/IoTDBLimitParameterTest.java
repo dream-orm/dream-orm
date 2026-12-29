@@ -6,7 +6,7 @@ import com.dream.antlr.smt.LimitStatement;
 import com.dream.antlr.smt.SymbolStatement;
 import com.dream.antlr.sql.ToIoTDB;
 import com.dream.system.antlr.factory.DefaultInvokerFactory;
-import com.dream.system.antlr.invoker.MarkInvoker;
+import com.dream.system.antlr.invoker.ArgInvoker;
 import com.dream.util.common.ObjectWrapper;
 import org.junit.jupiter.api.Test;
 
@@ -34,8 +34,8 @@ public class IoTDBLimitParameterTest {
 
         assertEquals("OFFSET ? LIMIT ?", new ToIoTDB().toStr(statement, assist, null));
 
-        MarkInvoker markInvoker = (MarkInvoker) assist.getInvoker(MarkInvoker.FUNCTION);
-        List<MarkInvoker.ParamInfo> params = markInvoker.getParamInfoList();
+        ArgInvoker argInvoker = (ArgInvoker) assist.getInvoker(ArgInvoker.FUNCTION);
+        List<ArgInvoker.ParamInfo> params = argInvoker.getParamInfoList();
         assertEquals(2, params.size());
         assertEquals("skip", params.get(0).getParamName());
         assertEquals(Integer.valueOf(2), params.get(0).getParamValue());
@@ -45,7 +45,7 @@ public class IoTDBLimitParameterTest {
 
     private InvokerStatement mark(String name) {
         InvokerStatement invoker = new InvokerStatement();
-        invoker.setFunction(MarkInvoker.FUNCTION);
+        invoker.setFunction(ArgInvoker.FUNCTION);
         invoker.setParamStatement(new SymbolStatement.LetterStatement(name));
         return invoker;
     }

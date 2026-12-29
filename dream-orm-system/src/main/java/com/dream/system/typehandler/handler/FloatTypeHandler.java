@@ -5,6 +5,9 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
 
+/**
+ * Float 类型处理器，通过 JDBC float 读写单精度数值。
+ */
 public class FloatTypeHandler extends BaseTypeHandler<Float> {
     @Override
     public void setParameter(PreparedStatement ps, int index, Float parameter, int jdbcType) throws SQLException {

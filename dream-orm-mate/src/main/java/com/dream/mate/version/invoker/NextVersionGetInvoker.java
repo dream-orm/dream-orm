@@ -12,6 +12,10 @@ import com.dream.util.common.ObjectWrapper;
 
 import java.util.List;
 
+/**
+ * 下一版本值 Invoker。
+ * 根据当前参数计算下一版本值并输出为 SQL 字面量，用于更新目标版本列。
+ */
 public class NextVersionGetInvoker extends AbstractInvoker {
     public static final String FUNCTION = "dream_mate_next_version_get";
     private VersionHandler versionHandler;
@@ -29,7 +33,7 @@ public class NextVersionGetInvoker extends AbstractInvoker {
     protected String invoker(InvokerStatement invokerStatement, Assist assist, ToSQL toSQL, List<Invoker> invokerList) throws AntlrException {
         ObjectWrapper objectWrapper = assist.getCustom(ObjectWrapper.class);
         Object versionObject = versionHandler.getNextVersion(objectWrapper);
-        return String.valueOf(versionObject);
+        return versionObject == null ? "NULL" : String.valueOf(versionObject);
     }
 
     @Override

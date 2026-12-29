@@ -1,7 +1,7 @@
 package com.dream.template.mapper;
 
 import com.dream.antlr.util.AntlrUtil;
-import com.dream.system.antlr.invoker.MarkInvoker;
+import com.dream.system.antlr.invoker.ArgInvoker;
 import com.dream.system.config.Command;
 import com.dream.system.config.Configuration;
 import com.dream.system.config.MappedStatement;
@@ -28,6 +28,10 @@ import java.sql.Types;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * 单条 INSERT 操作。
+ * 依据实体字段生成列和值表达式，支持主键策略、回填及写入前后包装。
+ */
 public class InsertMapper extends WrapMapper {
     protected SequenceWrapper sequence;
 
@@ -46,7 +50,7 @@ public class InsertMapper extends WrapMapper {
             for (ColumnInfo prim : primKeys) {
                 String key = SystemUtil.key(prim.getColumn());
                 if (!columnList.contains(key)) {
-                    String invokerSQL = AntlrUtil.invokerSQL(MarkInvoker.FUNCTION, prim.getName());
+                    String invokerSQL = AntlrUtil.invokerSQL(ArgInvoker.FUNCTION, prim.getName());
                     columnList.add(key);
                     valueList.add(invokerSQL);
                 }
@@ -59,7 +63,7 @@ public class InsertMapper extends WrapMapper {
                 if (columnInfo != null) {
                     String key = SystemUtil.key(columnInfo.getColumn());
                     if (!columnList.contains(key)) {
-                        String invokerSQL = AntlrUtil.invokerSQL(MarkInvoker.FUNCTION, columnInfo.getName());
+                        String invokerSQL = AntlrUtil.invokerSQL(ArgInvoker.FUNCTION, columnInfo.getName());
                         if (!columnInfo.isPrimary()) {
                             columnList.add(key);
                             valueList.add(invokerSQL);

@@ -8,8 +8,11 @@ import com.dream.antlr.factory.MyFunctionFactory;
 import com.dream.antlr.read.ExprReader;
 import com.dream.antlr.smt.*;
 
+import java.util.Locale;
+
 /**
- * 函数语法解析器
+ * SQL 函数调用解析器。
+ * 根据函数 token 分发到对应 FunctionStatement，并统一解析参数、计算函数及其可选修饰符。
  */
 public class FunctionExpr extends SqlExpr {
 
@@ -164,6 +167,16 @@ public class FunctionExpr extends SqlExpr {
     }
 
     @Override
+    protected Statement exprPosition(ExprInfo exprInfo) throws AntlrException {
+        functionStatement = new FunctionParamExpr.PositionExpr(
+                exprReader,
+                myFunctionFactory
+        ).expr();
+        setExprTypes(ExprType.NIL);
+        return expr();
+    }
+
+    @Override
     protected Statement exprLtrim(ExprInfo exprInfo) throws AntlrException {
         FunctionStatement func = new FunctionStatement.LtrimStatement();
         functionStatement = new FunctionParamExpr(exprReader, func, myFunctionFactory).expr();
@@ -181,8 +194,13 @@ public class FunctionExpr extends SqlExpr {
 
     @Override
     protected Statement exprTrim(ExprInfo exprInfo) throws AntlrException {
-        FunctionStatement func = new FunctionStatement.TrimStatement();
-        functionStatement = new FunctionParamExpr(exprReader, func, myFunctionFactory).expr();
+        FunctionStatement.TrimStatement func =
+                new FunctionStatement.TrimStatement();
+        functionStatement = new FunctionParamExpr.TrimExpr(
+                exprReader,
+                func,
+                myFunctionFactory
+        ).expr();
         setExprTypes(ExprType.NIL);
         return expr();
     }
@@ -222,7 +240,11 @@ public class FunctionExpr extends SqlExpr {
     @Override
     protected Statement exprSubStr(ExprInfo exprInfo) throws AntlrException {
         FunctionStatement func = new FunctionStatement.SubStrStatement();
-        functionStatement = new FunctionParamExpr(exprReader, func, myFunctionFactory).expr();
+        functionStatement = new FunctionParamExpr.SubstringExpr(
+                exprReader,
+                func,
+                myFunctionFactory
+        ).expr();
         setExprTypes(ExprType.NIL);
         return expr();
     }
@@ -814,6 +836,57 @@ public class FunctionExpr extends SqlExpr {
         return expr();
     }
 
+    @Override
+    protected Statement exprJsonExtract(ExprInfo exprInfo) throws AntlrException {
+        FunctionStatement func = new FunctionStatement.JsonExtractStatement();
+        functionStatement = new FunctionParamExpr(exprReader, func, myFunctionFactory).expr();
+        setExprTypes(ExprType.NIL);
+        return expr();
+    }
+
+    @Override
+    protected Statement exprJsonUnquote(ExprInfo exprInfo) throws AntlrException {
+        FunctionStatement func = new FunctionStatement.JsonUnquoteStatement();
+        functionStatement = new FunctionParamExpr(exprReader, func, myFunctionFactory).expr();
+        setExprTypes(ExprType.NIL);
+        return expr();
+    }
+
+    @Override
+    protected Statement exprJsonObject(ExprInfo exprInfo) throws AntlrException {
+        FunctionStatement func = new FunctionStatement.JsonObjectStatement();
+        functionStatement = new FunctionParamExpr(exprReader, func, myFunctionFactory).expr();
+        setExprTypes(ExprType.NIL);
+        return expr();
+    }
+
+    @Override
+    protected Statement exprJsonArray(ExprInfo exprInfo) throws AntlrException {
+        FunctionStatement func = new FunctionStatement.JsonArrayStatement();
+        functionStatement = new FunctionParamExpr(exprReader, func, myFunctionFactory).expr();
+        setExprTypes(ExprType.NIL);
+        return expr();
+    }
+
+    @Override
+    protected Statement exprJsonArrayAgg(ExprInfo exprInfo) throws AntlrException {
+        FunctionStatement func = new FunctionStatement.JsonArrayAggStatement();
+        functionStatement = new FunctionParamExpr(exprReader, func, myFunctionFactory).expr();
+        setExprTypes(ExprType.NIL);
+        return expr();
+    }
+
+    @Override
+    protected Statement exprJsonValue(ExprInfo exprInfo) throws AntlrException {
+        functionStatement = new JsonValueExpr(exprReader, myFunctionFactory).expr();
+        setExprTypes(ExprType.NIL);
+        return expr();
+    }
+
+    /**
+     * 函数参数列表解析器。
+     * 解析逗号分隔的表达式并写入对应 FunctionStatement。
+     */
     public static class FunctionParamExpr extends HelperExpr {
         private final FunctionStatement func;
 
@@ -866,6 +939,9 @@ public class FunctionExpr extends SqlExpr {
             return expr();
         }
 
+        /**
+         * 函数参数前的 DISTINCT/ALL 修饰符解析器。
+         */
         public static class DistinctAllExpr extends HelperExpr {
             private final ListColumnStatement listColumnStatement = new ListColumnStatement(" ");
 
@@ -907,6 +983,10 @@ public class FunctionExpr extends SqlExpr {
             }
         }
 
+        /**
+         * CONVERT 函数参数解析器。
+         * 区分目标类型转换和 MySQL CONVERT(expr USING charset) 两种形式。
+         */
         public static class ConvertExpr extends HelperExpr {
             private ConvertTypeStatement convertTypeStatement;
             private Statement statement;
@@ -1015,11 +1095,393 @@ public class FunctionExpr extends SqlExpr {
             @Override
             protected Statement exprHelp(Statement statement) throws AntlrException {
                 this.statement = statement;
-                setExprTypes(ExprType.COMMA);
+                setExprTypes(ExprType.COMMA, ExprType.USING);
+                return expr();
+            }
+
+            @Override
+            protected Statement exprUsing(ExprInfo exprInfo) throws AntlrException {
+                push();
+                ExprInfo characterSet = exprReader.getLastInfo();
+                if (characterSet == null
+                        || (characterSet.getExprType() != ExprType.LETTER
+                        && characterSet.getExprType() != ExprType.SINGLE_MARK)) {
+                    throw new AntlrException("CONVERT USING之后需要字符集名称");
+                }
+                push();
+                convertTypeStatement = new ConvertTypeStatement.UsingConvertStatement(
+                        statement,
+                        characterSet.getInfo()
+                );
+                setExprTypes(ExprType.NIL);
                 return expr();
             }
         }
 
+        /**
+         * SUBSTRING/SUBSTR 参数解析器。
+         * 同时支持逗号参数和 {@code FROM ... FOR ...} 标准写法，并统一输出参数列表 AST。
+         */
+        public static class SubstringExpr extends HelperExpr {
+            private final FunctionStatement func;
+            private ListColumnStatement paramsStatement;
+            private int argumentCount;
+            private boolean fromSyntax;
+            private boolean forClause;
+
+            public SubstringExpr(
+                    ExprReader exprReader,
+                    FunctionStatement func,
+                    MyFunctionFactory myFunctionFactory
+            ) {
+                this(
+                        exprReader,
+                        func,
+                        () -> new CompareExpr(exprReader, myFunctionFactory),
+                        myFunctionFactory
+                );
+            }
+
+            public SubstringExpr(
+                    ExprReader exprReader,
+                    FunctionStatement func,
+                    Helper helper,
+                    MyFunctionFactory myFunctionFactory
+            ) {
+                super(exprReader, helper, myFunctionFactory);
+                this.func = func;
+                setExprTypes(ExprType.SUBSTR, ExprType.SUBSTRING);
+            }
+
+            @Override
+            protected Statement exprSubStr(ExprInfo exprInfo)
+                    throws AntlrException {
+                push();
+                func.setFunctionName(exprInfo.getInfo());
+                setExprTypes(ExprType.LBRACE);
+                return expr();
+            }
+
+            @Override
+            protected Statement exprLBrace(ExprInfo exprInfo)
+                    throws AntlrException {
+                push();
+                paramsStatement = new ListColumnStatement(",");
+                func.setParamsStatement(paramsStatement);
+                setExprTypes(ExprType.HELP);
+                return expr();
+            }
+
+            @Override
+            protected Statement exprHelp(Statement statement)
+                    throws AntlrException {
+                paramsStatement.add(statement);
+                argumentCount++;
+                if (forClause) {
+                    setExprTypes(ExprType.RBRACE);
+                } else if (fromSyntax) {
+                    if (argumentCount == 2) {
+                        setExprTypes(
+                                ExprType.FOR,
+                                ExprType.RBRACE
+                        );
+                    } else {
+                        setExprTypes(ExprType.RBRACE);
+                    }
+                } else if (argumentCount == 1) {
+                    setExprTypes(
+                            ExprType.COMMA,
+                            ExprType.FROM,
+                            ExprType.RBRACE
+                    );
+                } else if (argumentCount < 3) {
+                    setExprTypes(
+                            ExprType.COMMA,
+                            ExprType.RBRACE
+                    );
+                } else {
+                    setExprTypes(ExprType.RBRACE);
+                }
+                return expr();
+            }
+
+            @Override
+            protected Statement exprComma(ExprInfo exprInfo)
+                    throws AntlrException {
+                if (fromSyntax || argumentCount >= 3) {
+                    throw syntaxError(
+                            "SUBSTRING参数不能混用逗号与FROM语法",
+                            exprInfo
+                    );
+                }
+                push();
+                setExprTypes(ExprType.HELP);
+                return expr();
+            }
+
+            @Override
+            protected Statement exprFrom(ExprInfo exprInfo)
+                    throws AntlrException {
+                if (fromSyntax || argumentCount != 1) {
+                    throw syntaxError(
+                            "SUBSTRING的FROM位置不合法",
+                            exprInfo
+                    );
+                }
+                fromSyntax = true;
+                push();
+                setExprTypes(ExprType.HELP);
+                return expr();
+            }
+
+            @Override
+            protected Statement exprFor(ExprInfo exprInfo)
+                    throws AntlrException {
+                if (!fromSyntax || argumentCount != 2) {
+                    throw syntaxError(
+                            "SUBSTRING的FOR位置不合法",
+                            exprInfo
+                    );
+                }
+                forClause = true;
+                push();
+                setExprTypes(ExprType.HELP);
+                return expr();
+            }
+
+            @Override
+            protected Statement exprRBrace(ExprInfo exprInfo)
+                    throws AntlrException {
+                push();
+                setExprTypes(ExprType.NIL);
+                return expr();
+            }
+
+            @Override
+            public Statement nil() {
+                return func;
+            }
+
+            private AntlrException syntaxError(
+                    String message,
+                    ExprInfo exprInfo
+            ) {
+                int position = exprInfo == null ? -1 : exprInfo.getStart();
+                return new AntlrException(
+                        AntlrException.format(
+                                "SQL语法错误：" + message,
+                                exprReader.getSource(),
+                                position
+                        ),
+                        exprReader.getSource(),
+                        position
+                );
+            }
+        }
+
+        /**
+         * MySQL TRIM 参数解析器。
+         * 支持普通参数形式以及 {@code [BOTH|LEADING|TRAILING] [remstr] FROM str} 写法。
+         */
+        public static class TrimExpr extends SqlExpr {
+            private final FunctionStatement.TrimStatement trimStatement;
+
+            public TrimExpr(
+                    ExprReader exprReader,
+                    FunctionStatement.TrimStatement trimStatement,
+                    MyFunctionFactory myFunctionFactory
+            ) {
+                super(exprReader, myFunctionFactory);
+                this.trimStatement = trimStatement;
+                setExprTypes(ExprType.TRIM);
+            }
+
+            @Override
+            protected Statement exprTrim(ExprInfo exprInfo)
+                    throws AntlrException {
+                trimStatement.setFunctionName(exprInfo.getInfo());
+                push();
+                expect(ExprType.LBRACE, "TRIM之后需要括号");
+                push();
+
+                String mode = null;
+                ExprType currentType = currentType();
+                if (currentType == ExprType.BOTH
+                        || currentType == ExprType.LEADING
+                        || currentType == ExprType.TRAILING) {
+                    mode = upper(exprReader.getLastInfo());
+                    push();
+                }
+
+                Statement first = null;
+                if (!isType(ExprType.FROM)) {
+                    first = new CompareExpr(
+                            exprReader,
+                            myFunctionFactory
+                    ).expr();
+                }
+
+                if (isType(ExprType.FROM)) {
+                    if (mode == null) {
+                        mode = "BOTH";
+                    }
+                    push();
+                    trimStatement.setMode(mode);
+                    trimStatement.setRemoval(first);
+                    trimStatement.setSource(
+                            new CompareExpr(
+                                    exprReader,
+                                    myFunctionFactory
+                            ).expr()
+                    );
+                } else if (mode != null) {
+                    throw syntaxError(
+                            "TRIM方向之后需要使用FROM",
+                            exprReader.getLastInfo()
+                    );
+                } else {
+                    ListColumnStatement params =
+                            new ListColumnStatement(",");
+                    params.add(first);
+                    while (isType(ExprType.COMMA)) {
+                        push();
+                        params.add(
+                                new CompareExpr(
+                                        exprReader,
+                                        myFunctionFactory
+                                ).expr()
+                        );
+                    }
+                    trimStatement.setParamsStatement(params);
+                }
+
+                expect(ExprType.RBRACE, "TRIM缺少右括号");
+                push();
+                setExprTypes(ExprType.NIL);
+                return expr();
+            }
+
+            @Override
+            public Statement nil() {
+                return trimStatement;
+            }
+
+            private ExprType currentType() {
+                ExprInfo current = exprReader.getLastInfo();
+                return current == null ? null : current.getExprType();
+            }
+
+            private boolean isType(ExprType type) {
+                return currentType() == type;
+            }
+
+            private String upper(ExprInfo exprInfo) {
+                return exprInfo == null
+                        ? ""
+                        : exprInfo.getInfo().toUpperCase(Locale.ROOT);
+            }
+
+            private void expect(ExprType type, String message)
+                    throws AntlrException {
+                if (!isType(type)) {
+                    throw syntaxError(message, exprReader.getLastInfo());
+                }
+            }
+
+            private AntlrException syntaxError(
+                    String message,
+                    ExprInfo exprInfo
+            ) {
+                int position = exprInfo == null ? -1 : exprInfo.getStart();
+                return new AntlrException(
+                        AntlrException.format(
+                                "SQL语法错误：" + message,
+                                exprReader.getSource(),
+                                position
+                        ),
+                        exprReader.getSource(),
+                        position
+                );
+            }
+        }
+
+        /**
+         * POSITION(substr IN str) 参数解析器。
+         * 将结果归一化为 LOCATE 参数 AST，便于各目标方言转换。
+         */
+        public static class PositionExpr extends SqlExpr {
+            private final FunctionStatement.LocateStatement locateStatement =
+                    new FunctionStatement.LocateStatement();
+            private Statement needle;
+
+            public PositionExpr(
+                    ExprReader exprReader,
+                    MyFunctionFactory myFunctionFactory
+            ) {
+                super(exprReader, myFunctionFactory);
+                setExprTypes(ExprType.POSITION);
+            }
+
+            @Override
+            protected Statement exprPosition(ExprInfo exprInfo)
+                    throws AntlrException {
+                locateStatement.setFunctionName(exprInfo.getInfo());
+                push();
+                expect(ExprType.LBRACE, "POSITION之后需要括号");
+                push();
+                needle = new OperExpr(
+                        exprReader,
+                        myFunctionFactory
+                ).expr();
+                setExprTypes(ExprType.IN);
+                return expr();
+            }
+
+            @Override
+            protected Statement exprIn(ExprInfo exprInfo)
+                    throws AntlrException {
+                push();
+                Statement source = new CompareExpr(
+                        exprReader,
+                        myFunctionFactory
+                ).expr();
+                ListColumnStatement params =
+                        new ListColumnStatement(",");
+                params.add(needle);
+                params.add(source);
+                locateStatement.setParamsStatement(params);
+                setExprTypes(ExprType.RBRACE);
+                return expr();
+            }
+
+            @Override
+            protected Statement exprRBrace(ExprInfo exprInfo)
+                    throws AntlrException {
+                push();
+                setExprTypes(ExprType.NIL);
+                return expr();
+            }
+
+            @Override
+            public Statement nil() {
+                return locateStatement;
+            }
+
+            private void expect(ExprType type, String message)
+                    throws AntlrException {
+                ExprInfo current = exprReader.getLastInfo();
+                if (current == null || current.getExprType() != type) {
+                    throw new AntlrException(
+                            "SQL语法错误：" + message
+                    );
+                }
+            }
+        }
+
+        /**
+         * CAST 函数参数解析器。
+         * 解析源表达式和标准 SQL 类型，并额外支持 CAST(... AS JSON)。
+         */
         public static class CastExpr extends HelperExpr {
             private CastTypeStatement castTypeStatement;
             private Statement statement;
@@ -1035,7 +1497,32 @@ public class FunctionExpr extends SqlExpr {
             @Override
             protected Statement exprAs(ExprInfo exprInfo) throws AntlrException {
                 push();
-                setExprTypes(ExprType.CHAR, ExprType.SIGNED, ExprType.UNSIGNED, ExprType.FLOAT, ExprType.DOUBLE, ExprType.DATE, ExprType.TIME, ExprType.DATETIME, ExprType.DECIMAL);
+                setExprTypes(
+                        ExprType.CHAR,
+                        ExprType.SIGNED,
+                        ExprType.UNSIGNED,
+                        ExprType.FLOAT,
+                        ExprType.DOUBLE,
+                        ExprType.DATE,
+                        ExprType.TIME,
+                        ExprType.DATETIME,
+                        ExprType.DECIMAL,
+                        ExprType.JSON,
+                        ExprType.LETTER
+                );
+                return expr();
+            }
+
+            @Override
+            protected Statement exprLetter(ExprInfo exprInfo) throws AntlrException {
+                throw new AntlrException("CAST不支持类型：" + exprInfo.getInfo());
+            }
+
+            @Override
+            protected Statement exprJson(ExprInfo exprInfo) throws AntlrException {
+                castTypeStatement = new CastTypeStatement.JsonCastStatement(statement);
+                push();
+                setExprTypes(ExprType.NIL);
                 return expr();
             }
 
@@ -1133,6 +1620,9 @@ public class FunctionExpr extends SqlExpr {
             }
         }
 
+        /**
+         * GROUP_CONCAT 参数、排序和分隔符解析器。
+         */
         public static class GroupConcatExpr extends HelperExpr {
             private FunctionStatement.GroupConcatStatement groupConcatStatement;
 
@@ -1192,6 +1682,9 @@ public class FunctionExpr extends SqlExpr {
             }
         }
 
+        /**
+         * EXTRACT(unit FROM expr) 单位与源表达式解析器。
+         */
         public static class ExtractExpr extends HelperExpr {
             private FunctionStatement.ExtractStatement extractStatement;
 
@@ -1289,6 +1782,10 @@ public class FunctionExpr extends SqlExpr {
         }
     }
 
+    /**
+     * 普通函数名和参数列表解析器。
+     * 为没有专用语法节点的函数生成通用 FunctionStatement。
+     */
     public static class MyFunctionExpr extends HelperExpr {
         private MyFunctionStatement myFunctionStatement;
 

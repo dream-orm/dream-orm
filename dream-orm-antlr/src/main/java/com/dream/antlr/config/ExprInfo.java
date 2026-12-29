@@ -1,5 +1,9 @@
 package com.dream.antlr.config;
 
+/**
+ * 词法表达式的识别结果。
+ * 记录表达式类型、原始文本及其在输入 SQL 中的起止位置，供递归下降解析器决定下一段语法分支。
+ */
 public class ExprInfo {
 
     private final String info;

@@ -25,12 +25,9 @@ dream-orm 主体保持零第三方依赖，周边能力以独立模块提供，�
 
 ## 自动化测试
 
-仓库使用 `dream-orm-tests` 统一维护自动化测试。该模块覆盖 SQL 方言、模板、Flex、JDBC、驱动、Spring/Solon 配置、TDengine、代码生成器，以及基于 H2 的完整读写链路。
-
-需要使用其他数据库验证时，可按模块约定把用例命名为 `*IT`，并通过 `integration` profile 执行。
+仓库使用 `dream-orm-tests` 统一维护自动化测试。该模块覆盖 SQL 方言、模板、Flex、JDBC、驱动、Spring/Solon 配置、TDengine、代码生成器，以及基于 H2 的完整读写链路。测试结构、运行方式和新增语法测试规范见 [测试指南](/guide/testing)。
 
 ## 社区
 
 - GitHub：<https://github.com/dream-orm/dream-orm>
-- Gitee：<https://gitee.com/moxiaoai/dream-orm>
 - [升级日志](/change-log/) · [用户](/users/) · [交流群](/guide/exchange)

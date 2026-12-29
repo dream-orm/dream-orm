@@ -6,6 +6,10 @@ import com.dream.system.typehandler.util.TypeUtil;
 
 import java.sql.Types;
 
+/**
+ * {@link Byte} 类型转换器注册包装。
+ * 声明字节与整数类 JDBC 类型注册键，并返回 {@link ByteTypeHandler}。
+ */
 public class ByteTypeHandlerWrapper implements TypeHandlerWrapper {
     @Override
     public TypeHandler<Byte> getTypeHandler() {

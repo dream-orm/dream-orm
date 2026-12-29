@@ -9,9 +9,43 @@ import com.dream.antlr.util.AntlrUtil;
 import java.util.List;
 
 /**
- * sqlserver2008方言
+ * SQL Server 2008 兼容方言。
+ * 在 SQL Server 公共转换规则上使用 ROW_NUMBER 分页，并关闭 2008 不支持的聚合和日期函数。
  */
 public class ToSQLServer08 extends ToSQLServer {
+    /**
+     * SQL Server 2008 不支持 2016 才引入的 DROP ... IF EXISTS DDL 语法。
+     */
+    @Override
+    protected boolean ddlSupportsIfExists() {
+        return false;
+    }
+
+    @Override
+    protected boolean ddlSupportsDropIndexIfExists() {
+        return false;
+    }
+
+    @Override
+    protected boolean ddlSupportsReplaceView() {
+        return false;
+    }
+
+    @Override
+    protected boolean supportsStringAgg() {
+        return false;
+    }
+
+    @Override
+    protected boolean supportsFormatFunction() {
+        return false;
+    }
+
+    @Override
+    protected boolean supportsConcatWs() {
+        return false;
+    }
+
     @Override
     protected String toString(QueryStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
         LimitStatement limitStatement = statement.getLimitStatement();
@@ -35,7 +69,10 @@ public class ToSQLServer08 extends ToSQLServer {
             FuncOverStatement funcOverStatement = new FuncOverStatement();
             funcOverStatement.setFunctionStatement(new FunctionStatement.RowNumberStatement());
             OverStatement overStatement = new OverStatement();
-            overStatement.setOrderStatement(orderStatement);
+            WindowSpecificationStatement specification =
+                    new WindowSpecificationStatement();
+            specification.setOrderStatement(orderStatement);
+            overStatement.setSpecification(specification);
             funcOverStatement.setOverStatement(overStatement);
             AliasStatement aliasStatement = AntlrUtil.aliasStatement(funcOverStatement, new SymbolStatement.LetterStatement("V_R_N"));
             statement.getSelectStatement().getSelectList().add(aliasStatement);

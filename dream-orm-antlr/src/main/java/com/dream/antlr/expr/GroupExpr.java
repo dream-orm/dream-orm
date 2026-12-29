@@ -9,7 +9,8 @@ import com.dream.antlr.smt.GroupStatement;
 import com.dream.antlr.smt.Statement;
 
 /**
- * 分组语法解析器
+ * GROUP BY 子句解析器。
+ * 解析分组表达式列表以及 MySQL WITH ROLLUP 选项。
  */
 public class GroupExpr extends HelperExpr {
     private final GroupStatement groupStatement = new GroupStatement();
@@ -45,6 +46,21 @@ public class GroupExpr extends HelperExpr {
     @Override
     protected Statement exprHelp(Statement statement) throws AntlrException {
         groupStatement.setGroup(statement);
+        setExprTypes(ExprType.WITH, ExprType.NIL);
+        return expr();
+    }
+
+    @Override
+    protected Statement exprWith(ExprInfo exprInfo) throws AntlrException {
+        push();
+        setExprTypes(ExprType.ROLLUP);
+        return expr();
+    }
+
+    @Override
+    protected Statement exprRollup(ExprInfo exprInfo) throws AntlrException {
+        groupStatement.setRollup(true);
+        push();
         setExprTypes(ExprType.NIL);
         return expr();
     }

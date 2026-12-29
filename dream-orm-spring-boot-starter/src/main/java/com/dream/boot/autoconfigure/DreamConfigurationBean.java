@@ -8,6 +8,10 @@ import org.springframework.context.annotation.Bean;
 
 import javax.sql.DataSource;
 
+/**
+ * Spring Boot 下 Configuration 扫描器的自动注册入口。
+ * 仅当容器中存在唯一 DataSource 时启用，并负责在数据源自动配置完成后发布 {@link ConfigurationBean}。
+ */
 @org.springframework.context.annotation.Configuration
 @ConditionalOnSingleCandidate(DataSource.class)
 @AutoConfigureAfter(name = {

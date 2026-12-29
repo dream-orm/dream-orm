@@ -62,6 +62,22 @@ class CommonTypesTest {
         assertTrue(map.containsKey("UsErNaMe"));
         assertNull(map.get(1));
         assertFalse(map.containsKey(1));
+
+        map.putAll(Collections.singletonMap("DisplayName", 3));
+        assertEquals(Integer.valueOf(3), map.get("displayname"));
+        assertEquals(Integer.valueOf(3), map.getOrDefault("DISPLAYNAME", 0));
+        assertEquals(Integer.valueOf(3), map.putIfAbsent("displayname", 4));
+        assertEquals(Integer.valueOf(4), map.compute("DISPLAYNAME", (key, value) -> 4));
+        assertTrue(map.remove("displayname", 4));
+        assertFalse(map.containsKey("DISPLAYNAME"));
+        assertEquals(Integer.valueOf(9), map.getOrDefault(1, 9));
+
+        assertNull(map.put(null, 5));
+        assertEquals(Integer.valueOf(5), map.get(null));
+        assertTrue(map.containsKey(null));
+        assertEquals(Integer.valueOf(5), map.getOrDefault(null, 0));
+        assertTrue(map.remove(null, 5));
+        assertFalse(map.containsKey(null));
     }
 
     @Test

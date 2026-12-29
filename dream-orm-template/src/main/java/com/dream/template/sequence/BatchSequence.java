@@ -6,6 +6,10 @@ import com.dream.system.table.TableInfo;
 
 import java.util.List;
 
+/**
+ * 批量主键策略包装器。
+ * 对非自增策略，把底层 Sequence 的执行逐条应用到批量 MappedStatement 集合。
+ */
 public class BatchSequence implements SequenceWrapper {
     public Sequence sequence;
 

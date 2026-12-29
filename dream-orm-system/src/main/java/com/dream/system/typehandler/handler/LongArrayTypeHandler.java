@@ -1,36 +1,29 @@
 package com.dream.system.typehandler.handler;
 
-import com.dream.util.common.ObjectUtil;
-
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
-import java.util.Arrays;
-import java.util.StringJoiner;
-import java.util.stream.Collectors;
 
+/**
+ * Long[] 类型处理器。
+ * 优先使用兼容旧数据的逗号格式，遇到 null 或特殊内容时改用内部标记 JSON 格式无损往返。
+ */
 public class LongArrayTypeHandler extends BaseTypeHandler<Long[]> {
 
     @Override
     public void setParameter(PreparedStatement ps, int index, Long[] parameter, int jdbcType) throws SQLException {
-        StringJoiner joiner = new StringJoiner(",");
-        for (int i = 0; i < parameter.length; i++) {
-            joiner.add(String.valueOf(parameter[i]));
-        }
-        ps.setString(index, joiner.toString());
+        ps.setString(index, ArrayTypeHandlerSupport.encodeLongs(parameter));
     }
 
     @Override
     public Long[] getResult(ResultSet rs, int index, int jdbcType) throws SQLException {
-        String result = rs.getString(index);
-        return getResult(result);
+        return read(rs.getString(index));
     }
 
     @Override
     public Long[] getResult(ResultSet rs, String column, int jdbcType) throws SQLException {
-        String result = rs.getString(column);
-        return getResult(result);
+        return read(rs.getString(column));
     }
 
     @Override
@@ -39,13 +32,14 @@ public class LongArrayTypeHandler extends BaseTypeHandler<Long[]> {
     }
 
     protected Long[] getResult(String result) {
-        if (ObjectUtil.isNull(result)) {
-            return null;
+        return ArrayTypeHandlerSupport.decodeLongs(result);
+    }
+
+    private Long[] read(String result) throws SQLException {
+        try {
+            return getResult(result);
+        } catch (IllegalArgumentException exception) {
+            throw new SQLException("无法读取 Long[] 字段", exception);
         }
-        Long[] results = Arrays.stream(result.split(","))
-                .map(res -> Long.valueOf(res))
-                .collect(Collectors.toList())
-                .toArray(new Long[0]);
-        return results;
     }
 }

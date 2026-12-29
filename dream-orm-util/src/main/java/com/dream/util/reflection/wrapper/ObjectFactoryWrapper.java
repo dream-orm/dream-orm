@@ -7,6 +7,11 @@ import com.dream.util.reflection.factory.ObjectFactory;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
+/**
+ * 对象工厂选择器。
+ * 根据目标类型选择最具体的 {@link ObjectFactory} 实现，并负责在目标为空时创建合适的容器实例。
+ * 类型选择结果可由 {@link com.dream.util.common.ObjectWrapper} 缓存，减少重复判断。
+ */
 public interface ObjectFactoryWrapper {
     static ObjectFactoryWrapper wrapper(Class type) {
         if (ReflectUtil.isBaseClass(type)) {

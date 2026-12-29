@@ -1,13 +1,29 @@
 # dream-orm 升级日志
 
-## v1.4.3
+## v1.5.0
 
-- 新增：支持 Apache IoTDB 2.0 表模型方言
-- 修复：时间、日期类型字段无法正确读取 SQL NULL
-- 新增：二级缓存，版本缓存
-- 新增：类型选择器支持Instant
-- 修复：编译加锁，防止并发报错
-- 优化：错误友好提示
+- 优化：统一内置 `@函数` 命名，`@?`、`@non`、`@not`、`@rep`、`@insertMap`、`@insertMaps` 分别调整为 `@arg`、`@rm_null`、`@rm_empty`、`@raw`、`@insert_map`、`@insert_maps`；同步将 `MarkInvoker`、`NonInvoker`、`NotInvoker`、`RepInvoker` 重命名为 `ArgInvoker`、`RemoveNullInvoker`、`RemoveEmptyInvoker`、`RawInvoker`，旧函数名不再注册，其中 `@?` 不再作为合法函数形式解析
+- 新增：完善 MySQL 风格 DDL，覆盖 `CREATE` / `ALTER` / `RENAME` / `DROP` / `TRUNCATE TABLE`、索引、视图和数据库级语句，支持 `CREATE TABLE ... LIKE/AS SELECT`、CTAS 显式列定义、分区及增删/重组/截断、函数索引、索引选项与可见性、`CHECK ENFORCED`、列/表/索引重命名、`ALTER COLUMN SET/DROP DEFAULT`、`ALGORITHM/LOCK`、表/数据库选项、字符集转换、生成列和视图 `ALGORITHM/DEFINER/SQL SECURITY`；DDL 可经 `Session`、`@Mapper` 和缓存治理链路执行
+- 优化：重构 SQL 解析器架构，将 DDL、`LOAD DATA`、`SELECT INTO`、JSON、`ON DUPLICATE KEY UPDATE`、窗口帧、查询锁、`STRAIGHT_JOIN` 及 DML 修饰符等语法词统一纳入 `ExprType`，移除 `isWord` / `acceptWord` 等原始字符串分发并统一使用 `setExprTypes(...)` / `exprXxx(...)`；DDL 公共逻辑拆分到独立解析器，公开可独立解析语句和片段的入口，同时保留上下文标识符兼容并完善错误定位
+- 优化：修复空值缓存失效和组合哈希碰撞风险，动态 SQL 改为克隆 AST 后并发渲染；缓存简单结果集映射、Mapper 方法元数据和枚举 TypeHandler，并增强表元数据、对象属性适配及大小写无关 Map 的并发安全与 Map 契约一致性；修复 Drive 事务自动提交配置、审计上下文并发隔离、事务 ID 分配和版本缓存键
+- 新增：完善查询与连接语法，支持括号查询参与 `UNION` / `INTERSECT` / `EXCEPT`、集合运算 `ALL`、`WITH RECURSIVE`、`WITH ROLLUP`、`LATERAL`、`NATURAL JOIN`、`JOIN ... USING(...)`、`SELECT` 修饰符、`STRAIGHT_JOIN`、`TABLE` 查询简写、命名窗口、`ROWS` / `RANGE` / `GROUPS` 窗口帧、`MATCH ... AGAINST`、`FOR SHARE`、`FOR UPDATE OF`、`NOWAIT`、`SKIP LOCKED`、optimizer hint 和版本化注释
+- 新增：完善 MySQL 风格 DML 与导入导出语法，支持 `INSERT ... SET` / `SELECT`、`VALUES` / `VALUE`、行别名、`VALUES(column)`、`ON DUPLICATE KEY UPDATE`、`REPLACE INTO`、多表 `UPDATE` / `DELETE`、`PARTITION` 表选择，以及 `SELECT ... INTO` 用户变量 / `OUTFILE` / `DUMPFILE` 和 `LOAD DATA INFILE` 的字符集、字段与行格式选项
+- 新增：扩充表达式、函数与 JSON 语法，支持 `SUBSTRING(... FROM ... FOR ...)`、`TRIM([BOTH|LEADING|TRAILING] ... FROM ...)`、`POSITION(... IN ...)`、`<=>`、`DIV`、`REGEXP`、`SOUNDS LIKE`、`MEMBER OF`、`XOR`、`ANY` / `SOME` / `ALL`、行值比较、`LIKE ... ESCAPE`、JSON 路径运算符、`BINARY`、`COLLATE`、`CAST(... AS JSON)`、`CONVERT(... USING ...)`、`DEFAULT`、位/十六进制/字符集引导字面量、组合 `INTERVAL`、`JSON_OBJECT`、`JSON_ARRAY`、`JSON_ARRAYAGG`、`JSON_EXTRACT`、`JSON_UNQUOTE`、`JSON_VALUE`、`JSON_TABLE` 和 `VALUES ROW(...)` 表构造器
+- 新增：支持 SQLite 和 Apache IoTDB 2.0 方言；SQLite 覆盖标识符、分页、函数、递归 CTE、窗口、集合运算和基础 DML 转换
+- 优化：增强 MySQL 风格 SQL 到 PostgreSQL、Oracle、SQL Server、达梦、ClickHouse 等方言的转换与版本能力校验，不兼容语法在渲染阶段明确拒绝
+- 新增：Flex 主语法收口到标准关系型 SQL，补齐 `JOIN ... USING`、`FULL JOIN`、`CROSS JOIN`、`NATURAL JOIN` 以及 `INTERSECT` / `EXCEPT` 链式 API；扩展 Flex 函数 API，补齐 `CHAR_LENGTH`、标准当前日期时间、`TIMESTAMP`、`WEEKDAY`、JSON 函数和窗口函数，增加 `WindowDef` 与 `ColumnDef.over(...)`，支持 `PARTITION BY`、`ORDER BY` 和 `ROWS` / `RANGE` / `GROUPS` 窗口帧
+- 新增：类型选择器支持 Instant、Character、BigInteger、UUID、LocalTime、OffsetDateTime、ZonedDateTime、OffsetTime、YearMonth、Clob、NClob 与 Byte[]；支持二级缓存与版本缓存
+- 优化：`String[]` / `Long[]` 支持逗号、NULL、空元素与空数组的无损兼容编码
+- 测试：新增独立 `dream-orm-tests` 测试模块，覆盖 SQL 解析、DDL MySQL/PostgreSQL Testcontainers 真实数据库测试、方言矩阵、类型转换、JDBC、缓存、代码生成和框架集成
+- 测试：新增 Mapper / TemplateMapper / FlexMapper 的 `MethodInfo` 复用基线
+- 修复：多租户查询补齐逗号连接和无 `ON` 的 `CROSS JOIN` 条件，`INSERT ... SELECT` 会同步补齐目标列、租户值和 UNION 分支；无列清单或含通配符的租户 `INSERT ... SELECT` 明确拒绝
+- 修复：mate 治理插件统一复杂 JOIN 条件注入，补齐数据权限 UPDATE/DELETE、逻辑删除 JOIN 过滤、多表乐观锁别名、动态表名 JOIN/schema/分区保真、Inject 固定执行顺序，以及多数据源上下文恢复和连接属性生效问题
+- 修复：动态表名查询在 `FROM` 节点再替换物理表，避免 Mapper 或 TemplateMapper 的 `@*()` / 全列查询提前按未注册的运行表推导出空列
+- 修复：时间、日期类型字段无法正确读取 SQL NULL，并完善时间日期 JDBC 方法、LocalDateTime NULL 类型与 Byte[] 泛型转换
+- 修复：编译流程加锁防止并发报错；函数名与左括号之间存在空白、制表符或换行时仍可解析
+- 修复：Flex `exists(QueryDef)` 不再修改原查询的投影和 LIMIT，存在性查询通过独立派生子查询执行，原 `QueryDef` 可继续复用
+- 修复：单条查询命中多行时统一抛出清晰的 `DreamRunTimeException`，不再暴露内部单槽数组越界
+- 修复：`@Min`、`@Max`、`@Range` 使用 `BigDecimal` 比较任意 `Number`，支持 `Integer`、`Long`、`BigDecimal` 和浮点字段；`@NotExist` 仅在 INSERT 前执行
 
 ## v1.4.2
 
@@ -216,7 +232,7 @@
 - 优化：当指定多包扫描时，若类已经被扫描，无需再次解析
 - 优化：模板操作条件注解支持手动指定映射数据库字段
 - 优化：修改映射拦截接口参数
-- 修复：解决参数格式为a.b的特殊标识`:`无法转化转化为@?
+- 修复：解决参数格式为a.b的特殊标识`:`无法转化转化为@arg
 - 修复：解决当存在where子查询的表名和主表一样事，@*函数主表别名识别错误
 
 ## v1.2.3

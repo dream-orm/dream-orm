@@ -26,6 +26,10 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 
+/**
+ * 默认原生 JDBC Mapper。
+ * 提供直接 SQL 的查询、更新、批量和表映射操作，适合方言未覆盖或数据库专用 SQL。
+ */
 public class DefaultJdbcMapper implements JdbcMapper {
     private final Session session;
     private final TableFactory tableFactory;
@@ -121,7 +125,7 @@ public class DefaultJdbcMapper implements JdbcMapper {
     }
 
     @Override
-    public int updateNonById(Object view) {
+    public int updateNonNullById(Object view) {
         return updateById(view, true);
     }
 

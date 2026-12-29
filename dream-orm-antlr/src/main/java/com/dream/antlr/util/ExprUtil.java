@@ -7,8 +7,14 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
 
+/**
+ * SQL 表达式解析工具。
+ * 提供字符分类、token 到 {@link ExprType} 的映射、关键字判断和函数识别能力。
+ */
 public class ExprUtil {
     private static final Set<ExprType> keywordSet = new HashSet<>(Arrays.asList(Constant.KEYWORD));
+    private static final Set<ExprType> identifierKeywordSet =
+            new HashSet<>(Arrays.asList(Constant.IDENTIFIER_KEYWORD));
     private static final Set<ExprType> functionSet = new HashSet<>(Arrays.asList(Constant.FUNCTION));
 
     public static boolean isLetter(int c) {
@@ -55,6 +61,8 @@ public class ExprUtil {
                 return ExprType.OUTER;
             case 2282794:
                 return ExprType.JOIN;
+            case -1848073207:
+                return ExprType.NATURAL;
             case 2098:
                 return ExprType.AS;
             case 2664646:
@@ -107,6 +115,260 @@ public class ExprUtil {
                 return ExprType.SET;
             case 2012838315:
                 return ExprType.DELETE;
+            case 1996002556:
+                return ExprType.CREATE;
+            case 62375926:
+                return ExprType.ALTER;
+            case 2107119:
+                return ExprType.DROP;
+            case -1881265346:
+                return ExprType.RENAME;
+            case 2342118:
+                return ExprType.LOAD;
+            case 2090922:
+                return ExprType.DATA;
+            case 79578030:
+                return ExprType.TABLE;
+            case -388441686:
+                return ExprType.OUTFILE;
+            case -1339095696:
+                return ExprType.DUMPFILE;
+            case -2130846687:
+                return ExprType.INFILE;
+            case -991309385:
+                return ExprType.CONCURRENT;
+            case 2073588409:
+                return ExprType.FIELDS;
+            case 785993295:
+                return ExprType.LOW_PRIORITY;
+            case 892009377:
+                return ExprType.HIGH_PRIORITY;
+            case -2026635966:
+                return ExprType.DELAYED;
+            case 77409741:
+                return ExprType.QUICK;
+            case -61084354:
+                return ExprType.DISTINCTROW;
+            case -342592494:
+                return ExprType.RECURSIVE;
+            case 521715535:
+                return ExprType.STRAIGHT_JOIN;
+            case 64972:
+                return ExprType.ANY;
+            case 2551028:
+                return ExprType.SOME;
+            case 1844922713:
+                return ExprType.CURRENT;
+            case 81338:
+                return ExprType.ROW;
+            case 2521561:
+                return ExprType.ROWS;
+            case 77742365:
+                return ExprType.RANGE;
+            case 2110836180:
+                return ExprType.GROUPS;
+            case 273740228:
+                return ExprType.UNBOUNDED;
+            case 1406276771:
+                return ExprType.PRECEDING;
+            case -742456719:
+                return ExprType.FOLLOWING;
+            case 78862271:
+                return ExprType.SHARE;
+            case 2547071:
+                return ExprType.SKIP;
+            case -2044123382:
+                return ExprType.LOCKED;
+            case 2519:
+                return ExprType.OF;
+            case 1859918994:
+                return ExprType.RETURNING;
+            case 66096429:
+                return ExprType.EMPTY;
+            case -2032180703:
+                return ExprType.DEFAULT;
+            case 55823113:
+                return ExprType.CHARACTER;
+            case 72439519:
+                return ExprType.LINES;
+            case -823723485:
+                return ExprType.TERMINATED;
+            case 2099433536:
+                return ExprType.STARTING;
+            case 1859054829:
+                return ExprType.OPTIONALLY;
+            case -1803551915:
+                return ExprType.ENCLOSED;
+            case -746644509:
+                return ExprType.ESCAPED;
+            case -306684693:
+                return ExprType.DUPLICATE;
+            case 2372003:
+                return ExprType.MODE;
+            case 782694408:
+                return ExprType.BOOLEAN;
+            case -830962856:
+                return ExprType.LANGUAGE;
+            case 77406376:
+                return ExprType.QUERY;
+            case -1490494305:
+                return ExprType.EXPANSION;
+            case 2044801:
+                return ExprType.BOTH;
+            case 768341734:
+                return ExprType.LEADING;
+            case 2058686492:
+                return ExprType.TRAILING;
+            case -1995614985:
+                return ExprType.NESTED;
+            case 2448421:
+                return ExprType.PATH;
+            case 66247144:
+                return ExprType.ERROR;
+            case 81434961:
+                return ExprType.VALUE;
+            case -1872078888:
+                return ExprType.ROLLUP;
+            case 2286824:
+                return ExprType.JSON;
+            case 2075258214:
+                return ExprType.SQL_SMALL_RESULT;
+            case 2133841805:
+                return ExprType.SQL_BIG_RESULT;
+            case 15725611:
+                return ExprType.SQL_BUFFER_RESULT;
+            case -977599787:
+                return ExprType.SQL_NO_CACHE;
+            case 1253302673:
+                return ExprType.SQL_CACHE;
+            case 461170735:
+                return ExprType.SQL_CALC_FOUND_ROWS;
+            case 1530431785:
+                return ExprType.POSITION;
+            case 1925345846:
+                return ExprType.ACTION;
+            case 62197180:
+                return ExprType.AFTER;
+            case -1282882481:
+                return ExprType.ALGORITHM;
+            case 1933739535:
+                return ExprType.ALWAYS;
+            case 19815615:
+                return ExprType.AUTO_INCREMENT;
+            case 1272812180:
+                return ExprType.CASCADE;
+            case 802471984:
+                return ExprType.CASCADED;
+            case 1986660272:
+                return ExprType.CHANGE;
+            case 1457057068:
+                return ExprType.CHARSET;
+            case 64089320:
+                return ExprType.CHECK;
+            case 1993459542:
+                return ExprType.COLUMN;
+            case 1667703741:
+                return ExprType.COLUMNS;
+            case 1668381247:
+                return ExprType.COMMENT;
+            case 294715869:
+                return ExprType.CONSTRAINT;
+            case -1722875525:
+                return ExprType.DATABASE;
+            case -2031949321:
+                return ExprType.DEFINER;
+            case -1027540093:
+                return ExprType.ENCRYPTION;
+            case -1714819902:
+                return ExprType.ENFORCED;
+            case 2049633858:
+                return ExprType.ENGINE;
+            case -1661978433:
+                return ExprType.ENGINE_ATTRIBUTE;
+            case 66902672:
+                return ExprType.FIRST;
+            case 40307892:
+                return ExprType.FOREIGN;
+            case 2114615356:
+                return ExprType.FULLTEXT;
+            case -1221416593:
+                return ExprType.GENERATED;
+            case 2210062:
+                return ExprType.HASH;
+            case 69808306:
+                return ExprType.INDEX;
+            case 884789133:
+                return ExprType.INVISIBLE;
+            case 74303:
+                return ExprType.KEY;
+            case -834197869:
+                return ExprType.KEY_BLOCK_SIZE;
+            case 2333081:
+                return ExprType.LESS;
+            case -2049342683:
+                return ExprType.LINEAR;
+            case 2336926:
+                return ExprType.LIST;
+            case 72607563:
+                return ExprType.LOCAL;
+            case 1211406989:
+                return ExprType.MAXVALUE;
+            case -2015466310:
+                return ExprType.MODIFY;
+            case 2497:
+                return ExprType.NO;
+            case -1956807563:
+                return ExprType.OPTION;
+            case -1942081505:
+                return ExprType.PARSER;
+            case 525547209:
+                return ExprType.PARTITIONS;
+            case 1410417758:
+                return ExprType.PRECISION;
+            case 403216866:
+                return ExprType.PRIMARY;
+            case 1870042760:
+                return ExprType.REFERENCES;
+            case -1290495786:
+                return ExprType.REORGANIZE;
+            case 446081724:
+                return ExprType.RESTRICT;
+            case 1804445212:
+                return ExprType.ROW_FORMAT;
+            case -1854658143:
+                return ExprType.SCHEMA;
+            case -51549110:
+                return ExprType.SECONDARY_ENGINE_ATTRIBUTE;
+            case 1731749696:
+                return ExprType.SECURITY;
+            case -1293670172:
+                return ExprType.SPATIAL;
+            case 82350:
+                return ExprType.SQL;
+            case -1838737501:
+                return ExprType.STORED;
+            case 476614193:
+                return ExprType.TEMPORARY;
+            case 2573729:
+                return ExprType.THAN;
+            case 2683:
+                return ExprType.TO;
+            case -1787199535:
+                return ExprType.UNIQUE;
+            case 955252816:
+                return ExprType.VARYING;
+            case 2634405:
+                return ExprType.VIEW;
+            case 1184148203:
+                return ExprType.VIRTUAL;
+            case 1184726098:
+                return ExprType.VISIBLE;
+            case 2073136296:
+                return ExprType.WITHOUT;
+            case 1470058539:
+                return ExprType.ZEROFILL;
+            case 2759596:
+                return ExprType.ZONE;
             case 1353045189:
                 return ExprType.INTERVAL;
             case 62568241:
@@ -331,6 +593,10 @@ public class ExprUtil {
                 return ExprType.OFFSET;
             case 80895663:
                 return ExprType.UNION;
+            case -1005357825:
+                return ExprType.INTERSECT;
+            case 2058746137:
+                return ExprType.EXCEPT;
             case 69801:
                 return ExprType.FOR;
             case -1986278730:
@@ -361,6 +627,47 @@ public class ExprUtil {
                 return ExprType.TO_DATE;
             case -914382798:
                 return ExprType.TO_TIMESTAMP;
+            case 2022804490:
+                return ExprType.JSON_EXTRACT;
+            case -1245964532:
+                return ExprType.JSON_UNQUOTE;
+            case -777463178:
+                return ExprType.JSON_OBJECT;
+            case -2115734494:
+                return ExprType.JSON_ARRAY;
+            case -1201177217:
+                return ExprType.JSON_ARRAYAGG;
+            case -2096852166:
+                return ExprType.JSON_VALUE;
+            case -2098709097:
+                return ExprType.JSON_TABLE;
+            case 87099:
+                return ExprType.XOR;
+            case -1881469687:
+            case 78065385:
+                return ExprType.REGEXP;
+            case 81044580:
+                return ExprType.USING;
+            case -1734422544:
+                return ExprType.WINDOW;
+            case 73130405:
+                return ExprType.MATCH;
+            case -346851935:
+                return ExprType.AGAINST;
+            case 1959329793:
+                return ExprType.BINARY;
+            case 1667424262:
+                return ExprType.COLLATE;
+            case 671410071:
+                return ExprType.LATERAL;
+            case 2054124673:
+                return ExprType.ESCAPE;
+            case -1843180220:
+                return ExprType.SOUNDS;
+            case -2024440166:
+                return ExprType.MEMBER;
+            case 2342187:
+                return ExprType.LOCK;
             default:
                 return ExprType.LETTER;
         }
@@ -372,6 +679,13 @@ public class ExprUtil {
 
     public static boolean isKeyWord(ExprType exprType) {
         return keywordSet.contains(exprType);
+    }
+
+    /**
+     * 判断关键字是否可在普通标识符上下文作为名称使用。
+     */
+    public static boolean isIdentifierKeyword(ExprType exprType) {
+        return identifierKeywordSet.contains(exprType);
     }
 
     public static boolean isFunction(ExprType exprType) {
@@ -387,6 +701,6 @@ public class ExprUtil {
     }
 
     public static boolean isBlank(int c) {
-        return c == 9 || c == 10 || c == 32;
+        return c == 9 || c == 10 || c == 13 || c == 32;
     }
 }

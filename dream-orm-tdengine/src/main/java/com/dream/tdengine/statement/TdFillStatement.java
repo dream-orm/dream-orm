@@ -8,6 +8,10 @@ import com.dream.antlr.sql.ToSQL;
 
 import java.util.List;
 
+/**
+ * TDengine 时序窗口的 FILL 子句 AST。
+ * 把填充策略及可选填充值渲染为 {@code FILL(...)}。
+ */
 public class TdFillStatement extends MyFunctionStatement {
     @Override
     public String toString(ToSQL toSQL, Assist assist, List<Invoker> invokerList) throws AntlrException {

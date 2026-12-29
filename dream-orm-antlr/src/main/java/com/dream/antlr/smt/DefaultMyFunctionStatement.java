@@ -7,6 +7,10 @@ import com.dream.antlr.sql.ToSQL;
 
 import java.util.List;
 
+/**
+ * 默认 SQL 函数 AST 实现。
+ * 使用保存的函数名直接渲染 {@code name(args)}，适用于不依赖特定方言转换的普通数据库函数。
+ */
 public class DefaultMyFunctionStatement extends MyFunctionStatement {
     private String functionName;
 

@@ -8,6 +8,10 @@ import com.dream.antlr.sql.ToSQL;
 
 import java.util.List;
 
+/**
+ * {@code @函数} 的求值与 AST 处理契约。
+ * Invoker 负责把函数节点翻译为 SQL 或替换为实际 AST，并可向遍历链提供额外的结构改写处理器。
+ */
 public interface Invoker {
     /**
      * 翻译@函数抽象树

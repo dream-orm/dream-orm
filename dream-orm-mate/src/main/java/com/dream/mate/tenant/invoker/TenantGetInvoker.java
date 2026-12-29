@@ -11,6 +11,10 @@ import com.dream.mate.tenant.inject.TenantHandler;
 
 import java.util.List;
 
+/**
+ * 当前租户值 Invoker。
+ * 将策略返回的租户对象转为可直接嵌入 SQL 的常量；字符串加单引号，空值输出 NULL。
+ */
 public class TenantGetInvoker extends AbstractInvoker {
     public static final String FUNCTION = "dream_mate_tenant_get";
     private TenantHandler tenantHandler;

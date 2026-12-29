@@ -33,6 +33,7 @@ public class ToIoTDB extends ToPubSQL {
 
     @Override
     protected String toString(InsertStatement statement, Assist assist, List<Invoker> invokerList) throws AntlrException {
+        checkInsertStatement(statement);
         if (statement.isIgnore()) {
             throw new AntlrException("IoTDB 方言不支持 INSERT IGNORE，请使用普通 INSERT");
         }

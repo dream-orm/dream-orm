@@ -6,6 +6,9 @@ import com.dream.util.reflection.factory.ObjectFactory;
 
 import java.util.LinkedList;
 
+/**
+ * {@link LinkedList} 对象工厂选择器。
+ */
 public class LinkedListObjectFactoryWrapper implements ObjectFactoryWrapper {
 
     @Override

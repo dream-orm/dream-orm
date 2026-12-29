@@ -11,6 +11,10 @@ import com.dream.mate.transform.invoker.TransformInvoker;
 
 import java.util.List;
 
+/**
+ * 普通标识符处理器。
+ * 当字段名命中受限关键字集合时，将其改写为带数据库引用标记的标识符，避免 SQL 解析歧义。
+ */
 public class LetterHandler extends AbstractHandler {
     private TransformInvoker transformInvoker;
 

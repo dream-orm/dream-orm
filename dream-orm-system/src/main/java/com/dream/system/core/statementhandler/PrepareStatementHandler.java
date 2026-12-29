@@ -12,6 +12,10 @@ import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * PreparedStatement 语句处理器。
+ * 按映射顺序绑定 MappedParam，设置查询超时，执行查询、更新或分批 SELECT 语句，并在需要时声明生成主键列。
+ */
 public class PrepareStatementHandler implements StatementHandler<PreparedStatement> {
 
     @Override

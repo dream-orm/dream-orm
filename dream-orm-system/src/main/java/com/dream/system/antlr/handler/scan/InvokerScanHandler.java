@@ -7,6 +7,10 @@ import com.dream.antlr.smt.InvokerStatement;
 import com.dream.antlr.smt.Statement;
 import com.dream.system.antlr.invoker.ScanInvoker;
 
+/**
+ * 未展开 Invoker 扫描处理器。
+ * 收集渲染后仍没有实际 AST 替换节点的 InvokerStatement，用于区分动态参数 SQL 并保留其参数绑定信息。
+ */
 public class InvokerScanHandler extends AbstractHandler {
     private final ScanInvoker.ScanInfo scanInfo;
 

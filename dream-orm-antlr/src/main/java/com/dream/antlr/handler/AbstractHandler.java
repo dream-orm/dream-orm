@@ -9,6 +9,11 @@ import com.dream.antlr.sql.ToSQL;
 import java.util.List;
 import java.util.Queue;
 
+/**
+ * AST 遍历处理器的生命周期基类。
+ * 在 {@code visit} 前按兴趣匹配节点并递归应用绑定处理器，在 {@code visit} 后执行反向收尾逻辑；
+ * 通过引用计数管理嵌套命中，避免子节点处理状态被提前回收。
+ */
 public abstract class AbstractHandler implements Handler {
 
     private Handler[] boundHandlerList;

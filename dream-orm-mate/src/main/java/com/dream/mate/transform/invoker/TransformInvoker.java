@@ -14,6 +14,10 @@ import com.dream.mate.transform.inject.TransformHandler;
 
 import java.util.List;
 
+/**
+ * 标识符关键字保护总控 Invoker。
+ * 注册 {@link LetterHandler}，在保持 SQL AST 可复用的同时完成关键字引用转换。
+ */
 public class TransformInvoker extends AbstractInvoker {
     public static final String FUNCTION = "dream_mate_block";
     private TransformHandler transformHandler;

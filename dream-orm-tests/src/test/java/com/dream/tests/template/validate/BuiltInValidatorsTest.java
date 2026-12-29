@@ -3,6 +3,7 @@ package com.dream.tests.template.validate;
 import com.dream.template.validate.*;
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashMap;
@@ -96,6 +97,36 @@ class BuiltInValidatorsTest {
         assertNull(new RangeValidator().validate(1.5D, rangeParams));
         assertNull(new RangeValidator().validate(9.5D, rangeParams));
         assertEquals("range", new RangeValidator().validate(9.6D, rangeParams));
+    }
+
+    @Test
+    void numericBoundValidatorsAcceptEveryNumberTypeWithoutNarrowingToDouble() {
+        Map<String, Object> minParams = new HashMap<>();
+        minParams.put("value", new BigDecimal("1.5"));
+        minParams.put("msg", "min");
+        Map<String, Object> maxParams = new HashMap<>();
+        maxParams.put("value", 9.5D);
+        maxParams.put("msg", "max");
+        Map<String, Object> rangeParams = new HashMap<>();
+        rangeParams.put("min", 1.5D);
+        rangeParams.put("max", new BigDecimal("9.5"));
+        rangeParams.put("msg", "range");
+
+        assertNull(new MinValidator().validate(Integer.valueOf(2), minParams));
+        assertNull(new MinValidator().validate(Long.valueOf(2L), minParams));
+        assertNull(new MinValidator().validate(new BigDecimal("1.50"), minParams));
+        assertEquals("min", new MinValidator().validate(BigDecimal.ONE, minParams));
+
+        assertNull(new MaxValidator().validate(Integer.valueOf(9), maxParams));
+        assertNull(new MaxValidator().validate(Long.valueOf(9L), maxParams));
+        assertEquals("max", new MaxValidator().validate(new BigDecimal("9.51"), maxParams));
+
+        assertNull(new RangeValidator().validate(2, rangeParams));
+        assertNull(new RangeValidator().validate(2L, rangeParams));
+        assertNull(new RangeValidator().validate(new BigDecimal("1.500"), rangeParams));
+        assertNull(new RangeValidator().validate(9.5F, rangeParams));
+        assertEquals("range", new RangeValidator().validate(new BigDecimal("1.49"), rangeParams));
+        assertEquals("range", new RangeValidator().validate(new BigDecimal("9.51"), rangeParams));
     }
 
     @Test

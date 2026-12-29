@@ -4,7 +4,7 @@ package com.dream.system.util;
 import com.dream.antlr.exception.AntlrException;
 import com.dream.antlr.smt.*;
 import com.dream.antlr.sql.ToSQL;
-import com.dream.system.antlr.invoker.MarkInvoker;
+import com.dream.system.antlr.invoker.ArgInvoker;
 import com.dream.system.cache.CacheKey;
 import com.dream.util.exception.DreamRunTimeException;
 
@@ -12,6 +12,10 @@ import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.util.List;
 
+/**
+ * ORM 核心静态工具。
+ * 统一提供实体表名解析、字段忽略判断、列名驼峰转换、SQL 缓存键归一化、标识符引用以及参数化 INSERT AST 构建。
+ */
 public class SystemUtil {
     private static final TableUtil tableUtil = new TableUtil();
 
@@ -122,10 +126,10 @@ public class SystemUtil {
             ListColumnStatement paramStatements = new ListColumnStatement();
             Statement[] statements = new Statement[columns.size()];
             for (int i = 0; i < columns.size(); i++) {
-                InvokerStatement markInvokerStatement = new InvokerStatement();
-                markInvokerStatement.setFunction(MarkInvoker.FUNCTION);
-                markInvokerStatement.setParamStatement(new SymbolStatement.LetterStatement(columnRefs.get(i)));
-                statements[i] = markInvokerStatement;
+                InvokerStatement argInvokerStatement = new InvokerStatement();
+                argInvokerStatement.setFunction(ArgInvoker.FUNCTION);
+                argInvokerStatement.setParamStatement(new SymbolStatement.LetterStatement(columnRefs.get(i)));
+                statements[i] = argInvokerStatement;
             }
             paramStatements.add(statements);
             statementList[index] = new BraceStatement(paramStatements);

@@ -3,6 +3,10 @@ package com.dream.system.core.action;
 import com.dream.system.config.MappedStatement;
 import com.dream.system.core.session.Session;
 
+/**
+ * 查询结果遍历动作。
+ * 对单条结果或集合中的每行执行处理，常用于结果增强、关联数据填充等场景。
+ */
 public interface LoopAction {
     /**
      * 查询结果循环遍历行为

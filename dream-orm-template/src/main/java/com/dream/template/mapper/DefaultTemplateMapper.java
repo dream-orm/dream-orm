@@ -11,6 +11,10 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 
+/**
+ * 默认模板 Mapper。
+ * 将 TemplateMapper 接口调用分派给对应的插入、查询、更新、删除或批量操作类。
+ */
 public class DefaultTemplateMapper implements TemplateMapper {
     private final String baseName = TemplateMapper.class.getName();
     private final String selectById = baseName + ".selectById";
@@ -26,7 +30,7 @@ public class DefaultTemplateMapper implements TemplateMapper {
     private final String exist = baseName + ".exist";
     private final String updateById = baseName + ".updateById";
     private final String batchUpdateById = baseName + ".batchUpdateById";
-    private final String updateNonById = baseName + ".updateNonById";
+    private final String updateNonNullById = baseName + ".updateNonNullById";
     private final String insert = baseName + ".insert";
     private final String insertFetchKey = baseName + ".insertFetchKey";
     private final String batchInsert = baseName + ".batchInsert";
@@ -40,7 +44,7 @@ public class DefaultTemplateMapper implements TemplateMapper {
     private final DeleteOneMapper deleteOneMapper;
     private final UpdateByIdMapper updateByIdSqlMapper;
     private final BatchUpdateByIdMapper batchUpdateByIdMapper;
-    private final UpdateNonByIdMapper updateNonByIdSqlMapper;
+    private final UpdateNonNullByIdMapper updateNonNullByIdSqlMapper;
     private final InsertMapper insertSqlMapper;
     private final InsertMapper insertFetchKeyMapper;
     private final BatchInsertMapper batchInsertMapper;
@@ -59,7 +63,7 @@ public class DefaultTemplateMapper implements TemplateMapper {
         deleteOneMapper = new DeleteOneMapper(session);
         updateByIdSqlMapper = new UpdateByIdMapper(session);
         batchUpdateByIdMapper = new BatchUpdateByIdMapper(session);
-        updateNonByIdSqlMapper = new UpdateNonByIdMapper(session);
+        updateNonNullByIdSqlMapper = new UpdateNonNullByIdMapper(session);
         insertSqlMapper = new InsertMapper(session, new NoFetchKeySequence(sequence));
         insertFetchKeyMapper = new InsertMapper(session, new FetchKeySequence(sequence));
         batchInsertMapper = new BatchInsertMapper(session, new BatchSequence(sequence));
@@ -124,9 +128,9 @@ public class DefaultTemplateMapper implements TemplateMapper {
     }
 
     @Override
-    public int updateNonById(Object view) {
+    public int updateNonNullById(Object view) {
         Class<?> type = view.getClass();
-        return (int) updateNonByIdSqlMapper.execute(updateNonById + ":" + type.getName(), type, view);
+        return (int) updateNonNullByIdSqlMapper.execute(updateNonNullById + ":" + type.getName(), type, view);
     }
 
     @Override

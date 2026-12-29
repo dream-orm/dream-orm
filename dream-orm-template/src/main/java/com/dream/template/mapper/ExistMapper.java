@@ -6,6 +6,9 @@ import com.dream.util.common.NonCollection;
 
 import java.util.Collection;
 
+/**
+ * 条件存在性查询操作，以最小化查询结果判断符合条件的数据是否存在。
+ */
 public class ExistMapper extends SelectListMapper {
     public ExistMapper(Session session) {
         super(session);

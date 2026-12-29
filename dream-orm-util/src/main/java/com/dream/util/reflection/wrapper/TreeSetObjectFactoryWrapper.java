@@ -6,6 +6,9 @@ import com.dream.util.reflection.factory.TreeSetObjectFactory;
 
 import java.util.TreeSet;
 
+/**
+ * {@link TreeSet} 对象工厂选择器。
+ */
 public class TreeSetObjectFactoryWrapper implements ObjectFactoryWrapper {
 
     @Override

@@ -10,6 +10,10 @@ import com.dream.util.common.ObjectUtil;
 import java.sql.SQLException;
 import java.util.Collection;
 
+/**
+ * 生命周期动作执行器。
+ * 依次执行 InitAction、下游 SQL、逐行 LoopAction 和 DestroyAction。
+ */
 public class ActionExecutor implements Executor {
     protected Executor nextExecutor;
 

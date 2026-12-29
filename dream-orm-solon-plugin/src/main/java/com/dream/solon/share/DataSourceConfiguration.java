@@ -19,6 +19,11 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Properties;
 
+/**
+ * Solon 环境的多数据源共享配置。
+ * 根据 {@code @EnableShare} 指定的数据源类型和 {@code dream.datasource} 配置构建 ShareDataSource，
+ * 并在 ListenerFactory 就绪后补充分片路由监听器。
+ */
 @Configuration
 public class DataSourceConfiguration implements Plugin {
     @org.noear.solon.annotation.Inject("${dream}")

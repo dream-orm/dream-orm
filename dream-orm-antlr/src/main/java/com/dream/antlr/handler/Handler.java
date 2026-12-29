@@ -9,6 +9,10 @@ import com.dream.antlr.sql.ToSQL;
 import java.util.List;
 import java.util.Queue;
 
+/**
+ * SQL AST 翻译前、后两阶段处理器。
+ * 处理器可替换当前 AST 节点或改写其渲染结果，并可声明绑定处理器以完成父子节点协作。
+ */
 public interface Handler {
 
     /**

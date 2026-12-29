@@ -7,6 +7,10 @@ import com.dream.util.common.ObjectUtil;
 import java.util.HashSet;
 import java.util.Set;
 
+/**
+ * 实体或视图类型到逻辑表名的解析器。
+ * 优先读取 {@link Table}，否则沿 {@link View} 指定的目标类型递归查找，并记录已访问类型以避免循环引用。
+ */
 class TableUtil {
     public String getTableName(Class<?> type) {
         return getTableName(type, new HashSet<>());

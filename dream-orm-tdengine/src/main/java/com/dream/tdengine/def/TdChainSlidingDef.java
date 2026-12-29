@@ -9,6 +9,10 @@ import com.dream.tdengine.statement.TdQueryStatement;
 import com.dream.tdengine.statement.TdSlidingStatement;
 import com.dream.tdengine.statement.TdWindowStatement;
 
+/**
+ * TDengine 时序窗口的 SLIDING 子句阶段。
+ * 设置滑动窗口步长后可继续配置 FILL 策略和结果限制。
+ */
 public class TdChainSlidingDef extends TdChainFillDef {
     public TdChainSlidingDef(QueryStatement queryStatement, FlexQueryFactory flexQueryFactory, FlexMapper flexMapper) {
         super(queryStatement, flexQueryFactory, flexMapper);

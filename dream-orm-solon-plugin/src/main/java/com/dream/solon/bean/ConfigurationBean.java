@@ -8,6 +8,10 @@ import com.dream.system.table.factory.DefaultTableFactory;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Solon 环境的 Dream Configuration 构造模型。
+ * 收集表实体包和 Mapper 包，在插件启动阶段组装默认 MapperFactory 与 TableFactory 并生成 Configuration。
+ */
 public class ConfigurationBean {
     private List<String> tablePackages = new ArrayList<>();
     private List<String> mapperPackages = new ArrayList<>();

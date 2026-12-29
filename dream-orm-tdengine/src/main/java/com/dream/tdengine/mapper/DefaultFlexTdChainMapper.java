@@ -15,6 +15,11 @@ import com.dream.tdengine.factory.TdChainFlexInsertFactory;
 import com.dream.tdengine.factory.TdChainFlexQueryFactory;
 import com.dream.tdengine.factory.TdChainFlexUpdateFactory;
 
+/**
+ * TDengine 链式 Mapper 默认实现。
+ * 基于 {@link DefaultFlexMapper} 创建 TDengine 专用查询、插入、更新和删除链，
+ * 所有操作最终仍通过当前 Session 编译并执行 SQL。
+ */
 public class DefaultFlexTdChainMapper implements FlexTdChainMapper {
     private FlexMapper flexMapper;
 

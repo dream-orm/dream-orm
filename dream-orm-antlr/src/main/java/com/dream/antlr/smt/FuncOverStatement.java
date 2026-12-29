@@ -1,5 +1,9 @@
 package com.dream.antlr.smt;
 
+/**
+ * 窗口函数表达式 AST。
+ * 组合函数调用与 OVER 子句，保留分区、排序、窗口帧等分析函数必需的上下文。
+ */
 public class FuncOverStatement extends Statement {
     private Statement functionStatement;
     private Statement overStatement;

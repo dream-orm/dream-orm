@@ -18,6 +18,10 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 
+/**
+ * Spring 容器的 Dream Configuration 工厂与 Bean 注册器。
+ * 启动时读取表与 Mapper 扫描包，创建 ORM 配置并动态注册 MapperFactoryBean，使扫描到的接口可直接注入。
+ */
 public class ConfigurationBean implements BeanDefinitionRegistryPostProcessor, FactoryBean<Configuration>, EnvironmentAware {
     private Configuration configuration;
     private List<String> tablePackages = new ArrayList<>();

@@ -4,6 +4,11 @@ import com.dream.antlr.smt.*;
 
 import java.util.Map;
 
+/**
+ * SQL 解析与 AST 构建辅助方法。
+ * 提供 {@code @函数} 文本生成、最长前缀替换，以及 Alias、Columns、Condition、Query 等常用 AST 节点工厂，
+ * 供 DSL、注入处理器和方言共用。
+ */
 public class AntlrUtil {
 
     public static String invokerSQL(String function, String... args) {

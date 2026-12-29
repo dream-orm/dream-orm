@@ -40,7 +40,9 @@ public class ValidatedAccountView {
 }
 ```
 
-`@NotExist` 的 `table` 为空时取当前类型对应表名，`column` 为空时取字段名；它仅在 `Command.INSERT` 或 `Command.DELETE` 时生效，会生成 `select 1 from <table> where <column>=@?(v) limit 1`。旧文档中的 `@Unique` 已更名为 `@NotExist`。
+`@NotExist` 的 `table` 为空时取当前类型对应表名，`column` 为空时取字段名；它只在 `Command.INSERT` 前生效，会通过 `select 1 from <table> where <column>=@arg(v) limit 1` 检查待写入值是否已存在。
+
+`UPDATE` 和 `DELETE` 不会触发 `@NotExist`：删除已有记录时不应执行“值必须不存在”校验，更新场景要排除当前主键，需要额外的主键上下文，当前版本不会伪装成已支持。此类场景应使用显式查询或自定义 `Validator`。
 
 ::: warning
 校验失败时抛 `ValidatedRunTimeException`，消息就是 `msg()`。所有校验注解都要求写 `msg`，不写编译不过。
@@ -98,8 +100,8 @@ public class AccountEditView {
 }
 ```
 
-::: danger 旧文档里的类名不存在
-`UserWrapper` / `DateWrapper` / `ZeroWrapper` 在源码中都不存在；`@Wrap` 的属性也不是 `type()`。内置只有 `DefaultWrapper`。
+::: warning 内置实现
+内置填充器只有 `DefaultWrapper`，`@Wrap` 的属性名是 `wrapper`、`wrapType` 与 `value`。
 :::
 
 ## Wrapper 接口

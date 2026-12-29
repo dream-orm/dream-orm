@@ -5,6 +5,10 @@ import org.springframework.beans.factory.FactoryBean;
 import org.springframework.beans.factory.annotation.Autowired;
 
 
+/**
+ * Spring Mapper 接口代理工厂。
+ * 把扫描到的 Mapper 类型交给 SessionTemplate 创建代理，并以单例 Bean 形式暴露给业务代码。
+ */
 public class MapperFactoryBean<T> implements FactoryBean<T> {
     private Class<T> mapperInterface;
     private SessionTemplate sessionTemplate;

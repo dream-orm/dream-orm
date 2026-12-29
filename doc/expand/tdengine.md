@@ -10,7 +10,7 @@ description: "TDengine 时序库模块接入、ToTdEngine 方言、@Tag、FlexTd
 <dependency>
     <groupId>io.github.dream-orm</groupId>
     <artifactId>dream-orm-tdengine</artifactId>
-    <version>1.4.3</version>
+    <version>1.5.0</version>
 </dependency>
 ```
 

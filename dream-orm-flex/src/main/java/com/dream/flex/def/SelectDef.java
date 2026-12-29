@@ -7,6 +7,10 @@ import com.dream.antlr.smt.SymbolStatement;
 
 import java.util.Arrays;
 
+/**
+ * Flex SELECT 投影声明。
+ * 指定 DISTINCT 与返回列，并继续构建 FROM、条件、排序和分页等查询阶段。
+ */
 public interface SelectDef<
         From extends FromDef<Where, Group, Having, OrderBy, Limit, Union, ForUpdate, Query>,
         Where extends WhereDef<Group, Having, OrderBy, Limit, Union, ForUpdate, Query>,

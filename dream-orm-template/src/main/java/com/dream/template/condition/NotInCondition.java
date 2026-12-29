@@ -6,6 +6,9 @@ import com.dream.system.util.SystemUtil;
 
 import java.lang.reflect.Field;
 
+/**
+ * 不在集合条件，将参数集合展开为 SQL NOT IN 表达式。
+ */
 public class NotInCondition implements Condition {
 
     @Override

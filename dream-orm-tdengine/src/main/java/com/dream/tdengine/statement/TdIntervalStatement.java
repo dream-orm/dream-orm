@@ -8,6 +8,10 @@ import com.dream.antlr.sql.ToSQL;
 
 import java.util.List;
 
+/**
+ * TDengine 时序查询的 INTERVAL 子句 AST。
+ * 将窗口长度及可选偏移渲染为 {@code INTERVAL(...)}。
+ */
 public class TdIntervalStatement extends MyFunctionStatement {
     @Override
     public String toString(ToSQL toSQL, Assist assist, List<Invoker> invokerList) throws AntlrException {

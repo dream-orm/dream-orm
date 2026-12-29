@@ -10,11 +10,20 @@ import com.dream.mate.version.invoker.VersionInvoker;
 import com.dream.system.config.MethodInfo;
 import com.dream.system.inject.Inject;
 
+/**
+ * 乐观锁注入器。
+ * 为 SQL AST 包裹版本 Invoker，并注册更新处理器及当前版本、下一版本占位值的读取器。
+ */
 public class VersionInject implements Inject {
     private VersionHandler versionHandler;
 
     public VersionInject(VersionHandler versionHandler) {
         this.versionHandler = versionHandler;
+    }
+
+    @Override
+    public int order() {
+        return 40;
     }
 
     @Override
@@ -34,7 +43,15 @@ public class VersionInject implements Inject {
         statement.setStatement(invokerStatement);
     }
 
-    public VersionHandler getLogicHandler() {
+    public VersionHandler getVersionHandler() {
         return versionHandler;
+    }
+
+    /**
+     * @deprecated 使用 {@link #getVersionHandler()}。
+     */
+    @Deprecated
+    public VersionHandler getLogicHandler() {
+        return getVersionHandler();
     }
 }

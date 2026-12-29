@@ -1,9 +1,9 @@
 package com.dream.mate.transform.inject;
 
 import com.dream.antlr.invoker.Invoker;
+import com.dream.system.antlr.invoker.ArgInvoker;
 import com.dream.system.antlr.invoker.ForEachInvoker;
-import com.dream.system.antlr.invoker.MarkInvoker;
-import com.dream.system.antlr.invoker.RepInvoker;
+import com.dream.system.antlr.invoker.RawInvoker;
 import com.dream.util.common.LowHashSet;
 import com.dream.util.exception.DreamRunTimeException;
 import com.dream.util.resource.ResourceUtil;
@@ -15,6 +15,10 @@ import java.util.List;
 import java.util.Set;
 import java.util.StringTokenizer;
 
+/**
+ * 基于关键字集合的标识符拦截器。
+ * 关键字可从空白分隔的资源文件或外部 Set 加载；已处于参数标记、重复或循环 Invoker 中的文本不会被误判为普通标识符。
+ */
 public class InterceptTransformHandler implements TransformHandler {
     private Set<String> filterSet;
 
@@ -58,7 +62,7 @@ public class InterceptTransformHandler implements TransformHandler {
         if (filterSet.contains(column)) {
             for (int i = invokerList.size() - 1; i >= 0; i--) {
                 Invoker invoker = invokerList.get(i);
-                if (invoker instanceof MarkInvoker || invoker instanceof RepInvoker || invoker instanceof ForEachInvoker) {
+                if (invoker instanceof ArgInvoker || invoker instanceof RawInvoker || invoker instanceof ForEachInvoker) {
                     return false;
                 }
             }

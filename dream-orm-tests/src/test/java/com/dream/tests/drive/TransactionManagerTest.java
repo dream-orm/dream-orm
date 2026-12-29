@@ -158,6 +158,22 @@ class TransactionManagerTest {
         assertEquals(1, exists("joined"));
     }
 
+    @Test
+    void driveTransactionAppliesRequestedAutoCommitMode() throws Exception {
+        DriveTransaction transaction = new DriveTransaction(dataSource);
+        transaction.setAutoCommit(false);
+
+        Connection connection = transaction.getConnection();
+        assertFalse(connection.getAutoCommit());
+        assertFalse(transaction.isAutoCommit());
+
+        insert(connection, "manual-commit");
+        transaction.commit();
+        transaction.close();
+
+        assertEquals(1, exists("manual-commit"));
+    }
+
     private void insert(String name) {
         DriveTransaction transaction = new DriveTransaction(dataSource);
         try {

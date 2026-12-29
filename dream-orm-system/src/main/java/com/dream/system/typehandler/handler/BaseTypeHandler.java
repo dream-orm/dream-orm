@@ -4,6 +4,10 @@ import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.sql.Types;
 
+/**
+ * TypeHandler 公共骨架。
+ * 为参数绑定统一处理 null 值与 JDBC 空类型，子类负责非空参数的写入及结果读取时的对应转换。
+ */
 public abstract class BaseTypeHandler<T> implements TypeHandler<T> {
     @Override
     public void setParam(PreparedStatement ps, int index, T parameter, int jdbcType) throws SQLException {

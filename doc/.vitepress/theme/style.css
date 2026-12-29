@@ -153,7 +153,17 @@ body {
 }
 
 .VPNavBarMenuLink.active {
-    border-bottom-color: var(--vp-c-brand-1);
+    background: var(--vp-c-brand-soft);
+}
+
+.VPNavBarMenuLink {
+    border-radius: 7px;
+    padding: 0 10px;
+    transition: color .18s, background .18s;
+}
+
+.VPNavBarMenuLink:hover {
+    background: var(--vp-c-brand-soft);
 }
 
 .VPSocialLink {
@@ -172,9 +182,24 @@ body {
 
 .VPSidebarItem.level-0 > .item > .text,
 .VPSidebarGroup .title > .text {
+    font-size: .8rem;
     font-weight: 700;
-    letter-spacing: .01em;
-    color: var(--vp-c-text-1);
+    letter-spacing: .06em;
+    color: var(--vp-c-text-2);
+}
+
+.VPSidebarItem.level-0 + .VPSidebarItem.level-0 {
+    margin-top: 14px;
+}
+
+.VPSidebarItem.level-0 > .item {
+    min-height: 30px;
+}
+
+.VPSidebarItem.level-0 > .items {
+    margin: 2px 0 0 5px;
+    padding-left: 10px;
+    border-left: 1px solid var(--vp-c-divider);
 }
 
 .VPSidebarItem.is-active > .item > .link > .text,
@@ -187,6 +212,10 @@ body {
 }
 
 .VPSidebarItem.level-1 .link {
+    width: calc(100% + 8px);
+    min-height: 32px;
+    margin-left: -8px;
+    padding: 5px 10px;
     border-radius: 8px;
     transition: background .18s, color .18s;
 }
@@ -194,6 +223,28 @@ body {
 .VPSidebarItem.level-1 .link:hover {
     background: var(--vp-c-brand-soft);
     color: var(--vp-c-brand-1);
+}
+
+.VPSidebarItem.level-1.is-active > .item > .link {
+    background: var(--vp-c-brand-soft);
+    font-weight: 600;
+}
+
+.VPSidebarItem.level-1 .text {
+    line-height: 1.4;
+}
+
+.VPMenuGroup > .title {
+    font-size: .76rem;
+    font-weight: 700;
+    letter-spacing: .05em;
+    color: var(--vp-c-text-2);
+}
+
+.VPMenuGroup + .VPMenuGroup {
+    margin-top: 6px;
+    padding-top: 8px;
+    border-top: 1px solid var(--vp-c-divider);
 }
 
 /* ---------- 文档正文排版 ---------- */

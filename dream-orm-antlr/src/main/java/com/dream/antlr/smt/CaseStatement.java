@@ -1,5 +1,9 @@
 package com.dream.antlr.smt;
 
+/**
+ * SQL CASE 表达式 AST。
+ * 保存可选的基础列、WHEN/THEN 分支列表以及 ELSE 分支，供方言按目标语法渲染。
+ */
 public class CaseStatement extends Statement {
     private Statement caseColumn;
     private Statement whenThenList;
@@ -44,6 +48,9 @@ public class CaseStatement extends Statement {
         return caseStatement;
     }
 
+    /**
+     * CASE 表达式中的单个 WHEN 条件与 THEN 结果分支。
+     */
     public static class WhenThenStatement extends Statement {
         private Statement when;
         private Statement then;

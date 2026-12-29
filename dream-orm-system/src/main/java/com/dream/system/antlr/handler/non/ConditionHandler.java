@@ -13,6 +13,10 @@ import com.dream.antlr.util.ExprUtil;
 
 import java.util.List;
 
+/**
+ * 动态条件表达式处理器。
+ * 在子条件完成空值消除后重新生成比较运算；AND/OR 会裁掉空侧，BETWEEN 会按剩余边界退化为比较条件。
+ */
 public class ConditionHandler extends AbstractHandler {
     @Override
     protected Statement handlerBefore(Statement statement, Assist assist, ToSQL toSQL, List<Invoker> invokerList, int life) throws AntlrException {

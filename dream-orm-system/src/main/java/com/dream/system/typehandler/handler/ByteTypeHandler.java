@@ -5,6 +5,9 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
 
+/**
+ * Byte 类型处理器，在单字节数值与 JDBC 小整数类型之间转换。
+ */
 public class ByteTypeHandler extends BaseTypeHandler<Byte> {
     @Override
     public void setParameter(PreparedStatement ps, int index, Byte parameter, int jdbcType) throws SQLException {

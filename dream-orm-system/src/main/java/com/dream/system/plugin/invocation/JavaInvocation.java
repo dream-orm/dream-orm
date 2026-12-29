@@ -2,6 +2,10 @@ package com.dream.system.plugin.invocation;
 
 import java.lang.reflect.Method;
 
+/**
+ * Java 反射方法调用上下文。
+ * 向插件提供目标对象、被调用方法和参数，并通过 {@link #proceed()} 转发到原方法。
+ */
 public class JavaInvocation implements Invocation {
     private final Object target;
     private final Method method;

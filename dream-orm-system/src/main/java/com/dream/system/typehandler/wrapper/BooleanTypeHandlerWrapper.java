@@ -6,6 +6,10 @@ import com.dream.system.typehandler.util.TypeUtil;
 
 import java.sql.Types;
 
+/**
+ * {@link Boolean} 类型转换器注册包装。
+ * 覆盖 BOOLEAN、BIT 及常见数值型布尔列编码，并返回 {@link BooleanTypeHandler}。
+ */
 public class BooleanTypeHandlerWrapper implements TypeHandlerWrapper {
     @Override
     public TypeHandler<Boolean> getTypeHandler() {

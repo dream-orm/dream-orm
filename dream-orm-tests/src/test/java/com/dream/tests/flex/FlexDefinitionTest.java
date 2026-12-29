@@ -155,6 +155,69 @@ class FlexDefinitionTest {
         );
     }
 
+    @Test
+    void buildsStandardJoinFormsIncludingNaturalFullAndUsing()
+            throws Exception {
+        assertEquals(
+                "CROSS JOIN `tenant` ",
+                sql(new TableDef("account")
+                        .crossJoin("tenant")
+                        .getJoinList())
+        );
+        assertEquals(
+                "INNER JOIN `profile`  "
+                        + "USING (`tenant_id`,`account_id`)",
+                sql(new TableDef("account")
+                        .join("profile")
+                        .using("tenant_id", "account_id")
+                        .getJoinList())
+        );
+        assertEquals(
+                "FULL JOIN `profile`  ON profile.id=account.id",
+                sql(new TableDef("account")
+                        .fullJoin("profile")
+                        .on(
+                                FunctionDef.col("profile.id").eq(
+                                        FunctionDef.col("account.id")
+                                )
+                        )
+                        .getJoinList())
+        );
+        assertEquals(
+                "NATURAL JOIN `profile`  "
+                        + "NATURAL LEFT JOIN `role` ",
+                sql(new TableDef("account")
+                        .naturalJoin("profile")
+                        .naturalLeftJoin("role")
+                        .getJoinList())
+        );
+    }
+
+    @Test
+    void buildsChainedStandardSetOperations() throws Exception {
+        QueryDef unionDef = (QueryDef) FunctionDef.select("id").from("a");
+        QueryDef second = (QueryDef) FunctionDef.select("id").from("b");
+        QueryDef third = (QueryDef) FunctionDef.select("id").from("c");
+        QueryDef fourth = (QueryDef) FunctionDef.select("id").from("d");
+
+        UnionDef operations = (UnionDef) unionDef;
+        operations.union(second)
+                .intersect(third)
+                .exceptAll(fourth);
+
+        assertEquals(
+                "SELECT `id` FROM `a`  "
+                        + "UNION SELECT `id` FROM `b`  "
+                        + "INTERSECT SELECT `id` FROM `c`  "
+                        + "EXCEPT ALL SELECT `id` FROM `d` ",
+                sql(unionDef.statement())
+        );
+    }
+
+    private QueryDef flexQuery(String table, String column) {
+        return (QueryDef) FunctionDef.select(column).from(table);
+    }
+
     private void assertOperation(
             ConditionDef condition,
             Class<? extends OperStatement> operator,
