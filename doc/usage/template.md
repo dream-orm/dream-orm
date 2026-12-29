@@ -127,7 +127,7 @@ TemplateMapper templateMapper = new DefaultTemplateMapper(
 | `Object insertFetchKey(Object view)` | `Object` | 插入并回填主键，返回主键值 |
 | `List<Object> batchInsert(Collection<?>)` | `List<Object>` | 批量插入；空集合返回空列表 |
 | `int updateById(Object view)` | `int` | 按主键更新全部非主键列 |
-| `int updateNonById(Object view)` | `int` | 按主键只更新非 null 列 |
+| `int updateNonNullById(Object view)` | `int` | 按主键只更新非 null 列 |
 | `List<Object> batchUpdateById(Collection<?>)` | `List<Object>` | 批量全量更新；空集合返回空列表 |
 | `int deleteById(Class<?>, Object id)` | `int` | 按主键删除 |
 | `int deleteByIds(Class<?>, Collection<?>)` | `int` | 按主键集合删除；空集合返回 0 |
@@ -405,17 +405,17 @@ int rows = templateMapper.updateById(view);
 ### 13.2 非空更新
 
 ```java
-int rows = templateMapper.updateNonById(view);
+int rows = templateMapper.updateNonNullById(view);
 ```
 
-`updateNonById` 使用 `@rm_null` 包装 SET 子句，只保留非 null 字段。
+`updateNonNullById` 使用 `@rm_null` 包装 SET 子句，只保留非 null 字段。
 
 ### 13.3 至少设置一个更新字段
 
 如果所有非主键字段都为 null：
 
 - `updateById` 仍会把它们写成 NULL；
-- `updateNonById` 会导致 SET 子句为空时被动态处理器裁剪，业务层应保证至少有一个有效字段。
+- `updateNonNullById` 会导致 SET 子句为空时被动态处理器裁剪，业务层应保证至少有一个有效字段。
 
 ## 14. 删除
 
@@ -551,7 +551,7 @@ Object id = templateMapper.insertFetchKey(view);
 AccountEditView update = new AccountEditView();
 update.setId((Long) id);
 update.setAge(31);
-templateMapper.updateNonById(update);
+templateMapper.updateNonNullById(update);
 
 templateMapper.deleteById(AccountEditView.class, id);
 ```
@@ -575,7 +575,7 @@ templateMapper.deleteById(AccountEditView.class, id);
 
 查询结果超过一条会抛 `DreamRunTimeException`。需要多行结果时使用 `selectList`。
 
-### 为什么 `updateNonById` 没有更新字段
+### 为什么 `updateNonNullById` 没有更新字段
 
 该字段值为 null，被 `@rm_null` 动态条件消去。
 

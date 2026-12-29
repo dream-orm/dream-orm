@@ -52,7 +52,7 @@ public class DefaultFlexMapper implements FlexMapper {
         MappedStatement mappedStatement = compile(
                 NonCollection.class,
                 type,
-                queryDef.flexStatement()
+                queryDef.statement()
         );
         return (T) session.execute(mappedStatement);
     }
@@ -62,7 +62,7 @@ public class DefaultFlexMapper implements FlexMapper {
         MappedStatement mappedStatement = compile(
                 List.class,
                 type,
-                queryDef.flexStatement()
+                queryDef.statement()
         );
         return (List<T>) session.execute(mappedStatement);
     }
@@ -75,7 +75,7 @@ public class DefaultFlexMapper implements FlexMapper {
         MethodInfo methodInfo = methodInfo(
                 List.class,
                 type,
-                queryDef.flexStatement()
+                queryDef.statement()
         );
         String PAGE = "page";
         methodInfo.setPage(PAGE);
@@ -161,7 +161,7 @@ public class DefaultFlexMapper implements FlexMapper {
 
         AliasStatement aliasStatement = new AliasStatement();
         aliasStatement.setColumn(
-                new BraceStatement(queryDef.flexStatement())
+                new BraceStatement(queryDef.statement())
         );
         aliasStatement.setAlias(new SymbolStatement.LetterStatement("t_exists"));
         FromStatement fromStatement = new FromStatement();

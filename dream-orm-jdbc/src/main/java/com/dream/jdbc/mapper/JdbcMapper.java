@@ -234,12 +234,12 @@ public interface JdbcMapper {
     int updateById(Object view);
 
     /**
-     * 根据主键非空更新
+     * 根据主键更新非 null 字段
      *
      * @param view 更新对象
-     * @return
+     * @return 更新条数
      */
-    int updateNonById(Object view);
+    int updateNonNullById(Object view);
 
     /**
      * 插入数据

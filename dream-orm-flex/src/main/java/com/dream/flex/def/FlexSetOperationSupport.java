@@ -20,7 +20,7 @@ final class FlexSetOperationSupport {
         UnionStatement next = new UnionStatement();
         next.setOperator(operator);
         next.setAll(all);
-        next.setStatement(queryDef.flexStatement());
+        next.setStatement(queryDef.statement());
         UnionStatement current = queryStatement.getUnionStatement();
         if (current == null) {
             queryStatement.setUnionStatement(next);

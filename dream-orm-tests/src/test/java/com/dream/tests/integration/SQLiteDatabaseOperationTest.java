@@ -19,20 +19,9 @@ import org.sqlite.SQLiteDataSource;
 import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.Statement;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collection;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
+import java.util.*;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * SQLite 真实文件数据库操作测试。
@@ -105,7 +94,7 @@ class SQLiteDatabaseOperationTest {
         Account sparse = new Account();
         sparse.setId(alice.getId());
         sparse.setName("Alice Updated");
-        assertEquals(1, templateMapper.updateNonById(sparse));
+        assertEquals(1, templateMapper.updateNonNullById(sparse));
         Account updated = templateMapper.selectById(Account.class, alice.getId());
         assertEquals("Alice Updated", updated.getName());
         assertEquals(Integer.valueOf(28), updated.getAge());

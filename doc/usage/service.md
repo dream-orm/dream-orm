@@ -141,7 +141,7 @@ public class AccountServiceImpl
 | `selectPage(Object conditionObject, Page page)` | `Page<ListView>` | `ListView` |
 | `selectCount(Object conditionObject)` | `Integer` | `ListView` |
 | `updateById(EditView view)` | `int` | `EditView` |
-| `updateNonById(EditView view)` | `int` | `EditView` |
+| `updateNonNullById(EditView view)` | `int` | `EditView` |
 | `insert(EditView view)` | `int` | `EditView` |
 | `insertFetchKey(EditView view)` | `Object` | `EditView` |
 | `deleteById(Object id)` | `int` | `EditView` |
@@ -220,7 +220,7 @@ Object id = accountService.insertFetchKey(view);
 view.setId(100L);
 
 accountService.updateById(view);     // 全量更新非主键列
-accountService.updateNonById(view);  // 只更新非空字段
+accountService.updateNonNullById(view);  // 只更新非空字段
 ```
 
 ### 7.3 删除

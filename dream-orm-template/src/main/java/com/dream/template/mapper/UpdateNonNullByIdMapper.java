@@ -9,8 +9,8 @@ import java.util.List;
 /**
  * 按主键更新实体非空字段的 Mapper 操作，通过 @rm_null 消除值为 null 的 SET 项。
  */
-public class UpdateNonByIdMapper extends UpdateByIdMapper {
-    public UpdateNonByIdMapper(Session session) {
+public class UpdateNonNullByIdMapper extends UpdateByIdMapper {
+    public UpdateNonNullByIdMapper(Session session) {
         super(session);
     }
 

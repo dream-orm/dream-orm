@@ -93,7 +93,7 @@ class H2EndToEndTest {
         Account update = new Account();
         update.setId(aliceId);
         update.setName("Alice Updated");
-        assertEquals(1, templateMapper.updateNonById(update));
+        assertEquals(1, templateMapper.updateNonNullById(update));
         assertEquals("Alice Updated",
                 templateMapper.selectById(Account.class, aliceId).getName());
 
@@ -175,35 +175,6 @@ class H2EndToEndTest {
                 new HashSet<>(Arrays.asList(accounts.get(0).getAge(), accounts.get(1).getAge()))
         );
         assertTrue(accounts.stream().allMatch(account -> "Alice".equals(account.getName())));
-    }
-
-    @Test
-    void flexWithCteExecutesAsAStandardSelect() {
-        templateMapper.batchInsert(Arrays.asList(
-                new Account("Alice", 28),
-                new Account("Alice", 40),
-                new Account("Bob", 35)
-        ));
-        QueryDef active = flexQueryByFullColumns("Alice");
-        QueryDef main = (QueryDef) FunctionDef.select(
-                "id",
-                "name",
-                "age"
-        ).from("active");
-        QueryDef withQuery = FunctionDef.with("active", active)
-                .query(main);
-
-        List<Account> accounts = drive.flexMapper().selectList(
-                withQuery,
-                Account.class
-        );
-
-        assertEquals(2, accounts.size());
-        assertTrue(
-                accounts.stream().allMatch(
-                        account -> "Alice".equals(account.getName())
-                )
-        );
     }
 
     @Test
@@ -314,7 +285,7 @@ class H2EndToEndTest {
         Account sparse = new Account();
         sparse.setId(account.getId());
         sparse.setName("Carol Updated");
-        assertEquals(1, jdbcMapper.updateNonById(sparse));
+        assertEquals(1, jdbcMapper.updateNonNullById(sparse));
         assertEquals("Carol Updated",
                 jdbcMapper.queryForObject(
                         "select name from account where id=?",

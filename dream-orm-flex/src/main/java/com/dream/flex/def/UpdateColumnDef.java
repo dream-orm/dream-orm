@@ -33,7 +33,7 @@ public interface UpdateColumnDef<UpdateColumn extends UpdateColumnDef, Update ex
 
     default UpdateColumn set(ColumnDef columnDef, QueryDef queryDef) {
         BraceStatement braceStatement =
-                new BraceStatement(queryDef.flexStatement());
+                new BraceStatement(queryDef.statement());
         set(columnDef, new ColumnDef(braceStatement));
         return (UpdateColumn) this;
     }

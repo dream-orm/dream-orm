@@ -11,12 +11,14 @@
 - 新增：扩充表达式、函数与 JSON 语法，支持 `SUBSTRING(... FROM ... FOR ...)`、`TRIM([BOTH|LEADING|TRAILING] ... FROM ...)`、`POSITION(... IN ...)`、`<=>`、`DIV`、`REGEXP`、`SOUNDS LIKE`、`MEMBER OF`、`XOR`、`ANY` / `SOME` / `ALL`、行值比较、`LIKE ... ESCAPE`、JSON 路径运算符、`BINARY`、`COLLATE`、`CAST(... AS JSON)`、`CONVERT(... USING ...)`、`DEFAULT`、位/十六进制/字符集引导字面量、组合 `INTERVAL`、`JSON_OBJECT`、`JSON_ARRAY`、`JSON_ARRAYAGG`、`JSON_EXTRACT`、`JSON_UNQUOTE`、`JSON_VALUE`、`JSON_TABLE` 和 `VALUES ROW(...)` 表构造器
 - 新增：支持 SQLite 和 Apache IoTDB 2.0 方言；SQLite 覆盖标识符、分页、函数、递归 CTE、窗口、集合运算和基础 DML 转换
 - 优化：增强 MySQL 风格 SQL 到 PostgreSQL、Oracle、SQL Server、达梦、ClickHouse 等方言的转换与版本能力校验，不兼容语法在渲染阶段明确拒绝
-- 新增：Flex 主语法收口到标准关系型 SQL，补齐 `WITH` / `WITH RECURSIVE`、`JOIN ... USING`、`FULL JOIN`、`CROSS JOIN`、`NATURAL JOIN` 以及 `INTERSECT` / `EXCEPT` 链式 API；扩展 Flex 函数 API，补齐 `CHAR_LENGTH`、标准当前日期时间、`TIMESTAMP`、`WEEKDAY`、JSON 函数和窗口函数，增加 `WindowDef` 与 `ColumnDef.over(...)`，支持 `PARTITION BY`、`ORDER BY` 和 `ROWS` / `RANGE` / `GROUPS` 窗口帧
+- 新增：Flex 主语法收口到标准关系型 SQL，补齐 `JOIN ... USING`、`FULL JOIN`、`CROSS JOIN`、`NATURAL JOIN` 以及 `INTERSECT` / `EXCEPT` 链式 API；扩展 Flex 函数 API，补齐 `CHAR_LENGTH`、标准当前日期时间、`TIMESTAMP`、`WEEKDAY`、JSON 函数和窗口函数，增加 `WindowDef` 与 `ColumnDef.over(...)`，支持 `PARTITION BY`、`ORDER BY` 和 `ROWS` / `RANGE` / `GROUPS` 窗口帧
 - 新增：类型选择器支持 Instant、Character、BigInteger、UUID、LocalTime、OffsetDateTime、ZonedDateTime、OffsetTime、YearMonth、Clob、NClob 与 Byte[]；支持二级缓存与版本缓存
 - 优化：`String[]` / `Long[]` 支持逗号、NULL、空元素与空数组的无损兼容编码
 - 测试：新增独立 `dream-orm-tests` 测试模块，覆盖 SQL 解析、DDL MySQL/PostgreSQL Testcontainers 真实数据库测试、方言矩阵、类型转换、JDBC、缓存、代码生成和框架集成
+- 测试：新增 Mapper / TemplateMapper / FlexMapper 的 `MethodInfo` 复用基线
 - 修复：多租户查询补齐逗号连接和无 `ON` 的 `CROSS JOIN` 条件，`INSERT ... SELECT` 会同步补齐目标列、租户值和 UNION 分支；无列清单或含通配符的租户 `INSERT ... SELECT` 明确拒绝
 - 修复：mate 治理插件统一复杂 JOIN 条件注入，补齐数据权限 UPDATE/DELETE、逻辑删除 JOIN 过滤、多表乐观锁别名、动态表名 JOIN/schema/分区保真、Inject 固定执行顺序，以及多数据源上下文恢复和连接属性生效问题
+- 修复：动态表名查询在 `FROM` 节点再替换物理表，避免 Mapper 或 TemplateMapper 的 `@*()` / 全列查询提前按未注册的运行表推导出空列
 - 修复：时间、日期类型字段无法正确读取 SQL NULL，并完善时间日期 JDBC 方法、LocalDateTime NULL 类型与 Byte[] 泛型转换
 - 修复：编译流程加锁防止并发报错；函数名与左括号之间存在空白、制表符或换行时仍可解析
 - 修复：Flex `exists(QueryDef)` 不再修改原查询的投影和 LIMIT，存在性查询通过独立派生子查询执行，原 `QueryDef` 可继续复用

@@ -17,23 +17,9 @@ import org.junit.jupiter.api.Test;
 
 import java.sql.Connection;
 import java.sql.Statement;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collection;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * H2 真实数据库操作测试。
@@ -92,7 +78,7 @@ class H2DatabaseOperationTest {
         Account sparse = new Account();
         sparse.setId(alice.getId());
         sparse.setName("Alice Sparse");
-        assertEquals(1, templateMapper.updateNonById(sparse));
+        assertEquals(1, templateMapper.updateNonNullById(sparse));
         Account updated = templateMapper.selectById(Account.class, alice.getId());
         assertEquals("Alice Sparse", updated.getName());
         assertEquals(Integer.valueOf(29), updated.getAge());

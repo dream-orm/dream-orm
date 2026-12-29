@@ -154,7 +154,7 @@ public class ColumnDef {
 
     public ConditionDef in(QueryDef queryDef) {
         BraceStatement braceStatement =
-                new BraceStatement(queryDef.flexStatement());
+                new BraceStatement(queryDef.statement());
         return conditionDef(new OperStatement.INStatement(), braceStatement);
     }
 

@@ -214,39 +214,6 @@ class FlexDefinitionTest {
         );
     }
 
-    @Test
-    void buildsStandardAndRecursiveCteQueries() throws Exception {
-        QueryDef cte = flexQuery("account", "id");
-        QueryDef main = (QueryDef) FunctionDef.select("id").from("active");
-        QueryDef withQuery = FunctionDef.with("active", cte)
-                .query(main);
-
-        assertEquals(
-                "WITH `active` AS "
-                        + "(SELECT `id` FROM `account` )"
-                        + "SELECT `id` FROM `active` ",
-                sql(withQuery.flexStatement())
-        );
-
-        QueryDef recursiveCte =
-                (QueryDef) FunctionDef.select(FunctionDef.col(1))
-                        .from("dual");
-        QueryDef recursiveMain =
-                (QueryDef) FunctionDef.select("n").from("seq");
-        QueryDef recursive = FunctionDef.withRecursive(
-                "seq",
-                new String[]{"n"},
-                recursiveCte
-        ).query(recursiveMain);
-
-        assertEquals(
-                "WITH RECURSIVE `seq`(`n`) AS "
-                        + "(SELECT 1 FROM `dual` )"
-                        + "SELECT `n` FROM `seq` ",
-                sql(recursive.flexStatement())
-        );
-    }
-
     private QueryDef flexQuery(String table, String column) {
         return (QueryDef) FunctionDef.select(column).from(table);
     }

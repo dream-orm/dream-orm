@@ -1,11 +1,7 @@
 package com.dream.tests.integration;
 
 import com.dream.drive.factory.DefaultDriveFactory;
-import com.dream.flex.def.DeleteDef;
-import com.dream.flex.def.FunctionDef;
-import com.dream.flex.def.InsertDef;
-import com.dream.flex.def.QueryDef;
-import com.dream.flex.def.UpdateDef;
+import com.dream.flex.def.*;
 import com.dream.flex.def.defaults.DefaultQueryDef;
 import com.dream.flex.factory.DefaultFlexQueryFactory;
 import com.dream.flex.mapper.FlexMapper;
@@ -24,10 +20,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * {@link FlexMapper} 全部公开数据库执行方法的 H2 集成测试。

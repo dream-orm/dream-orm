@@ -125,7 +125,7 @@ public class DefaultJdbcMapper implements JdbcMapper {
     }
 
     @Override
-    public int updateNonById(Object view) {
+    public int updateNonNullById(Object view) {
         return updateById(view, true);
     }
 

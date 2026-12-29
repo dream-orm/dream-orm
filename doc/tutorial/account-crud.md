@@ -245,7 +245,7 @@ public class AccountApplicationService {
         if (command.getId() == null) {
             throw new IllegalArgumentException("更新账号时必须提供 id");
         }
-        return templateMapper.updateNonById(command) == 1;
+        return templateMapper.updateNonNullById(command) == 1;
     }
 
     @Transactional
@@ -259,9 +259,9 @@ public class AccountApplicationService {
 
 `insert` 只返回受影响行数。`insertFetchKey` 会在插入后把生成的主键回填到传入对象，并把主键作为方法返回值。因此新增接口可以立即获得账号 ID。
 
-### 为什么修改使用 `updateNonById`
+### 为什么修改使用 `updateNonNullById`
 
-`updateNonById` 只更新值不为 `null` 的字段。前端只提交 `id` 与 `name` 时，`email`、`age` 和 `status` 不会被改成 `null`。
+`updateNonNullById` 只更新值不为 `null` 的字段。前端只提交 `id` 与 `name` 时，`email`、`age` 和 `status` 不会被改成 `null`。
 
 如果业务要求“未提交字段也要清空”，应使用 `updateById`。这两种方法表达的是不同语义，不应互换。
 

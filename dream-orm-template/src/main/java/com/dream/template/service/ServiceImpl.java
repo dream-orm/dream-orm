@@ -74,8 +74,8 @@ public abstract class ServiceImpl<ListView, EditView> implements IService<ListVi
     }
 
     @Override
-    public int updateNonById(EditView editView) {
-        return templateMapper.updateNonById(editView);
+    public int updateNonNullById(EditView editView) {
+        return templateMapper.updateNonNullById(editView);
     }
 
     @Override

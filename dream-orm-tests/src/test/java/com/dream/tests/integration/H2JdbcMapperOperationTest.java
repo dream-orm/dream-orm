@@ -14,17 +14,9 @@ import org.junit.jupiter.api.Test;
 
 import java.sql.Connection;
 import java.sql.Statement;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
+import java.util.*;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 /**
  * {@link JdbcMapper} 全部公开数据库执行方法的 H2 集成测试。
@@ -261,7 +253,7 @@ class H2JdbcMapperOperationTest {
         Account sparse = new Account();
         sparse.setId(inserted.getId());
         sparse.setName("inserted-sparse");
-        assertEquals(1, jdbcMapper.updateNonById(sparse));
+        assertEquals(1, jdbcMapper.updateNonNullById(sparse));
         Account sparseUpdated = jdbcMapper.selectOne(
                 Account.class,
                 "name=?",

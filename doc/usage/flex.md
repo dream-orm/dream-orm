@@ -1,5 +1,5 @@
 ---
-description: "FlexMapper 标准 SQL 链式 API 教程：APT、QueryDef、CTE、JOIN、集合运算、窗口函数、分页、INSERT/UPDATE/DELETE 与方言边界。"
+description: "FlexMapper 标准 SQL 链式 API 教程：APT、QueryDef、JOIN、集合运算、窗口函数、分页、INSERT/UPDATE/DELETE 与方言边界。"
 ---
 
 # 链式操作（Flex）
@@ -7,8 +7,8 @@ description: "FlexMapper 标准 SQL 链式 API 教程：APT、QueryDef、CTE、J
 Flex 把**标准关系型 SQL**的结构映射为 Java 链式调用：
 
 ```text
-with → select → from → join → where → group by → having
-     → order by → limit → union / intersect / except
+select → from → join → where → group by → having
+       → order by → limit → union / intersect / except
 ```
 
 字段定义由 APT 在编译期生成，配合 `FlexMapper` 可以完成查询、分页、存在性判断、插入、更新、删除和批处理。
@@ -291,60 +291,6 @@ QueryDef outer = select(deptId, total)
         .from(sub)
         .orderBy(total.desc());
 ```
-
-### 5.6 WITH / WITH RECURSIVE
-
-使用 `with(alias, query)` 声明公共表表达式，再通过 `query(...)` 指定主查询：
-
-```java
-QueryDef activeAccounts = select(account.id, account.name)
-        .from(account)
-        .where(account.status.eq(1));
-
-QueryDef query = with("active_account", activeAccounts)
-        .query(
-                select("id", "name")
-                        .from("active_account")
-                        .orderBy(col("id").desc())
-        );
-
-List<AccountView> rows = flexMapper.selectList(
-        query,
-        AccountView.class
-);
-```
-
-带列清单：
-
-```java
-QueryDef query = with(
-        "statistics",
-        new String[]{"dept_id", "total"},
-        select(account.dept_id, count().as("total"))
-                .from(account)
-                .groupBy(account.dept_id)
-)
-.query(select("dept_id", "total").from("statistics"));
-```
-
-递归 CTE：
-
-```java
-QueryDef seq = select(col(1).as("n"))
-        .unionAll(
-                select(col("n").add(1).as("n"))
-                        .from("seq")
-                        .where(col("n").lt(10))
-        );
-
-QueryDef query = withRecursive(
-        "seq",
-        new String[]{"n"},
-        seq
-).query(select("n").from("seq").orderBy(col("n").asc()));
-```
-
-CTE 可以继续用于派生表、`IN` 子查询、`EXISTS` 和集合运算。
 
 ## 6. 查询条件
 
@@ -1107,7 +1053,7 @@ public void createOrder(Order order) {
     flexMapper.execute(insertInto(account)
             .columns(account.status)
             .values("ACTIVE"));
-    templateMapper.updateNonById(order);
+    templateMapper.updateNonNullById(order);
 }
 ```
 
@@ -1140,7 +1086,32 @@ List<AccountView> search(@Param("pattern") String pattern);
 
 数据库专属且不需要翻译的语句使用 `JdbcMapper`。
 
-## 22. 常见问题
+## 22. 性能与适用场景
+
+Flex 当前不会把一次执行的 `QueryDef` 转换结果保存为可复用的 Mapper
+`MethodInfo`。每次调用都会重新构造 Flex AST、创建临时 `MethodInfo`，并执行 SQL
+Inject、方言渲染和扫描。Mapper 会按方法缓存 `MethodInfo`；TemplateMapper 会按
+“操作 + 类型 + 条件类型”缓存 `MethodInfo`。同一查询只有首次执行会完成解析和 Inject，
+后续调用直接复用缓存结果。
+
+三种方式的执行路径与选择规则如下：
+
+| 写法 | SQL 结构 | 注入与渲染 | 适用场景 |
+| --- | --- | --- | --- |
+| Mapper `@Sql` | 每个方法只解析一次 | Inject 只执行一次，静态 SQL 可复用扫描结果 | 固定 SQL、高频热点查询 |
+| TemplateMapper | 每个操作与类型组合只生成一次 | 复用 `MethodInfo`，动态条件仍需渲染 | 实体 CRUD、动态更新字段、条件对象查询 |
+| FlexMapper | 每次调用重新构造 QueryDef/AST | 每次创建 MethodInfo 并重新执行 Inject、渲染和扫描 | 结构高度动态、低频查询 |
+
+Flex 每增加一类治理 Inject，重复执行的成本也会相应增加。Tenant、Logic、
+Permission、Dynamic、Transform、Version 等 Inject 在 Mapper 上主要发生首次编译；
+当前 Flex 路径会在每次查询重新经过这些 Inject。不要为了统一表达形式把固定查询迁到
+Flex。
+
+因此选择方式很明确：固定查询使用 Mapper；实体 CRUD 和预定义条件查询使用
+TemplateMapper；只有 SQL 结构无法预先定义且调用频率较低的查询才使用 Flex。不要把
+每次请求临时构造的 Flex 查询放到高频调用路径中。
+
+## 23. 常见问题
 
 ### 为什么 `select()` 找不到？
 
@@ -1174,7 +1145,7 @@ account.id.in(ids, values -> values != null && !values.isEmpty())
 
 这些函数只能在目标数据库支持对应语义时无损翻译。不要通过字符串拼接绕过，改用目标库 `@Sql` 或原生 `JdbcMapper`。
 
-## 23. 完整综合示例
+## 24. 完整综合示例
 
 ```java
 QueryDef query = select(

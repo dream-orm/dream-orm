@@ -416,10 +416,10 @@ int rows = jdbcMapper.updateById(account);
 - 更新所有非主键列；
 - null 也会写入数据库。
 
-### 8.5 updateNonById
+### 8.5 updateNonNullById
 
 ```java
-int rows = jdbcMapper.updateNonById(account);
+int rows = jdbcMapper.updateNonNullById(account);
 ```
 
 行为：

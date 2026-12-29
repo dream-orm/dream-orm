@@ -1467,45 +1467,6 @@ public class FunctionDef {
         return new DefaultFlexQueryFactory().newSelectDef().select(distinct, columnDefs);
     }
 
-    /**
-     * 创建标准 {@code WITH alias AS (query)} 构建器。
-     */
-    public static WithDef with(String alias, QueryDef queryDef) {
-        return new WithDef().with(alias, queryDef);
-    }
-
-    /**
-     * 创建带显式列清单的标准 CTE：
-     * {@code WITH alias(column...) AS (query)}。
-     */
-    public static WithDef with(
-            String alias,
-            String[] columns,
-            QueryDef queryDef
-    ) {
-        return new WithDef().with(alias, columns, queryDef);
-    }
-
-    /**
-     * 创建标准 {@code WITH RECURSIVE alias AS (query)} 构建器。
-     */
-    public static WithDef withRecursive(String alias, QueryDef queryDef) {
-        return new WithDef().recursive().with(alias, queryDef);
-    }
-
-    /**
-     * 创建带显式列清单的递归 CTE。
-     */
-    public static WithDef withRecursive(
-            String alias,
-            String[] columns,
-            QueryDef queryDef
-    ) {
-        return new WithDef()
-                .recursive()
-                .with(alias, columns, queryDef);
-    }
-
     public static UpdateColumnDef update(String table) {
         return update(table(table));
     }
@@ -1570,7 +1531,7 @@ public class FunctionDef {
 
     public static AliasTableDef table(QueryDef queryDef) {
         BraceStatement braceStatement =
-                new BraceStatement(queryDef.flexStatement());
+                new BraceStatement(queryDef.statement());
         AliasStatement aliasStatement = new AliasStatement();
         aliasStatement.setColumn(braceStatement);
         return new AliasTableDef(aliasStatement);
@@ -1580,7 +1541,7 @@ public class FunctionDef {
         ConditionStatement conditionStatement = new ConditionStatement();
         conditionStatement.setOper(new OperStatement.EXISTSStatement());
         conditionStatement.setRight(
-                new BraceStatement(queryDef.flexStatement())
+                new BraceStatement(queryDef.statement())
         );
         return new ConditionDef(conditionStatement);
     }
